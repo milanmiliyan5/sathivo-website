@@ -1,7 +1,7 @@
 import {avatarAsset} from './avatar-utils.js?v=20261121-avatars-1';
 import {startFeedbackPrompt,stopFeedbackPrompt} from './feedback-prompt.js?v=20261119-feedback-1';
 import { authConfig } from './auth-config.js?v=20260926-1';
-import { createAuthFlow } from './auth-flow.js?v=20261027-nearbyconsent-1';
+import { createAuthFlow } from './auth-flow.js?v=20261129-referral-pilot-1';
 import { createAuthFetch } from './auth-transport.js?v=20260926-1';
 import { getSathivoClient, ensureSupabaseSdk, onAuthTransport } from './supabase-client.js?v=20261025-polish-1';
 
@@ -370,8 +370,9 @@ bindForm('#login-form', async values => {
   window.location.replace(new URL(destination, window.location.href).href);
 }, 'Signing you in…');
 
+function pendingReferralCode(){try{const x=JSON.parse(localStorage.getItem('sathivo.referral.v1')||'null');return x?.expires>Date.now()&&/^[A-F0-9]{32}$/.test(x.code)?x.code:undefined;}catch{return undefined;}}
 bindForm('#signup-form', async values => {
-  const result = await flow.signup({ ...values, gender: values.gender, adult: values.adult === 'on', boundaries: values.boundaries === 'on', nearbyEmail: values.nearby_email_opt_in === 'on' });
+  const result = await flow.signup({ ...values, gender: values.gender, adult: values.adult === 'on', boundaries: values.boundaries === 'on', nearbyEmail: values.nearby_email_opt_in === 'on', referralCode:pendingReferralCode() });
   if (result.kind === 'sign-in') {
     document.querySelector('#login-email').value = result.email;
     showPanel('login');
@@ -394,7 +395,11 @@ bindForm('#otp-form', async values => {
   try {
     const result = await flow.verify(values.code);
     if (result.kind === 'recovery') showPanel('new-password');
-    else if(result.kind==='signup') window.location.replace(new URL('profile.html?setup=1',window.location.href).href);
+    else if(result.kind==='signup'){
+      try{if(result.user?.user_metadata?.referral_code&&appClient)await appClient.rpc('sathivo_referral_claim',{p_code:null});}catch{}
+      try{localStorage.removeItem('sathivo.referral.v1')}catch{}
+      window.location.replace(new URL('profile.html?setup=1',window.location.href).href);
+    }
     else renderAccount(result.user);
   } finally { document.querySelector('#otp-code').value = ''; }
 }, 'Checking your code…');
