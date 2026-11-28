@@ -92,7 +92,7 @@ create function public.sathivo_referral_claim(p_code text) returns boolean langu
  if joined is null or joined<greatest(k.created_at,c.starts_at) or joined<now()-interval '24 hours' then return false; end if;
  if exists(select 1 from sathivo_referrals.entries where referred=uid) then return false; end if;
  select count(*) into n from sathivo_referrals.entries where referrer=k.user_id and status in ('pending','approved');
- if n>=3 or sathivo_referrals.committed()+35+case when n=2 then 45 else 0 end>c.budget then return false; end if;
+ if n>=3 or sathivo_referrals.committed()+35+(case when n=2 then 45 else 0 end)>c.budget then return false; end if;
  insert into sathivo_referrals.entries(referrer,referred) values(k.user_id,uid);
  return true;
  end $$;
@@ -109,7 +109,7 @@ create function public.sathivo_referral_request_payout(p_name text,p_upi text) r
  if uid is null then raise exception 'Sign in required'; end if;
  select * into c from sathivo_referrals.campaign where id=1 for update;
  n:=sathivo_referrals.available(uid);
- if n<case when c.ends_at is not null and now()>=c.ends_at then 1 else 70 end then raise exception 'Minimum withdrawal not reached'; end if;
+ if n<(case when c.ends_at is not null and now()>=c.ends_at then 1 else 70 end) then raise exception 'Minimum withdrawal not reached'; end if;
  if length(trim(p_name)) not between 2 and 100 or length(trim(p_upi))>120 or trim(p_upi)!~'^[A-Za-z0-9._-]+@[A-Za-z0-9.-]+$' then raise exception 'Enter a valid account name and UPI ID'; end if;
  insert into sathivo_referrals.payouts(user_id,amount,account_name,upi_id) values(uid,n,trim(p_name),lower(trim(p_upi))) returning id into result;
  return result;
