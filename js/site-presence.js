@@ -1,4 +1,4 @@
-import {getSathivoPublicClient} from './supabase-client.js?v=20261025-polish-1';
+import {getSathivoClient,getSathivoPublicClient} from './supabase-client.js?v=20261025-polish-1';
 
 function browserKey(){
   const storageKey='sathivo.presence.browser.v1';
@@ -32,6 +32,23 @@ async function recordVisit(client,visitorId){
   }catch{}
 }
 
+let referralActivityInFlight=false;
+async function recordReferralActivity(){
+ if(referralActivityInFlight||document.visibilityState!=='visible')return;
+ // Reuse existing session; ordinary visitors never make a referral RPC.
+ try{const cached=JSON.parse(localStorage.getItem('sathivo.auth.v1')||'null');if(!cached?.user?.user_metadata?.referral_code)return;}catch{return;}
+ referralActivityInFlight=true;
+ try{
+  const client=await getSathivoClient();const {data}=await client.auth.getSession();const user=data.session?.user;
+  if(!user?.user_metadata?.referral_code)return;
+  const key='sathivo.referral.activity:'+user.id,date=indiaDate();
+  if(localStorage.getItem(key)===date)return;
+  const {error}=await client.rpc('sathivo_referral_activity');
+  if(!error)localStorage.setItem(key,date);
+ }catch{}finally{referralActivityInFlight=false;}
+}
+void recordReferralActivity();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void recordReferralActivity();});
 async function init(){
   try{
     const client=await getSathivoPublicClient();
