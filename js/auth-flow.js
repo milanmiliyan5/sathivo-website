@@ -112,7 +112,7 @@ export function createAuthFlow({ auth, recoveryAuth, enabled, clock = Date.now }
     getChallenge: () => challenge && { ...challenge },
     resendSeconds: () => Math.max(0, Math.ceil((resendAt - clock()) / 1000)),
     deferEmailRequests,
-    async signup({ name, email, password, confirmation, gender, adult, boundaries, nearbyEmail }) {
+    async signup({ name, email, password, confirmation, gender, adult, boundaries, nearbyEmail, referralCode }) {
       requireEnabled();
       requireSendWindow();
       const displayName = String(name ?? '').trim();
@@ -135,6 +135,7 @@ export function createAuthFlow({ auth, recoveryAuth, enabled, clock = Date.now }
           // Optional, explicitly unchecked-by-default signup consent.
           // Activated only after the member saves a location in My Profile.
           nearby_email_opt_in: nearbyEmail === true,
+          ...(normalizedGender==='female'&&typeof referralCode==='string'&&/^[A-F0-9]{32}$/.test(referralCode)?{referral_code:referralCode}:{}),
         } },
       }), 'signup'); }
       catch (error) {
