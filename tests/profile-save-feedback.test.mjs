@@ -30,7 +30,7 @@ test('save retains draft locks and privacy checks but removes transient fading',
  assert.match(js,/await publishing\.saveVisibility/);
  assert.match(js,/await publishing\.recover/);
  assert.match(html,/body\[data-profile-saving\] #fields:disabled\{opacity:1!important\}/);
- assert.match(html,/prefers-reduced-motion:reduce[^\n]*profile-save/);
+ assert.match(html,/prefers-reduced-motion:reduce[^\n]*#save-profile[^\n]*animation:none/);
  assert.match(js,/saveSucceeded=true;updateCompleteness\(\)/);
 });
 test('unchanged photos avoid reload and pending public sync remains retryable',()=>{
