@@ -14,6 +14,11 @@ create table sathivo_referrals.codes (
  user_id uuid primary key, code text unique not null default upper(replace(gen_random_uuid()::text,'-','')),
  created_at timestamptz not null default now()
 );
+-- Immutable signup attribution.
+create table sathivo_referrals.signup_intents (
+ user_id uuid primary key, code text not null references sathivo_referrals.codes(code),
+ captured_at timestamptz not null default now()
+);
 create table sathivo_referrals.entries (
  id uuid primary key default gen_random_uuid(), referrer uuid not null,
  referred uuid unique not null, created_at timestamptz not null default now(),
@@ -36,6 +41,7 @@ create index on sathivo_referrals.payouts(user_id,status);
 create unique index referral_single_open_payout on sathivo_referrals.payouts(user_id) where status in ('pending','processing');
 alter table sathivo_referrals.campaign enable row level security;
 alter table sathivo_referrals.codes enable row level security;
+alter table sathivo_referrals.signup_intents enable row level security;
 alter table sathivo_referrals.entries enable row level security;
 alter table sathivo_referrals.activity enable row level security;
 alter table sathivo_referrals.payouts enable row level security;
@@ -60,7 +66,30 @@ $$;
 create function sathivo_referrals.owner_check() returns void language plpgsql stable set search_path='' as $$
  begin if auth.uid() is null or not exists(select 1 from public.platform_admins where user_id=auth.uid() and role='owner') then raise exception 'Owner access required'; end if; end
 $$;
--- All externally callable functions are restricted to authenticated users and explicitly authorize their caller.
+-- Ordinary signups and disabled campaigns are unaffected.
+create function sathivo_referrals.capture_signup() returns trigger language plpgsql security definer set search_path='' as $$
+ declare c sathivo_referrals.campaign%rowtype; k text;
+ begin
+ select * into c from sathivo_referrals.campaign where id=1;
+ if not c.enabled or not c.launch_ready or now()<c.starts_at or now()>=c.ends_at then return new; end if;
+ if new.raw_user_meta_data->>'gender' is distinct from 'female' then return new; end if;
+ k:=upper(trim(new.raw_user_meta_data->>'referral_code'));
+ if k~'^[A-F0-9]{32}$' and exists(select 1 from sathivo_referrals.codes where code=k and created_at<=new.created_at) then
+  insert into sathivo_referrals.signup_intents(user_id,code) values(new.id,k) on conflict(user_id) do nothing;
+ end if;
+ return new;
+ exception when others then
+  raise warning 'Sathivo referral signup capture failed: %',sqlstate;
+  return new;
+ end $$;
+create trigger sathivo_capture_referral_signup after insert on auth.users for each row
+ when (new.raw_user_meta_data ? 'referral_code') execute function sathivo_referrals.capture_signup();
+create function public.sathivo_referral_open() returns boolean language sql stable security definer set search_path='' as $$
+ select coalesce((select enabled and launch_ready and now()>=starts_at and now()<ends_at and sathivo_referrals.committed()+35<=budget from sathivo_referrals.campaign where id=1),false)
+$$;
+revoke all on function public.sathivo_referral_open() from public,anon,authenticated;
+grant execute on function public.sathivo_referral_open() to anon,authenticated;
+-- Authenticated functions authorize their caller.
 create function public.sathivo_referral_status() returns jsonb language plpgsql security definer set search_path='' as $$
  declare uid uuid:=auth.uid(); c sathivo_referrals.campaign%rowtype; k text; n int; active boolean; access_ok boolean;
  begin
@@ -86,19 +115,21 @@ create function public.sathivo_referral_claim(p_code text) returns boolean langu
  if uid is null then raise exception 'Sign in required'; end if;
  select * into c from sathivo_referrals.campaign where id=1 for update;
  if not c.enabled or not c.launch_ready or now()<c.starts_at or now()>=c.ends_at then return false; end if;
- select * into k from sathivo_referrals.codes where code=upper(trim(p_code));
+ select z.* into k from sathivo_referrals.codes z join sathivo_referrals.signup_intents i on i.code=z.code where i.user_id=uid and (p_code is null or z.code=upper(trim(p_code)));
  if not found or k.user_id=uid or not sathivo_referrals.eligible(k.user_id) then return false; end if;
  select created_at into joined from auth.users where id=uid and email_confirmed_at is not null;
- if joined is null or joined<greatest(k.created_at,c.starts_at) or joined<now()-interval '24 hours' then return false; end if;
+ if joined is null or joined<greatest(k.created_at,c.starts_at) or joined<now()-interval '7 days' then return false; end if;
  if exists(select 1 from sathivo_referrals.entries where referred=uid) then return false; end if;
  select count(*) into n from sathivo_referrals.entries where referrer=k.user_id and status in ('pending','approved');
  if n>=3 or sathivo_referrals.committed()+35+(case when n=2 then 45 else 0 end)>c.budget then return false; end if;
  insert into sathivo_referrals.entries(referrer,referred) values(k.user_id,uid);
+ insert into sathivo_referrals.activity values(uid,(now() at time zone 'Asia/Kolkata')::date) on conflict do nothing;
  return true;
  end $$;
 create function public.sathivo_referral_activity() returns void language plpgsql security definer set search_path='' as $$
  begin
  if auth.uid() is null then raise exception 'Sign in required'; end if;
+ if exists(select 1 from sathivo_referrals.signup_intents where user_id=auth.uid()) and not exists(select 1 from sathivo_referrals.entries where referred=auth.uid()) then perform public.sathivo_referral_claim(null); end if;
  if exists(select 1 from sathivo_referrals.entries where referred=auth.uid() and status='pending') then
  insert into sathivo_referrals.activity values(auth.uid(),(now() at time zone 'Asia/Kolkata')::date) on conflict do nothing;
  end if;
@@ -134,7 +165,7 @@ create function public.sathivo_referral_admin_review(p_id uuid,p_approve boolean
  select * into e from sathivo_referrals.entries where id=p_id for update;
  if not found or e.status<>'pending' then raise exception 'Referral already reviewed or missing'; end if;
  if p_approve then
- if not c.launch_ready or not sathivo_referrals.eligible(e.referred) or e.created_at>now()-interval '7 days' or (select count(*) from sathivo_referrals.activity where user_id=e.referred and day>=(e.created_at at time zone 'Asia/Kolkata')::date)<3 then raise exception 'Eligibility or activity requirements not met'; end if;
+ if not c.launch_ready or not sathivo_referrals.eligible(e.referrer) or not sathivo_referrals.eligible(e.referred) or e.created_at>now()-interval '7 days' or (select count(*) from sathivo_referrals.activity where user_id=e.referred and day>=(e.created_at at time zone 'Asia/Kolkata')::date)<3 then raise exception 'Eligibility or activity requirements not met'; end if;
  elsif length(trim(p_reason))<3 then raise exception 'Rejection reason required'; end if;
  update sathivo_referrals.entries set status=case when p_approve then 'approved' else 'rejected' end,reviewed_at=now(),reviewed_by=auth.uid(),reason=nullif(left(trim(p_reason),250),'') where id=p_id;
  end $$;
