@@ -153,13 +153,15 @@ async function setListing(userId,status){
   }
 }
 
+const visibilityLabels={published:'Published',moderation:'Awaiting moderation',publication_unconfirmed:'Public requested · unconfirmed',private_confirmed:'Private by choice',hidden_unconfirmed:'Hidden · choice unrecorded',missing_listing:'Missing listing · review',legacy_unknown:'Legacy · choice unrecorded',setup_incomplete:'Setup incomplete',not_applicable:'Not applicable'};
+function visibilityLabel(p){return visibilityLabels[p.visibility_status]||'Visibility unavailable';}
 function showUserDetails(p){
  const dialog=$('founder-user-dialog'),body=$('founder-user-details');
  if(!dialog||!body)return;
  const memberBookings=bookings.filter(b=>b.customer_id===p.user_id||b.companion_id===p.user_id);
  const memberReports=reports.filter(r=>r.reported_user_id===p.user_id);
  const listing=listings.find(r=>r.user_id===p.user_id);
- const fields=[['Member',p.display_name||'Unnamed member'],['Internal ID',p.user_id],['Safety ID',p.safety_id||'Not assigned'],['Profile type',p.profile_kind||'Signup only'],['Joined',fmtDateTime(p.joined_at)],['Email verification',p.email_verified_at?'Verified':'Not verified'],['Companion listing',listing?(listing.moderation_status+' · '+(listing.published?'Published':'Private')):'No listing in loaded snapshot'],['Loaded bookings',memberBookings.length],['Completed bookings in snapshot',memberBookings.filter(b=>b.status==='completed').length],['Reports received in snapshot',memberReports.length]];
+ const fields=[['Member',p.display_name||'Unnamed member'],['Internal ID',p.user_id],['Safety ID',p.safety_id||'Not assigned'],['Profile type',p.profile_kind||'Signup only'],['Joined',fmtDateTime(p.joined_at)],['Email verification',p.email_verified_at?'Verified':'Not verified'],['Companion listing',visibilityLabel(p)],['Setup stage',p.setup_stage||'Not recorded'],['Loaded bookings',memberBookings.length],['Completed bookings in snapshot',memberBookings.filter(b=>b.status==='completed').length],['Reports received in snapshot',memberReports.length]];
  body.replaceChildren(...fields.map(([label,val])=>{const row=node('div',undefined,'founder-detail-row');row.append(node('strong',label),node('span',val));return row;}));
  const actions=$('founder-member-actions');actions.replaceChildren();actions.hidden=!founder;
  if(founder&&p.user_id!==user.id)void founder.attachMember(p,actions).catch(()=>{actions.textContent='Could not load member controls.';});
@@ -168,6 +170,7 @@ function showUserDetails(p){
 function userRow(p){
   const tr=node('tr'),who=node('div',undefined,'user-cell');
   who.append(node('strong',p.display_name||'Unnamed member'),node('small',p.has_profile ? (p.profile_kind||'member') : 'Profile incomplete'));
+  who.append(node('small',visibilityLabel(p)));
   const details=node('button','Details','admin-btn');details.type='button';details.onclick=()=>showUserDetails(p);who.append(details);
   const sid=node('code',p.safety_id||'No Safety ID','safety-code');
   const type=node('span',p.has_profile ? (p.profile_kind||'member') : 'Signup only','gender-pill');
@@ -204,12 +207,12 @@ function renderUsers(){
     return;
   }
   const source=dateFilter==='today'?todays:profiles;
-  const q=$('user-search').value.trim().toLowerCase(),gender=value('user-gender-filter'),type=value('user-type-filter');
+  const q=$('user-search').value.trim().toLowerCase(),gender=value('user-gender-filter'),type=value('user-type-filter'),visibility=value('user-visibility-filter');
   const rows=source.filter(p=>{
     const qOk=!q||includesAny([p.display_name,p.safety_id,p.user_id,p.gender,p.profile_kind],q);
     const g=String(p.gender||'unset'),gOk=gender==='all'||g===gender;
     const tOk=type==='all'||p.profile_kind===type;
-    return qOk&&gOk&&tOk;
+    return qOk&&gOk&&tOk&&(visibility==='all'||p.visibility_status===visibility);
   });
   renderTablePage('users',rows,userRow,7,'No matching users found.');
   $('user-count').textContent=rows.length+' of '+source.length+' registered account'+(source.length===1?'':'s')+(dateFilter==='today'?' today (IST)':'')+' shown. '+source.filter(p=>!p.has_profile).length+' incomplete profile(s).';
@@ -419,7 +422,7 @@ function initUi(){
 
   });
   const renderBindings=[
-    ['user-date-filter','change',renderUsers],['user-search','input',renderUsers],['user-gender-filter','change',renderUsers],['user-type-filter','change',renderUsers],
+    ['user-date-filter','change',renderUsers],['user-search','input',renderUsers],['user-gender-filter','change',renderUsers],['user-type-filter','change',renderUsers],['user-visibility-filter','change',renderUsers],
     ['booking-search','input',renderBookings],['booking-status-filter','change',renderBookings],['booking-mode-filter','change',renderBookings],
     ['support-search','input',renderSupport],['support-status-filter','change',renderSupport],
     ['feedback-search','input',renderFeedback],['feedback-rating-filter','change',renderFeedback],['feedback-status-filter','change',renderFeedback],
