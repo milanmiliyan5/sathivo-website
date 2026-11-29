@@ -280,8 +280,9 @@ async function refreshAccountActions(user,epoch){
   const current=()=>epoch===accountEpoch&&activePanel==='account'&&document.querySelector('#account-email').textContent===(user.email??'');
   try{
     const {data,error}=await appClient.from('member_profiles')
-      .select('display_name,avatar_path').eq('user_id',user.id).maybeSingle();
+      .select('display_name,avatar_path,safety_id,gender,adult_confirmed').eq('user_id',user.id).maybeSingle();
     if(error||!current())return;
+    if(data?.safety_id==='STV-FFDDCA24'&&data.gender==='female'&&data.adult_confirmed===true){try{const r=await appClient.rpc('sathivo_referral_status');if(current()&&r.data?.test_mode===true)document.querySelector('#private-referral-entry').hidden=false;}catch{}}
     const latestName=typeof data?.display_name==='string'?data.display_name.trim():'';
     if(latestName){document.querySelector('#account-name').textContent=latestName;resetAccountPhoto(latestName);}
     const path=data?.avatar_path;
@@ -301,6 +302,7 @@ async function refreshAccountActions(user,epoch){
   }catch{/* Keep initials and the account navigation usable if the profile is unavailable. */}
 }
 function renderAccount(user){
+  const referral=document.querySelector('#private-referral-entry');if(referral)referral.hidden=true;
   // Metadata is display-only; access controls are unchanged.
   const name=typeof user.user_metadata?.display_name==='string'?user.user_metadata.display_name.trim().slice(0,60):'friend';
   document.querySelector('#account-name').textContent=name||'friend';
