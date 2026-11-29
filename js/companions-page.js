@@ -1,3 +1,4 @@
+import {loadSignedListingPhoto} from './signed-listing-photo.js?v=1';
 import {experienceCategoryGroups,experienceLabel,experienceSafetyNote,experienceVisual,meetingModeVisual} from './experience-categories.js?v=20261123-pastels-1';
 import {getSathivoClient,getSathivoPublicClient} from './supabase-client.js?v=20261025-polish-1';
 import {sendBookingPush} from './push-events.js?v=20261004-1';
@@ -169,7 +170,8 @@ function portrait(row){
  if(!row.photo_path)return n;
  const builtIn=avatarAsset(row.photo_path);
  if(builtIn){const img=el('img');img.alt=row.display_name+' — profile avatar';img.loading='lazy';img.src=builtIn;n.classList.add('is-builtin-avatar');n.replaceChildren(img);return n;}
- void publicClient.storage.from('listing-photos').createSignedUrl(row.photo_path,60).then(({data,error})=>{if(error||!data)return;const img=el('img');img.alt=row.display_name+' — profile photo';img.loading='lazy';img.src=data.signedUrl;img.onerror=()=>n.replaceChildren(document.createTextNode(initial));n.replaceChildren(img);}).catch(()=>{/* Keep the initial if the image request fails. */});
+ const img=el('img');img.alt=row.display_name+' — profile photo';
+ loadSignedListingPhoto(n,img,()=>publicClient.storage.from('listing-photos').createSignedUrl(row.photo_path,60),()=>n.replaceChildren(document.createTextNode(initial)));
  return n;
 }
 function trustChips(row,compact=false){const n=el('div',undefined,'trust-chips'+(compact?' compact':''));if(row.email_verified_at)n.append(el('span','✓ Email verified'));if(row.adult_confirmed)n.append(el('span','18+ self-declared'));if(row.boundaries_accepted)n.append(el('span','Platonic boundaries'));return n;}
