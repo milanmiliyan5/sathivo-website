@@ -1,7 +1,7 @@
 import {createProfileScrollReset} from './profile-scroll.js?v=20261125-profile-scroll-1';
 import {profileSectionCompletion,savedProfileTicks,nextProfileStage,stageAfterSave,availableProfileTabs,profileDraftChanged} from './profile-section-completion.js?v=20261125-persistent-ticks-1';
 import {experienceCategoryGroups,experienceCategories,experienceLabel,experienceSafetyNote,experienceVisual} from './experience-categories.js?v=20261123-pastels-1';
-import { setupPublishing,publicationProblem } from './listing-publish.js?v=20261127-public-sync-1';
+import { setupPublishing,publicationProblem } from './listing-publish.js?v=20261129-visibility-audit-1';
 import {districtsByState,statesAndUTs} from './india-districts.js?v=20261015-1';
 import { authConfig } from './auth-config.js?v=20260926-1';
 import { getSathivoClient } from './supabase-client.js?v=20261025-polish-1';
@@ -376,6 +376,8 @@ form.addEventListener('submit',async event=>{
   }else{
    row={adult_confirmed:draft.adult_confirmed,boundaries_accepted:draft.boundaries_accepted};
   }
+  // Record the explicitly saved choice even if the subsequent publication fails.
+  if(final)row.public_profile_requested=companion&&publishing.selection().published;
   const result=section==='personal'&&!savedSectionProfile
    ?await client.from('member_profiles').upsert(row,{onConflict:'user_id'}).select('*').single()
    :await client.from('member_profiles').update(row).eq('user_id',user.id).select('*').single();
@@ -427,7 +429,8 @@ form.addEventListener('submit',async event=>{
  }catch(error){
   await publishing.recover();
   if(error.message?.includes('Visibility changed in another session'))showProfileTab('privacy',{record:true});
-  message((privateSaved?'Saved details. ':'')+(error.message||'Could not save. Please try again.'),true);updateCompleteness();
+  const publicationFailed=privateSaved&&section==='privacy'&&publishing.selection().published;
+  message((publicationFailed?'Publication not confirmed. ':privateSaved?'Saved details. ':'')+(error.message||'Could not save. Please try again.')+(publicationFailed?' Review Privacy and save again.':''),true);updateCompleteness();
  }finally{
   $('fields').disabled=false;publishing.setBusy(false);
   setProfileSaving(false);updateSectionTicks();setSaveFeedback(saveSucceeded?'saved':'idle');
