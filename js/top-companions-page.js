@@ -1,3 +1,4 @@
+import {loadSignedListingPhoto} from './signed-listing-photo.js?v=1';
 import {getSathivoClient,getSathivoPublicClient} from './supabase-client.js?v=20261025-polish-1';
 import {avatarAsset} from './avatar-utils.js?v=20261121-avatars-1';
 const $=id=>document.getElementById(id);
@@ -25,7 +26,7 @@ function makeRow(row,index,kind){
  const rank=node('span','tc-rank'+(index<3?' tc-rank-'+(index+1):''),String(index+1));
  const name=String(row.display_name||'Companion'),avatar=node('span','tc-avatar',Array.from(name.trim())[0]?.toUpperCase()||'♡');
  const showPhoto=src=>{const img=node('img');img.alt='';img.loading='lazy';img.decoding='async';img.onerror=()=>avatar.replaceChildren(document.createTextNode(Array.from(name.trim())[0]?.toUpperCase()||'♡'));img.src=src;avatar.replaceChildren(img)};
- if(row.photo_path){const builtin=avatarAsset(row.photo_path);if(builtin)showPhoto(builtin);else void client.storage.from('listing-photos').createSignedUrl(row.photo_path,60).then(({data,error})=>{if(!error&&data?.signedUrl&&avatar.isConnected)showPhoto(data.signedUrl)}).catch(()=>{});}
+ if(row.photo_path){const builtin=avatarAsset(row.photo_path);if(builtin)showPhoto(builtin);else {const img=node('img');img.alt='';loadSignedListingPhoto(avatar,img,()=>client.storage.from('listing-photos').createSignedUrl(row.photo_path,60),()=>avatar.replaceChildren(document.createTextNode(Array.from(name.trim())[0]?.toUpperCase()||'♡')));}}
  const metric=node('span','tc-metric');
  const value=kind==='active'?Number(row.points).toLocaleString('en-IN'):kind==='booked'?Number(row.completed_count).toLocaleString('en-IN'):'★ '+Number(row.average_rating).toFixed(1);
  metric.append(node('strong','',value),node('small','',kind==='active'?'Points':kind==='booked'?'Bookings':Number(row.review_count)+' reviews'));
