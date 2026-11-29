@@ -35,7 +35,7 @@ export async function setupPublishing({client,user,onDraftChange,isCompanion,can
   publish.disabled=busy||!known||!isCompanion();
   gender.disabled=busy||!known||!draft.published||!isCompanion()||!canShowGender();
   view.hidden=!(known&&listing?.published&&draft.published);
-  $('publish-listing-description').textContent=!known?'Visibility unavailable':pending()?(draft.published?'Will be public after saving':'Will be private after saving'):draft.published?'Public profile enabled':'Hidden from Explore';
+  $('publish-listing-description').textContent=!known?'Visibility unavailable':pending()?(draft.published?'Will be public after saving':'Will be private after saving'):draft.published?(listing?.moderation_status==='active'?'Public profile enabled':'Published · awaiting moderation'):'Hidden from Explore';
   $('public-gender-consent-description').textContent=!known?'Status unavailable':!draft.published?'Private':draft.showGender?'Show gender on public profile':'Private';
   publish.dataset.known=gender.dataset.known=String(known);
  }
@@ -125,7 +125,7 @@ export async function setupPublishing({client,user,onDraftChange,isCompanion,can
    try{await client.from('companion_gender_prompt_responses').upsert({user_id:user.id,show_gender:!!showGender},{onConflict:'user_id',ignoreDuplicates:true});}catch{}
   }
   await refresh();
-  if(!listing?.published)throw Error('Could not confirm publication. Save again to retry.');
+  if(!listing?.published||listing.public_id!==saved.data.public_id||listing.photo_path!==target)throw Error('Public listing could not be verified. Your details are saved; turn on Public Profile and save again.');
   // Existing nearby push remains restricted to first publication/re-enabling.
   if(!wasPublicAtSave&&saved.data.public_id){
    void client.functions.invoke('send-nearby-push',{body:{public_id:saved.data.public_id}}).catch(()=>{});
