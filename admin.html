@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="admin-dashboard.css?v=20261126-deletion-1">
   <script defer src="assets/vendor/supabase-2.116.0.js"></script>
-  <script type="module" src="js/admin-page.js?v=20261127-stats-refresh-1"></script>
+  <script type="module" src="js/admin-page.js?v=20261129-visibility-audit-1"></script>
 <link rel="stylesheet" href="official-support.css?v=20261126-1"><script type="module" src="js/admin-referrals.js?v=1"></script></head>
 <body class="admin-body">
   <div class="admin-app">
@@ -165,6 +165,7 @@
               <div class="filter-row">
                 <label class="search-box"><span>⌕</span><input id="user-search" type="search" placeholder="Search user, Safety ID or internal ID" aria-label="Search users"></label>
                 <select id="user-date-filter" class="filter-select" aria-label="Filter users by registration date"><option value="all">All dates</option><option value="today">Today · India time</option></select>
+                <select id="user-visibility-filter" class="filter-select" aria-label="Filter profile visibility"><option value="all">All visibility statuses</option><option value="published">Published</option><option value="publication_unconfirmed">Public requested · unconfirmed</option><option value="private_confirmed">Private by choice</option><option value="missing_listing">Missing listing · review</option><option value="hidden_unconfirmed">Hidden · choice unrecorded</option><option value="legacy_unknown">Legacy · choice unrecorded</option><option value="setup_incomplete">Setup incomplete</option><option value="moderation">Awaiting moderation</option><option value="not_applicable">Not applicable</option></select>
                 <select id="user-gender-filter" class="filter-select" aria-label="Filter users by gender">
                   <option value="all">All genders</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option><option value="prefer_not_to_say">Prefer not to say</option><option value="unset">Not set</option>
                 </select>
