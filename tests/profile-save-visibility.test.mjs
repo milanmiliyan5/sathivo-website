@@ -119,3 +119,14 @@ test('section saves sync only an existing active public card without republishin
   assert.equal(writes.length,3);
  }finally{globalThis.document=original;}
 });
+
+
+test('publication intent is recorded only on final save; admin distinguishes unknown from private',async()=>{
+ const page=await read('js/profile-page.js'),publish=await read('js/listing-publish.js'),admin=await read('js/admin-page.js');
+ assert.match(page,/if\(final\)row\.public_profile_requested=companion&&publishing\.selection\(\)\.published/);
+ assert.match(publish,/listing\.public_id!==saved\.data\.public_id\|\|listing\.photo_path!==target/);
+ assert.match(page,/p\?\.public_profile_requested===true&&!publishing\.selection\(\)\.published/);
+ assert.match(admin,/private_confirmed:'Private by choice'/);
+ assert.match(admin,/missing_listing:'Missing listing · review'/);
+ assert.match(admin,/publication_unconfirmed:'Public requested · unconfirmed'/);
+});
