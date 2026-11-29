@@ -481,7 +481,9 @@ async function init(){
     const resume=nextProfileStage(savedSectionProfile,{hasListing:publishing.hasListing()});
     if(!p||resume!=='personal'||!isCompanionKind())showProfileTab(resume,{record:false,resetScroll:true});
     else showProfileTab(initialProfileTab,{record:false});
-    message(p?'':'Complete your profile to get started.');
+    const retryPublication=isCompanionKind()&&p?.public_profile_requested===true&&!publishing.selection().published;
+    if(retryPublication)showProfileTab('privacy',{record:false,resetScroll:true});
+    message(retryPublication?'Your last public-profile request could not be confirmed. Turn on Public Profile and save again.':p?'':'Complete your profile to get started.',retryPublication);
     // The 21-activity announcement deep-links here, after saved selections
     // are restored. Do not alter selections or force profile publishing.
     if(location.hash==='#your-kind-of-company'&&profileTab==='companion'&&isCompanionKind()){
