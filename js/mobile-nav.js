@@ -33,7 +33,7 @@ async function init(){
   nav.setAttribute('aria-label','Primary mobile navigation');
 
   const path=location.pathname.split('/').pop()||'index.html',refs={};
-  const activePath=({'companion.html':'companions.html','chat.html':'chats.html','profile.html':'account.html','delete-account.html':'account.html'})[path]||path;
+  const activePath=({'companion.html':'companions.html','chat.html':'chats.html','profile.html':'account.html','referrals.html':'account.html','delete-account.html':'account.html'})[path]||path;
   for(const [label,href,icon] of items){
     const a=document.createElement('a');
     a.href=href;
