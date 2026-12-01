@@ -80,6 +80,9 @@ Deno.serve(async(req)=>{
     if(!key)throw new Error("Server key unavailable");
     const admin=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
 
+    const {data:expired,error:expiryError}=await admin.rpc("sathivo_view_once_is_expired",{p_message_id:messageId});
+    if(expiryError)throw expiryError;
+    if(expired===true)return Response.json({error:"This view-once photo has expired"},{status:410,headers:corsHeaders(req)});
     const {data:consumed,error:consumeError}=await admin
       .from("booking_messages")
       .update({viewed_at:new Date().toISOString(),viewed_by:user.id})
