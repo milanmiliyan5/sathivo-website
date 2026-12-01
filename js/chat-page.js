@@ -11,7 +11,7 @@ import {checkPaymentSafety,paymentSafetyEligible} from './payment-safety-popup.j
 const $=id=>document.getElementById(id);
 let client,user,booking,otherId,messageChannel,bookingChannel,presenceChannel;
 let blockedByMe=false,blockedByOther=false;
-let mediaViewer=null,viewerImage=null,viewerBlobUrl=null,viewerIsOnce=false;
+let mediaViewer=null,viewerImage=null,viewerBlobUrl=null,viewerIsOnce=false,viewerMessageId=null,viewerReportButton=null,viewerClosing=false,viewerOpening=false;
 let selectedPhotoFile=null,selectedPhotoPreviewUrl=null;
 let mySafetyId='STV-PRIVATE',sessionUnreadBoundary=null,otherOnline=false,lastOtherActive=null;
 let typingTimer=null,typingSent=false,markTimer=null;
@@ -145,7 +145,10 @@ function ensureViewer(){
  mediaViewer=el('div',undefined,'secure-media-viewer');mediaViewer.hidden=true;
  mediaViewer.setAttribute('role','dialog');mediaViewer.setAttribute('aria-modal','true');mediaViewer.setAttribute('aria-label','Private photo viewer');
  const top=el('div',undefined,'secure-media-top'),badge=el('span','🔒 Private photo · '+mySafetyId,'secure-media-badge'),close=el('button','Close ✕','secure-media-close');
- close.type='button';close.onclick=()=>closeViewer();top.append(badge,close);
+ close.type='button';close.onclick=()=>closeViewer();
+ viewerReportButton=el('button','Report','secure-media-close');viewerReportButton.type='button';viewerReportButton.hidden=true;
+ viewerReportButton.onclick=async()=>{if(!viewerIsOnce||!viewerMessageId||viewerReportButton.disabled)return;viewerReportButton.disabled=true;try{const sent=await openSafetyReport({client,reporterId:user.id,reportedUserId:otherId,bookingId:booking.id});if(sent){closeViewer();$('status').textContent='Report submitted privately to Sathivo for review.';}}finally{viewerReportButton.disabled=false}};
+ top.append(badge,viewerReportButton,close);
  const stage=el('div',undefined,'secure-media-stage');viewerImage=document.createElement('img');viewerImage.className='secure-media-image';viewerImage.alt='Private shared photo';viewerImage.draggable=false;
  const marks=el('div',undefined,'secure-watermark');for(let i=0;i<12;i++)marks.append(el('span','Sathivo · '+mySafetyId));
  stage.append(viewerImage,marks);
@@ -154,24 +157,28 @@ function ensureViewer(){
  mediaViewer.addEventListener('click',e=>{if(e.target===mediaViewer)closeViewer()});return mediaViewer;
 }
 function closeViewer(){
- if(!mediaViewer||mediaViewer.hidden)return;
+ if(!mediaViewer||mediaViewer.hidden||viewerClosing)return;
+ viewerClosing=true;
  mediaViewer.classList.add('closing');
- setTimeout(()=>{mediaViewer.hidden=true;mediaViewer.classList.remove('closing')},120);
+ setTimeout(()=>{mediaViewer.hidden=true;mediaViewer.classList.remove('closing');viewerClosing=false},120);
  if(viewerImage)viewerImage.removeAttribute('src');
  if(viewerBlobUrl){URL.revokeObjectURL(viewerBlobUrl);viewerBlobUrl=null}
- const wasOnce=viewerIsOnce;viewerIsOnce=false;document.body.classList.remove('media-open');if(wasOnce)void loadMessages(false);
+ const wasOnce=viewerIsOnce,id=viewerMessageId;viewerIsOnce=false;viewerMessageId=null;if(viewerReportButton)viewerReportButton.hidden=true;
+ document.body.classList.remove('media-open');
+ if(wasOnce&&id){void client.functions.invoke('view-once-retention',{body:{action:'close',message_id:id}}).catch(()=>{});void loadMessages(false);}
 }
-async function showNormalPhoto(url){const v=ensureViewer();viewerIsOnce=false;viewerImage.src=url;v.hidden=false;document.body.classList.add('media-open')}
+async function showNormalPhoto(url){if(viewerClosing||viewerOpening||viewerIsOnce)return;const v=ensureViewer();viewerIsOnce=false;viewerMessageId=null;viewerReportButton.hidden=true;viewerImage.src=url;v.hidden=false;document.body.classList.add('media-open')}
 async function openViewOnce(r){
+ if(viewerOpening||viewerClosing||viewerIsOnce)return;
  if(r.viewed_at){$('status').textContent='This view-once photo has already been opened.';return}
- $('status').textContent='Opening view-once photo…';
+ $('status').textContent='Opening view-once photo…';viewerOpening=true;
  try{
   const {data,error}=await client.functions.invoke('open-view-once-photo',{body:{message_id:r.id}});
   if(error||!data?.signed_url)throw error||new Error('Photo unavailable');
   const response=await fetch(data.signed_url,{cache:'no-store',credentials:'omit'});if(!response.ok)throw Error('Could not load private photo');
   const blob=await response.blob();viewerBlobUrl=URL.createObjectURL(blob);
-  const v=ensureViewer();viewerIsOnce=true;viewerImage.src=viewerBlobUrl;v.hidden=false;document.body.classList.add('media-open');$('status').textContent='';
- }catch{$('status').textContent='This view-once photo is already opened or unavailable.';void loadMessages(false)}
+  const v=ensureViewer();viewerIsOnce=true;viewerMessageId=r.id;viewerReportButton.hidden=false;viewerImage.src=viewerBlobUrl;v.hidden=false;document.body.classList.add('media-open');$('status').textContent='';
+ }catch{$('status').textContent='This view-once photo is already opened or unavailable.';void loadMessages(false)}finally{viewerOpening=false}
 }
 async function normalImageFrame(r){
  const frame=el('button',undefined,'chat-photo-frame chat-photo-button');frame.type='button';frame.setAttribute('aria-label','Open photo full screen');
