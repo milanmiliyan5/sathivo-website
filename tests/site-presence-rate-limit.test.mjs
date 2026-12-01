@@ -26,7 +26,7 @@ test('every public page using visitor Presence loads rate-safe code',async()=>{
     assert.doesNotMatch(src,/js\/site-presence\.js\?v=20261025-tracking-1/);
     if(src.includes('js/site-presence.js')){
       included++;
-      assert.match(src,/js\/site-presence\.js\?v=20261122-rate-safe-1/);
+      assert.match(src,/js\/site-presence\.js\?v=20261129-referral-activity-1/);
     }
   }
   assert.ok(included>10,'visitor Presence must remain active on the website');
