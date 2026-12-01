@@ -58,13 +58,19 @@ Deno.serve(async(req)=>{
 
     const {data:message,error:messageError}=await userClient
       .from("booking_messages")
-      .select("id,booking_id,sender_id,message_type,photo_path,view_once,viewed_at")
+      .select("id,booking_id,sender_id,message_type,photo_path,view_once,viewed_at,deleted_for_everyone_at")
       .eq("id",messageId)
       .maybeSingle();
 
     if(messageError||!message)return Response.json({error:"Photo unavailable"},{status:404,headers: corsHeaders(req)});
     if(message.message_type!=="image"||!message.view_once||!message.photo_path)
       return Response.json({error:"This is not a view-once photo"},{status:400,headers: corsHeaders(req)});
+    if(message.deleted_for_everyone_at)return Response.json({error:"Photo unavailable"},{status:410,headers:corsHeaders(req)});
+    const {data:booking,error:bookingError}=await userClient.from("booking_requests").select("customer_id,companion_id").eq("id",message.booking_id).maybeSingle();
+    if(bookingError||!booking||![booking.customer_id,booking.companion_id].includes(user.id)||![booking.customer_id,booking.companion_id].includes(message.sender_id))
+      return Response.json({error:"Photo unavailable"},{status:404,headers:corsHeaders(req)});
+    if(!message.photo_path.startsWith(message.booking_id+"/"+message.sender_id+"/"))
+      return Response.json({error:"Photo unavailable"},{status:404,headers:corsHeaders(req)});
     if(message.sender_id===user.id)
       return Response.json({error:"Sender preview does not consume view-once media"},{status:400,headers: corsHeaders(req)});
     if(message.viewed_at)
@@ -79,6 +85,10 @@ Deno.serve(async(req)=>{
       .update({viewed_at:new Date().toISOString(),viewed_by:user.id})
       .eq("id",messageId)
       .eq("view_once",true)
+      .eq("message_type","image")
+      .eq("booking_id",message.booking_id)
+      .eq("photo_path",message.photo_path)
+      .is("deleted_for_everyone_at",null)
       .is("viewed_at",null)
       .neq("sender_id",user.id)
       .select("photo_path")
