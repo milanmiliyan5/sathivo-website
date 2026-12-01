@@ -444,6 +444,18 @@ function initUi(){
   });
 }
 
+async function refreshPrivateMediaStats(){
+  if(!founder)return;
+  const panel=$('private-media-monitor');if(!panel)return;
+  panel.hidden=false;
+  const status=$('private-media-status');
+  try{
+    const {data,error}=await client.rpc('sathivo_owner_view_once_stats');
+    if(error||!data)throw Error('Monitoring unavailable');
+    for(const [id,key] of [['private-media-sent','total_sent'],['private-media-deleted','auto_deleted'],['private-media-waiting','waiting_to_open'],['private-media-failed','failed'],['private-media-stored','stored_objects'],['private-media-held','held']])$(id).textContent=Number(data[key]||0).toLocaleString('en-IN');
+    status.textContent=data.enabled?'Automatic cleanup enabled':'Automatic cleanup disabled · verification pending';
+  }catch{status.textContent='Monitoring unavailable';}
+}
 let dashboardRequest=null;
 async function refreshAll(){
   // Coalesce double clicks and wait for *all* sections to finish.
@@ -453,7 +465,7 @@ async function refreshAll(){
     try{
       // Wait for every request, even if one fails; never unlock Refresh while
       // requests from the previous snapshot are still running.
-      const results=await Promise.allSettled([load(),loadStats(),refreshContributions(client),refreshSidebarBadges(),founder?.refresh(),refreshDeletions(client),refreshOfficialInbox(client)]);
+      const results=await Promise.allSettled([load(),loadStats(),refreshContributions(client),refreshSidebarBadges(),founder?.refresh(),refreshDeletions(client),refreshOfficialInbox(client),refreshPrivateMediaStats()]);
       updateOnline();
       const failed=results.find(result=>result.status==='rejected');
       if(failed)throw failed.reason;
