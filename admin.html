@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="admin-dashboard.css?v=20261126-deletion-1">
   <script defer src="assets/vendor/supabase-2.116.0.js"></script>
-  <script type="module" src="js/admin-page.js?v=20261201-private-media-1"></script>
+  <script type="module" src="js/admin-page.js?v=20261203-app-control-1"></script>
 <link rel="stylesheet" href="official-support.css?v=20261126-1"><script type="module" src="js/admin-referrals.js?v=1"></script></head>
 <body class="admin-body">
   <div class="admin-app">
@@ -132,6 +132,21 @@
           <section class="data-panel dashboard-section" id="founder-section" hidden>
             <div class="panel-head"><div><p class="panel-kicker">OWNER ONLY</p><h2>Founder Control Center</h2><p id="founder-status" class="panel-note" role="status">Not loaded.</p></div></div>
             <div class="founder-body">
+             <section id="app-control-center" hidden style="border:1px solid var(--border,#d9cdd4);border-radius:16px;padding:16px;margin-bottom:22px">
+              <p class="panel-kicker">ANDROID · OWNER ONLY</p><h3>App Control Center</h3><p class="panel-note">Publish supported app settings to all compatible installs or one test account. Existing server safety controls remain below.</p>
+              <div class="founder-controls"><label>Audience <select id="app-config-scope"><option value="all">All Android users</option><option value="test">Selected test account</option></select></label><input id="app-config-target" placeholder="Account user UUID" aria-label="Selected account user UUID" hidden><button type="button" class="admin-btn" id="app-config-load">Load configuration</button></div>
+              <p id="app-config-status" role="status" class="panel-note">Not loaded.</p>
+              <div class="founder-controls">
+               <label><input type="checkbox" id="app-config-top_companions"> Top Companions</label>
+               <label><input type="checkbox" id="app-config-referral"> Invite &amp; Earn (eligible only)</label>
+               <label><input type="checkbox" id="app-config-nearby"> Nearby Discovery</label>
+               <label><input type="checkbox" id="app-config-ads"> Existing ad placements</label>
+              </div>
+              <h4>App announcement card</h4><div style="display:grid;gap:8px;max-width:620px"><label>Title <input id="app-config-banner_title" maxlength="100" style="width:100%"></label><label>Message <textarea id="app-config-banner_body" maxlength="400" rows="3" style="width:100%"></textarea></label><label>Color <select id="app-config-banner_color"><option value="burgundy">Sathivo burgundy</option><option value="slate">Slate</option><option value="teal">Teal</option></select></label></div>
+              <p class="panel-note">Empty announcement fields hide the card. No downloaded executable code. Test account overrides persist until cleared.</p>
+              <button type="button" class="admin-btn" id="app-config-publish">Publish configuration</button>
+              <h4>Version history &amp; restore</h4><select id="app-config-history" aria-label="Previous configuration version"></select> <button type="button" class="admin-btn" id="app-config-restore">Restore selected version</button> <button type="button" class="admin-btn" id="app-config-reset">Clear test override</button>
+             </section>
              <h3>Website Feature Control</h3><p class="panel-note">Changes apply to new actions on the server. Existing records are preserved.</p><div id="founder-features" class="founder-controls"></div>
              <h3>Activity Manager</h3><p class="panel-note">Pause or enable new bookings for the existing 21 categories. Profiles and old bookings are not changed.</p><div id="founder-activities" class="founder-controls founder-activities"></div>
              <h3>Technical Issues</h3><p class="panel-note">User-reported bugs and technical requests in the loaded support snapshot, not raw server telemetry.</p>
