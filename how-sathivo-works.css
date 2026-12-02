@@ -82,13 +82,11 @@
   width:54px;
   height:54px;
   flex:0 0 54px;
-  border:1px solid #f7cfe3;
-  border-radius:50%;
-  background:#ffedf5;
-  color:#c53275;
+  border:1px solid #ecd4e1;
+  border-radius:14px;
+  background:#f9e9f1;
+  color:#8f3159;
 }
-.sathivo-how .how-flow-card:nth-child(2) .how-flow-icon{color:#8b47c4;background:#f3eaff;border-color:#e6d5f4}
-.sathivo-how .how-flow-card:nth-child(3) .how-flow-icon{color:#288758;background:#e7f8ed;border-color:#c6efd7}
 .sathivo-how .how-flow-icon svg{width:25px;height:25px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .sathivo-how .how-flow-step{
   display:inline-block;
