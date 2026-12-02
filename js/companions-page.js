@@ -41,8 +41,39 @@ let client,publicClient,locations=[],locationsLoaded=false,page=0,request=0,curr
 // repeating earlier profiles if another member publishes or hides mid-browse.
 const discoverSeed=directory?Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,'0')).join(''):'';
 let discoverCursors=new Map(),directoryFilterKey='';
-let detailAuthReady=false;
+let detailAuthReady=false,detailAuthFailed=false;
 let refreshDetailAccount=null,initializing=false;
+// Time limits apply only to reads; booking submissions are never retried.
+function boundedTask(task,ms=8000,onTimeout=()=>{}){
+ let timer;
+ const work=Promise.resolve().then(task);
+ const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>{
+  const error=new Error('The connection is taking too long. Please try again.');
+  error.name='ProfileTimeoutError';reject(error);onTimeout();
+ },ms);});
+ return Promise.race([work,deadline]).finally(()=>clearTimeout(timer));
+}
+function boundedRead(build,ms=8000){
+ const controller=new AbortController();
+ return boundedTask(()=>build().abortSignal(controller.signal),ms,()=>controller.abort());
+}
+async function loadProfileRecord(id){
+ // One retry for transient failures: two attempts of up to four seconds each.
+ for(let attempt=0;attempt<2;attempt++){
+  try{
+   const result=await boundedRead(()=>publicClient.from('companion_listings').select(fields).eq('published',true).eq('moderation_status','active').eq('public_id',id).maybeSingle(),4000);
+   if(result.error){
+    const status=result.status;
+    if(attempt===0&&(status===0||status===408||status>=500))continue;
+    throw result.error;
+   }
+   return result.data;
+  }catch(error){
+   if(attempt===0&&(error.name==='ProfileTimeoutError'||error instanceof TypeError))continue;
+   throw error;
+  }
+ }
+}
 function setProfileLoading(loading){
  const skeleton=$('profile-skeleton'),bookingSkeleton=$('booking-skeleton');
  if(skeleton)skeleton.hidden=!loading||bookingView;
@@ -423,10 +454,11 @@ async function list({fromPagination=false}={}){
  // names, email addresses or publicly exposed account identifiers.
 async function bookingAccess(r){
  if(!detailAuthReady)return 'checking';
+ if(detailAuthFailed)return 'unavailable';
  if(!currentUser)return 'guest';
  try{
-  const {data,error}=await client.from('companion_listings').select('public_id')
-   .eq('user_id',currentUser.id).eq('public_id',r.public_id).maybeSingle();
+  const {data,error}=await boundedRead(()=>client.from('companion_listings').select('public_id')
+   .eq('user_id',currentUser.id).eq('public_id',r.public_id).maybeSingle());
   if(error)return 'unavailable';
   return data?.public_id===r.public_id?'own':'other';
  }catch{return 'unavailable'}
@@ -622,18 +654,14 @@ async function detail(){
  const id=new URL(location.href).searchParams.get('id');
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id||'')){$('status').textContent='Invalid profile link. Browse companions to choose a profile.';setProfileLoading(false);return;}
  try{
-  const [{data:r,error},{data:rating}]=await Promise.all([
-   publicClient.from('companion_listings').select(fields).eq('published',true).eq('moderation_status','active').eq('public_id',id).maybeSingle(),
-   publicClient.from('companion_rating_public').select('review_count,average_rating').eq('public_id',id).maybeSingle()
-  ]);
-  if(error)throw error;if(!r){$('status').textContent='This profile is unavailable or has been hidden by its owner.';return;}
+  const r=await loadProfileRecord(id);
+  if(!r){$('status').textContent='This profile is unavailable or has been hidden by its owner.';return;}
   if(bookingView){
    const access=await bookingAccess(r);
    $('detail').replaceChildren(bookingForm(r,access));$('detail').hidden=false;$('status').textContent='';document.title='Booking Details — Sathivo';
    return;
   }
-  r.review_count=rating?.review_count||0;r.average_rating=rating?.average_rating||null;
-  const [current]=await withCompletedCounts([r]);r.completed_count=current?.completed_count??null;r.is_active_member=current?.is_active_member===true;
+  // Optional public metadata must not block the primary profile.
   const access=await bookingAccess(r);
   const own=access==='own';
   const copy=el('div',undefined,'detail-copy');copy.append(el('p','GOOD COMPANY, ON YOUR TERMS','eyebrow'));
@@ -643,7 +671,7 @@ async function detail(){
   const ownBadge=el('span','Your own profile','own-profile-badge');
    if(own)copy.append(ownBadge);
    if(access==='checking')favorite.disabled=true;
-  const experience=experienceAndRating(r);if(experience)copy.append(experience);
+  let experience=null;
   // Keep the lightweight share action below the name; safety controls live
   // together under Trust & account details so the profile header stays clean.
   const shareRow=el('div',undefined,'profile-actions sathivo-profile-share-row'),share=el('button',own?'Share My Profile ↗':'Share Profile ↗','sathivo-profile-share-button');
@@ -682,7 +710,8 @@ async function detail(){
   if(!own)safetyActions.append(reportBtn,blockBtn);
    if(access==='checking')reportBtn.disabled=blockBtn.disabled=true;
   safetyControls.append(safetyHeading,safetyActions,safetyFeedback);
-  copy.append(el('p',locationName(r.location_id,r.city_name)),el('div',rateText(r.hourly_rate),'detail-rate'),trustChips(r),tags(r));
+  const locationLabel=el('p',locationName(r.location_id,r.city_name));
+  copy.append(locationLabel,el('div',rateText(r.hourly_rate),'detail-rate'),trustChips(r),tags(r));
   // The profile contains only the booking entry point; the form lives in the dedicated booking view.
   copy.append(profileBookingAction(r,access));
    // Auth restoration only updates viewer-dependent controls. Keep public DOM intact.
@@ -691,7 +720,7 @@ async function detail(){
     const settledAccess=await bookingAccess(r);
     if(!copy.isConnected)return;
     const isOwn=settledAccess==='own';
-    favorite.disabled=isOwn;
+    favorite.disabled=isOwn||settledAccess==='checking'||settledAccess==='unavailable';
     if(isOwn){
      favorite.title='Your own profile';favorite.setAttribute('aria-label','Your own profile');
      if(!ownBadge.isConnected)titleRow.after(ownBadge);
@@ -701,7 +730,7 @@ async function detail(){
      ownBadge.remove();edit.remove();share.textContent='Share Profile ↗';
      syncFavoriteButtons(r.public_id);
      if(!reportBtn.isConnected)safetyActions.append(reportBtn,blockBtn);
-     reportBtn.disabled=blockBtn.disabled=false;
+     reportBtn.disabled=blockBtn.disabled=settledAccess==='checking'||settledAccess==='unavailable';
     }
     const nextAction=profileBookingAction(r,settledAccess);
     bookingAction.replaceWith(nextAction);bookingAction=nextAction;
@@ -715,10 +744,15 @@ async function detail(){
   // About, languages, interests and availability appear on the photo overlay
   // (with full text available through See More), instead of repeating below the form.
   const reviews=el('section',undefined,'public-reviews');reviews.id='ratings-and-reviews';reviews.tabIndex=-1;
-  reviews.append(el('h2','Ratings & Reviews'),el('p',ratingText(r),'public-reviews-summary'));
+  const ratingSummary=el('p','Loading ratings…','public-reviews-summary');
+  reviews.append(el('h2','Ratings & Reviews'),ratingSummary);
   const reviewList=el('div',undefined,'public-review-list');reviews.append(reviewList);
+  reviewList.append(el('p','Loading written reviews…','public-review-empty'));
+  async function loadWrittenReviews(){
   try{
-   const {data,error:reviewError}=await publicClient.rpc('public_companion_review_comments',{p_public_id:r.public_id,p_limit:15});
+   const {data,error:reviewError}=await boundedRead(()=>publicClient.rpc('public_companion_review_comments',{p_public_id:r.public_id,p_limit:15}));
+   if(!reviewList.isConnected)return;
+   reviewList.replaceChildren();
    if(reviewError)throw reviewError;
    if(!data?.length)reviewList.append(el('p','No written reviews yet. Reviews are from completed bookings and appear with permission.','public-review-empty'));
    else for(const item of data){
@@ -728,7 +762,8 @@ async function detail(){
     if(!Number.isNaN(time.getTime()))review.append(el('time',new Intl.DateTimeFormat('en-IN',{month:'short',year:'numeric'}).format(time)));
     review.append(el('p',item.comment));reviewList.append(review);
    }
-  }catch{reviewList.append(el('p','Written reviews are unavailable right now. Please try later.'));}
+  }catch{if(reviewList.isConnected)reviewList.replaceChildren(el('p','Written reviews are unavailable right now. Please try later.'));}
+  }
   reviewsDisclosure.content.append(reviews);
   const safetyNote=el('section',undefined,'sathivo-safety-panel');
   safetyNote.append(el('h3','🛡️ First meeting? Stay in control.'),el('p','Choose a public place, tell someone you trust, arrange your own travel and never share passwords or UPI PINs.'));
@@ -738,13 +773,46 @@ async function detail(){
   disclosures.append(trustDisclosure.panel,reviewsDisclosure.panel);
   copy.append(compactProfileNotes(),disclosures);
   $('detail').replaceChildren(detailPhotoFrame(r),copy);$('detail').hidden=false;$('status').textContent='';document.title=r.display_name+' — Sathivo';
+  setProfileLoading(false);
+  // Fetch independent optional metadata after rendering the profile.
+  function refreshExperience(){
+   if(!copy.isConnected)return;
+   const next=experienceAndRating(r);
+   if(experience){if(next)experience.replaceWith(next);else experience.remove();}
+   else if(next)copy.insertBefore(next,shareRow);
+   experience=next;
+  }
+  void (async()=>{try{
+   const {data,error}=await boundedRead(()=>publicClient.from('companion_rating_public').select('review_count,average_rating').eq('public_id',id).maybeSingle());
+   if(error)throw error;if(!copy.isConnected)return;
+   r.review_count=data?.review_count||0;r.average_rating=data?.average_rating||null;
+   ratingSummary.textContent=ratingText(r);refreshExperience();
+  }catch{if(copy.isConnected)ratingSummary.textContent='Ratings temporarily unavailable.';}})();
+  void (async()=>{try{
+   const {data,error}=await boundedRead(()=>publicClient.rpc('public_companion_completed_counts',{p_public_ids:[id]}));
+   if(error)throw error;if(!copy.isConnected)return;
+   const count=data?.find(item=>item.public_id===id)?.completed_count;
+   r.completed_count=count==null?null:Number(count);refreshExperience();
+  }catch{/* Do not display an unknown count. */}})();
+  void (async()=>{try{
+   const {data,error}=await boundedRead(()=>publicClient.rpc('public_active_member_badges',{p_public_ids:[id]}));
+   if(error)throw error;if(!copy.isConnected)return;
+   r.is_active_member=!!data?.some(item=>item.public_id===id);
+   if(r.is_active_member)titleRow.firstElementChild.replaceWith(namedHeading('h1',r));
+  }catch{/* Do not display unverified recognition. */}})();
+  void (async()=>{if(!r.location_id)return;try{
+   const {data,error}=await boundedRead(()=>publicClient.from('profile_locations').select('id,state,district,city').eq('id',r.location_id).maybeSingle());
+   if(error)throw error;if(!copy.isConnected||!data)return;
+   locations=[data];locationLabel.textContent=locationName(r.location_id,r.city_name);
+  }catch{/* Keep published city fallback. */}})();
+  void loadWrittenReviews();
   const openLinkedReviews=()=>{
    if(location.hash!=='#ratings-and-reviews'||!reviews.isConnected)return;
    reviewsDisclosure.panel.open=true;
    requestAnimationFrame(()=>reviews.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'}));
   };
   openLinkedReviews();window.addEventListener('hashchange',openLinkedReviews);
- }catch(e){$('status').textContent=e.message||'Could not load this profile. Please try again.';$('retry').hidden=false;}
+ }catch(e){$('status').textContent='Could not load '+(bookingView?'booking details':'this profile')+'. Please check your connection and try again.';$('retry').hidden=false;console.warn('Sathivo profile read failed:',e?.code||e?.name||'network error');}
   finally{setProfileLoading(false);}
 }
 // State/district options are bundled locally, so they remain usable even when
@@ -784,16 +852,20 @@ function refreshAccountInBackground(){
  // Never enable a booking form before the viewer's own-listing lookup succeeds.
  void (async()=>{
   try{
-   const {data,error}=await client.auth.getUser();
+   const {data,error}=await (!directory?boundedTask(()=>client.auth.getUser()):client.auth.getUser());
+   detailAuthFailed=!!error&&error.name!=='AuthSessionMissingError';
    currentUser=error?null:(data?.user||null);
-   if(currentUser){
-    await loadFavorites();
-    document.querySelectorAll('[data-favorite-id]').forEach(button=>syncFavoriteButtons(button.dataset.favoriteId));
-   }
-  }catch{/* Public content remains readable without a restored account. */}
+  }catch{detailAuthFailed=true;currentUser=null;}
   finally{
    detailAuthReady=true;
    if(!directory&&!bookingView&&refreshDetailAccount)await refreshDetailAccount();
+  }
+  // Favorites must not delay verified booking access.
+  if(currentUser){
+   try{
+    await loadFavorites();
+    document.querySelectorAll('[data-favorite-id]').forEach(button=>{if(!button.disabled)syncFavoriteButtons(button.dataset.favoriteId);});
+   }catch{/* Optional favorites. */}
   }
  })();
 }
@@ -811,18 +883,19 @@ async function init(){
   setupDirectory();
   // Public data uses its own isolated anonymous client, never the user's
   // potentially expired browser session.
-  publicClient=await getSathivoPublicClient();
+  publicClient=await (directory?getSathivoPublicClient():boundedTask(()=>getSathivoPublicClient()));
   // Public listings must not wait for a possibly expired account session.
   // The public client uses its own anonymous, non-persistent auth state.
-  try{await loadPublicLocations();}
+  try{if(directory)await loadPublicLocations();}
   catch(error){
    locationsLoaded=false;
    console.warn('Sathivo location index temporarily unavailable:',error?.code||error?.message||'network error');
   }
   if(bookingView){
    // Check the current account before enabling any booking controls.
-   client=await getSathivoClient();
-   const auth=await client.auth.getUser();
+   client=await boundedTask(()=>getSathivoClient());
+   const auth=await boundedTask(()=>client.auth.getUser());
+   detailAuthFailed=!!auth.error&&auth.error.name!=='AuthSessionMissingError';
    currentUser=auth.error?null:auth.data?.user||null;
    detailAuthReady=true;authStarted=true;
    await detail();return;
@@ -843,10 +916,10 @@ async function init(){
   else await detail();
   // Restore optional logged-in features only after public content is visible.
   try{
-   client=await getSathivoClient();
+   client=await (directory?getSathivoClient():boundedTask(()=>getSathivoClient()));
    refreshAccountInBackground();
   }catch(error){
-   detailAuthReady=true;
+   detailAuthFailed=true;detailAuthReady=true;
    if(!directory&&!bookingView&&refreshDetailAccount)await refreshDetailAccount();
    console.warn('Optional account tools unavailable, public discovery remains available:',error?.message||'network error');
   }
@@ -889,6 +962,6 @@ export async function loadOwnPublicPreview(accountClient,expectedUserId){
  return {state:'public',row,node,url:publicProfileUrl(row)};
 }
 if(directory||$('detail')){
- $('retry').onclick=()=>void init();
+ $('retry').onclick=()=>{if(!directory&&!publicClient){location.reload();return;}void init();};
  void init();
 }
