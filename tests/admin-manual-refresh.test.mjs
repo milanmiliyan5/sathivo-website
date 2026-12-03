@@ -14,8 +14,8 @@ test('Admin has one global manual data refresh button covering every section',as
    assert.match(html,new RegExp('id="'+section+'"'));
  }
  assert.match(page,/\$\('refresh-dashboard'\)\.addEventListener\('click',\(\)=>void refreshAll\(\)\)/);
- assert.match(page,/Promise\.allSettled\(\[load\(\),loadStats\(\),refreshContributions\(client\),refreshSidebarBadges\(\),founder\?\.refresh\(\),refreshDeletions\(client\),refreshOfficialInbox\(client\),refreshPrivateMediaStats\(\)\]\)/);
- assert.match(page,/await refreshAll\(\);startPresence\(\)/);
+ assert.match(page,/Promise\.allSettled\(\[load\(\),loadStats\(\),refreshContributions\(client\),refreshSidebarBadges\(\),founder\?\.refresh\(\),includeHistory\?refreshDeletions\(client\):Promise\.resolve\(true\),refreshOfficialInbox\(client\),refreshPrivateMediaStats\(\),includeHistory\?founder\?\.refreshAudit\(\):Promise\.resolve\(true\)\]\)/);
+ assert.match(page,/await refreshAll\(\{includeHistory:false\}\);startPresence\(\)/);
 });
 test('Admin does not automatically fetch all records every few seconds or on section navigation',async()=>{
  const page=await read('js/admin-page.js');
@@ -47,4 +47,16 @@ test('Online presence remains subscribed but only updates displayed snapshot on 
  assert.match(page,/if\(!initialSnapshotShown\)\{initialSnapshotShown=true;updateOnline\(\);\}/);
  assert.doesNotMatch(page,/event:'join'/);
  assert.doesNotMatch(page,/event:'leave'/);
+});
+
+test('detailed activity logs only load after an explicit refresh',async()=>{
+ const html=await read('admin.html'),module=await read('js/founder-controls.js');
+ assert.match(html,/id="founder-audit-refresh"/);
+ assert.match(html,/id="founder-audit-status"/);
+ const controls=module.split('async function load(){')[1].split('function refreshAudit(){')[0];
+ assert.doesNotMatch(controls,/from\('founder_audit'\)/);
+ assert.equal((module.match(/from\('founder_audit'\)/g)||[]).length,1);
+ assert.match(module,/auditButton\.addEventListener\('click',\(\)=>void refreshAudit\(\)\)/);
+ assert.match(module,/if\(auditRequest\)return auditRequest/);
+ assert.match(module,/\.limit\(50\)/);
 });
