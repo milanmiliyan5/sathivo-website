@@ -8,6 +8,7 @@ import {askCancellationReason,cancellationLabel} from './booking-cancel.js?v=202
 import {renderBookingProgress,renderCompactRates,renderCompactPaymentNote} from './booking-progress.js?v=20261124-compact-booking-cards-1';
 const $=id=>document.getElementById(id); let client,user,rows=[],filter='all',reviewedBookings=new Set(),reviewLookupOk=false,promptOpen=false;
 const autoPrompted=new Set();
+let bookingChannel,loadPending=null,loadDirty=false,disposed=false,refreshTimer=null;
 
 const linkedBookingId=(()=>{
  try{
@@ -105,14 +106,24 @@ function render(){
   $('status').textContent='This booking was not found in your account. Please sign in with the account linked to the booking.';
  }
 }
-async function load(){
+function load(){
+ if(disposed)return Promise.resolve();
+ if(loadPending){loadDirty=true;return loadPending;}
+ loadPending=(async()=>{try{do{loadDirty=false;await readBookings();}while(loadDirty&&!disposed);}finally{loadPending=null;if(loadDirty&&!disposed)scheduleRefresh();}})();
+ return loadPending;
+}
+function scheduleRefresh(){
+ if(disposed||!user||refreshTimer!==null)return;
+ refreshTimer=setTimeout(()=>{refreshTimer=null;void load().catch(()=>{if(!disposed)$('status').textContent='Could not refresh bookings. Try again when connected.';});},150);
+}
+async function readBookings(){
  const [bookings,reviews]=await Promise.all([
   client.from('booking_requests').select('*').order('created_at',{ascending:false}),
   client.from('booking_reviews').select('booking_id').eq('reviewer_id',user.id)
  ]);
  if(bookings.error)throw bookings.error;
  const prior=rows;
- rows=await withCurrentBookingNames(client,bookings.data||[]);
+ const fresh=await withCurrentBookingNames(client,bookings.data||[]);if(disposed)return;rows=fresh;
  reviewLookupOk=!reviews.error;
  reviewedBookings=new Set((reviews.data||[]).map(r=>r.booking_id));
  const newlyCompleted=rows.some(r=>r.customer_id===user.id&&r.status==='completed'&&prior.some(old=>old.id===r.id&&old.status==='accepted'));
@@ -146,5 +157,9 @@ async function rateBooking(booking){
   if(success){reviewedBookings.add(booking.id);render();$('status').textContent='Thanks for rating your completed plan.';}
  }finally{promptOpen=false;}
 }
-async function init(){try{client=await getSathivoClient();const u=await client.auth.getUser();user=u.data.user;if(!user){if(linkedBookingId){const signIn=new URL('account.html',location.href);signIn.searchParams.set('next','bookings.html?id='+linkedBookingId);signIn.hash='login';location.replace(signIn.href)}else location.replace('account.html#login');return}showBookingConfirmation();selectFilter(filter);document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{selectFilter(b.dataset.filter);render()});await load();client.channel('bookings:'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'booking_requests'},()=>void load()).subscribe()}catch(e){$('status').textContent=e.message||'Could not load bookings.'}}
+async function init(){try{client=await getSathivoClient();const u=await client.auth.getUser();user=u.data.user;if(!user){if(linkedBookingId){const signIn=new URL('account.html',location.href);signIn.searchParams.set('next','bookings.html?id='+linkedBookingId);signIn.hash='login';location.replace(signIn.href)}else location.replace('account.html#login');return}showBookingConfirmation();selectFilter(filter);document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{selectFilter(b.dataset.filter);render()});await load();bookingChannel=client.channel('bookings:'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'booking_requests'},scheduleRefresh).subscribe(status=>{if(status==='SUBSCRIBED')scheduleRefresh();})}catch(e){$('status').textContent=e.message||'Could not load bookings.'}}
+window.addEventListener('online',scheduleRefresh);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleRefresh();});
+window.addEventListener('pagehide',()=>{disposed=true;clearTimeout(refreshTimer);if(bookingChannel)void client.removeChannel(bookingChannel);});
+window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
 void init();

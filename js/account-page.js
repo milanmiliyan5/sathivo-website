@@ -144,7 +144,7 @@ async function refreshPublicPreview(){
  const current=()=>seq===previewSequence&&activePanel==='account'&&accountView==='public-preview'&&accountRecoveryUser?.id===owner?.id;
  if(!owner||!appClient)return;
  try{
-  previewModule=await import('./companions-page.js?v=20261203-speed-2');
+  previewModule=await import('./companions-page.js?v=20261203-booking-reliability-1');
   if(!current())return;
   const preview=await previewModule.loadOwnPublicPreview(appClient,owner.id);
   if(!current())return;
