@@ -216,7 +216,7 @@ body.sathivo-2d .profile-tabbed .profile-card .profile-editor-tabs button{displa
 body.profile-clean.sathivo-2d .profile-card #profile-panel-personal{padding:14px 16px}
 body.profile-clean.sathivo-2d .profile-card #profile-panel-personal label:not(.personal-photo-action){font-size:.83rem;margin:12px 0 5px}
 body.profile-clean.sathivo-2d .profile-card #profile-panel-personal>label:first-child{margin-top:0}
-body.profile-clean.sathivo-2d .profile-card #profile-panel-personal :is(input:not([type=file]):not([type=hidden]),select,textarea){box-sizing:border-box;min-width:0;width:100%;font-size:1rem;padding:9px 11px;border-radius:10px;min-height:44px}
+body.profile-clean.sathivo-2d .profile-card #profile-panel-personal :is(input:not([type=file]):not([type=hidden]):not([type=checkbox]):not([type=radio]),select,textarea){box-sizing:border-box;min-width:0;width:100%;font-size:1rem;padding:9px 11px;border-radius:10px;min-height:44px}
 body.profile-clean.sathivo-2d .profile-card #profile-panel-personal textarea{min-height:86px;line-height:1.45}
 body.profile-clean.sathivo-2d .profile-card #profile-panel-personal h2{font-size:1.12rem;margin:16px 0 7px;padding-top:13px;border-top:1px solid #EADCE4}
 body.profile-clean.sathivo-2d .profile-card #profile-panel-personal .two-col{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
@@ -283,3 +283,13 @@ body.profile-clean .profile-editor-tabs button:disabled{opacity:.55;cursor:defau
 
 /* Do not anchor the viewport to a hidden profile section during tab swaps. */
 body.profile-clean{overflow-anchor:none}
+
+/* Safety declarations can move between Personal and Privacy for first-time users. */
+body.profile-clean.sathivo-2d .profile-card #profile-safety-section{box-sizing:border-box;min-width:0;max-width:100%}
+body.profile-clean.sathivo-2d .profile-card #profile-safety-section h2{margin:0 0 10px;padding:0;border:0;font-size:1.08rem;line-height:1.4}
+body.profile-clean.sathivo-2d .profile-card #profile-safety-section label.check{display:grid;grid-template-columns:20px minmax(0,1fr);align-items:center;gap:12px;box-sizing:border-box;width:100%;min-width:0;min-height:44px;margin:0;padding:10px 0;line-height:1.45;cursor:pointer}
+body.profile-clean.sathivo-2d .profile-card #profile-safety-section label.check[hidden]{display:none!important}
+body.profile-clean.sathivo-2d .profile-card #profile-safety-section label.check+div+label.check{border-top:1px solid #eee2e8}
+body.profile-clean.sathivo-2d .profile-card #profile-safety-section label.check input[type=checkbox]{appearance:auto;box-sizing:border-box;display:block;width:20px;height:20px;min-width:20px;max-width:20px;min-height:20px;max-height:20px;margin:0;padding:0;accent-color:#6B2146;cursor:pointer}
+body.profile-clean.sathivo-2d .profile-card #profile-safety-section label.check span{min-width:0;overflow-wrap:anywhere}
+body.profile-clean.sathivo-2d .profile-card #profile-safety-section label.check input:focus-visible{outline:2px solid #6B2146;outline-offset:3px}
