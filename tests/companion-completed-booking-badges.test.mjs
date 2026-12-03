@@ -17,7 +17,7 @@ test('Explore and public companion profile show counts via read-only RPC',async(
  const code=await read('js/companions-page.js');
  assert.match(code,/rpc\('public_companion_completed_counts',\{p_public_ids:ids\}\)/);
  assert.match(code,/count===0\?'Newly Joined':count\+' Booking'/);
- assert.match(code,/await withCompletedCounts\(all.slice\(0,24\)\)/);
+ assert.match(code,/await withCompletedCounts\(all.slice\(0,pageSize\)\)/);
  assert.match(code,/await withCompletedCounts\(\[r\]\)/);
  assert.match(code,/if\(raw===null\|\|raw===undefined\)return null/);
  assert.doesNotMatch(code,/from\('booking_requests'\)\.select\(/);
