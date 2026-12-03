@@ -42,8 +42,9 @@ test('public directory can initialize filters and profiles without a valid login
  assert.match(source,/publicClient\.storage\.from\('listing-photos'\)/);
  assert.match(source,/publicClient\.from\('companion_listings'\)/);
  assert.match(source,/function refreshAccountInBackground\(\)[\s\S]*?void \(async\(\)=>\{[\s\S]*?await client\.auth\.getUser\(\)/);
- assert.ok(source.indexOf('setupDirectory();')<source.indexOf('publicClient=await getSathivoPublicClient()'));
- assert.match(source,/\$\('retry'\)\.onclick=\(\)=>void init\(\)/);
+ const init=source.slice(source.indexOf('async function init(){'),source.indexOf('export async function loadOwnPublicPreview'));
+ assert.ok(init.indexOf('setupDirectory();')>=0 && init.indexOf('setupDirectory();')<init.indexOf('publicClient=await (directory?getSathivoPublicClient()'));
+ assert.match(source,/\$\('retry'\)\.onclick=\(\)=>\{if\(!directory&&!publicClient\)\{location\.reload\(\);return;\}void init\(\);\}/);
  assert.ok(source.includes("if(!savedView&&!locationsLoaded&&($('state').value"));
  assert.match(directory,/js\/companions-page\.js\?v=\d{8}-[a-z0-9-]+/i);
  assert.match(detail,/js\/companions-page\.js\?v=\d{8}-[a-z0-9-]+/i);
