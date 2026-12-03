@@ -28,7 +28,8 @@ export function createGooglePkceClient(sdk,config,storage){
   removeItem:key=>{if(key===verifierKey)storage.removeItem(key);else memory.delete(key);}
  };
  return sdk.createClient(config.supabaseUrl,config.publishableKey,{auth:{
-  flowType:'pkce',persistSession:true,autoRefreshToken:false,detectSessionInUrl:false,storageKey,storage:adapter
+  flowType:'pkce',persistSession:true,autoRefreshToken:false,detectSessionInUrl:false,storageKey,storage:adapter,
+  experimental:{appendPkceFlowIdToRedirects:false}
  }});
 }
 export function clearGoogleAttempt(storage){

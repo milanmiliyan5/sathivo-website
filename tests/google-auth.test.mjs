@@ -59,3 +59,28 @@ test('Google first profile requires explicit safety declarations; UI stays previ
  assert.match(account,/result\.needsSetup/);
  assert.equal((html.match(/data-google-preview hidden/g)||[]).length,2);
 });
+
+test('vendored SDK preserves PKCE verifier across navigation without a URL session',async()=>{
+ const {default:vm}=await import('node:vm');
+ const {webcrypto}=await import('node:crypto');
+ const source=await readFile(new URL('../assets/vendor/supabase-2.116.0.js',import.meta.url),'utf8');
+ const calls=[];
+ const fakeFetch=async(input,init)=>{
+  calls.push({url:String(input),body:JSON.parse(init?.body??'{}')});
+  return new Response(JSON.stringify({code:'invalid_grant',msg:'fixture'}),{status:400,headers:{'Content-Type':'application/json'}});
+ };
+ const context=vm.createContext({URL,URLSearchParams,console,setTimeout,clearTimeout,setInterval,clearInterval,fetch:fakeFetch,Headers,Request,Response,AbortController,TextEncoder,TextDecoder,WebSocket:globalThis.WebSocket,crypto:webcrypto,btoa,atob});
+ vm.runInContext(source,context);
+ const s=memory(),backend='https://auth.example.com',config={supabaseUrl:backend,publishableKey:'fixture-key'};
+ const first=createGooglePkceClient(context.supabase,config,s);
+ const url=await beginGoogle({client:first,mainAuth:{getSession:async()=>({data:{session:null}})},storage:s,backendUrl:backend});
+ assert.equal(new URL(url).searchParams.get('redirect_to'),googleRedirect);
+ assert.equal(new URL(url).searchParams.get('code_challenge_method'),'s256');
+ const expected=JSON.parse(s.getItem(verifier));
+ const second=createGooglePkceClient(context.supabase,config,s);
+ await second.auth.exchangeCodeForSession(code);
+ assert.equal(calls.length,1);
+ assert.equal(new URL(calls[0].url).searchParams.get('grant_type'),'pkce');
+ assert.equal(calls[0].body.code_verifier,expected);
+ assert.equal(s.getItem(verifier),null);
+});
