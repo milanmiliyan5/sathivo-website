@@ -41,6 +41,30 @@ let client,publicClient,locations=[],locationsLoaded=false,page=0,request=0,curr
 // repeating earlier profiles if another member publishes or hides mid-browse.
 const discoverSeed=directory?Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,'0')).join(''):'';
 let discoverCursors=new Map(),directoryFilterKey='';
+// Coalesce identical public reads only while pending. Never cache published
+// profile records, signed URLs, booking data or account-specific responses.
+const publicReads=new Map();
+function sharedPublicRead(key,read){
+ const existing=publicReads.get(key);
+ if(existing)return existing;
+ const pending=Promise.resolve().then(read).finally(()=>{if(publicReads.get(key)===pending)publicReads.delete(key);});
+ publicReads.set(key,pending);
+ return pending;
+}
+const cardFields='public_id,display_name,bio,location_id,city_name,categories,meeting_mode,hourly_rate,photo_path,email_verified_at,adult_confirmed,boundaries_accepted,review_count,average_rating,public_gender';
+const locationCacheKey='sathivo.public-location-index.v1',locationTTL=120000;
+function cachedLocations(){
+ try{
+  const value=JSON.parse(sessionStorage.getItem(locationCacheKey)||'null');
+  if(!value||!Number.isFinite(value.at)||Date.now()<value.at||Date.now()-value.at>=locationTTL||!Array.isArray(value.rows)||!value.rows.length)return null;
+  if(!value.rows.every(r=>Number.isInteger(r.id)&&typeof r.state==='string'&&typeof r.district==='string'&&typeof r.city==='string'))return null;
+  return value.rows;
+ }catch{return null;}
+}
+function cacheLocations(rows){
+ if(!rows.length)return;
+ try{sessionStorage.setItem(locationCacheKey,JSON.stringify({at:Date.now(),rows}));}catch{}
+}
 let detailAuthReady=false,detailAuthFailed=false;
 let refreshDetailAccount=null,initializing=false;
 // Time limits apply only to reads; booking submissions are never retried.
@@ -110,7 +134,7 @@ async function refreshCitySuggestions(){
    try{
      const ids=selectedLocationIds();
      if(ids?.length){
-       const {data,error}=await publicClient.rpc('browse_public_city_suggestions',{p_location_ids:ids});
+       const {data,error}=await sharedPublicRead('cities:'+JSON.stringify(ids),()=>publicClient.rpc('browse_public_city_suggestions',{p_location_ids:ids}));
        if(!error)names=(data||[]).map(r=>r.city_name).filter(Boolean);
      }
    }catch{}
@@ -246,7 +270,7 @@ async function withCompletedCounts(rows){
  const ids=[...new Set(rows.map(row=>row.public_id).filter(Boolean))];
  if(!ids.length)return rows;
  try{
-  const {data,error}=await publicClient.rpc('public_companion_completed_counts',{p_public_ids:ids});
+  const {data,error}=await sharedPublicRead('completed:'+JSON.stringify([...ids].sort()),()=>publicClient.rpc('public_companion_completed_counts',{p_public_ids:ids}));
   if(error)throw error;
   const counts=new Map((data||[]).map(row=>[row.public_id,Number(row.completed_count)]));
   return withActiveMemberBadges(rows.map(row=>({...row,completed_count:counts.get(row.public_id)??null})));
@@ -261,7 +285,7 @@ async function withActiveMemberBadges(rows){
  const ids=[...new Set(rows.map(row=>row.public_id).filter(Boolean))];
  if(!ids.length)return rows;
  try{
-  const {data,error}=await publicClient.rpc('public_active_member_badges',{p_public_ids:ids});
+  const {data,error}=await sharedPublicRead('active:'+JSON.stringify([...ids].sort()),()=>publicClient.rpc('public_active_member_badges',{p_public_ids:ids}));
   if(error)throw error;
   const recognized=new Set((data||[]).map(item=>item.public_id));
   return rows.map(row=>({...row,is_active_member:recognized.has(row.public_id)}));
@@ -425,12 +449,13 @@ async function list({fromPagination=false}={}){
   const cursor=discoverCursors.get(page);
   // Feature exactly one matching female card; explicit gender/saved filters retain ordinary shuffle.
   const featuredDiscover=discover&&!filters.p_gender&&!filters.p_public_ids;
-  const {data,error}=await publicClient.rpc('browse_public_companions_v3',{
+  const browseArgs={
    ...filters,
    p_sort:discover?(featuredDiscover?'discover-first:':'discover:')+discoverSeed+(cursor?':'+cursor:''):sort,
    p_offset:discover?0:page*24,
    p_limit:25
-  });
+  };
+  const {data,error}=await sharedPublicRead('browse:'+JSON.stringify(browseArgs),()=>publicClient.rpc('browse_public_companions_v3',browseArgs).select(cardFields));
   if(seq!==request)return;if(error)throw error;
   const all=data||[],rows=savedView?all.slice(0,24):await withCompletedCounts(all.slice(0,24));
   if(seq!==request)return;
@@ -870,10 +895,13 @@ function refreshAccountInBackground(){
  })();
 }
 async function loadPublicLocations(){
- const {data,error}=await publicClient.from('profile_locations').select('id,state,district,city').order('state');
+ const cached=cachedLocations();
+ if(cached){locations=cached;locationsLoaded=true;return;}
+ const {data,error}=await sharedPublicRead('location-index',()=>publicClient.from('profile_locations').select('id,state,district,city').order('state'));
  if(error)throw error;
  locations=data||[];
  locationsLoaded=true;
+ cacheLocations(locations);
 }
 async function init(){
  if(initializing)return;
