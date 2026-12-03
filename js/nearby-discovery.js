@@ -4,7 +4,7 @@ import {experienceLabel} from './experience-categories.js?v=20261122-21-1';
 import {enableNearbyDevicePush} from './push-settings.js?v=20261123-push-1';
 
 // One pop-up only for real, newly published nearby profiles, never mock entries.
-const started=performance.now();
+let started=0;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const normal=v=>String(v||'').trim().replace(/\s+/g,' ').toLowerCase();
 const seenKey=id=>'sathivo.nearby.seen.v2.'+id;
@@ -103,7 +103,11 @@ function renderPopup(client,user,prefs,items){
  const link=document.createElement('link');link.rel='stylesheet';link.href='nearby-discovery.css?v=20261123-photo-gender-1';document.head.append(link);
  let tries=0;
  const show=()=>{
-  if(!modal.isConnected||document.hidden)return;
+  if(!modal.isConnected)return;
+  if(document.hidden){
+   const resume=()=>{if(!document.hidden){document.removeEventListener('visibilitychange',resume);show();}};
+   document.addEventListener('visibilitychange',resume);return;
+  }
   if(isModalBusy()&&tries++<14){setTimeout(show,5000);return}
   if(isModalBusy()){modal.remove();return}
   try{modal.showModal()}catch{modal.remove()}
@@ -112,15 +116,20 @@ function renderPopup(client,user,prefs,items){
 }
 async function init(){
  if(typeof HTMLDialogElement==='undefined'||!window.localStorage)return;
+ if(document.hidden)return false;
  const client=await getSathivoClient();
+ if(document.hidden)return false;
  const {data:auth,error:authError}=await client.auth.getUser();
  const user=auth?.user;if(authError||!user)return;
+ if(document.hidden)return false;
  const {data:profile,error:profileErr}=await client.from('member_profiles')
   .select('location_id,city_name,adult_confirmed,boundaries_accepted').eq('user_id',user.id).maybeSingle();
  if(profileErr||!profile?.location_id||!profile.city_name||!profile.adult_confirmed||!profile.boundaries_accepted)return;
+ if(document.hidden)return false;
  const {data:prefs,error:prefErr}=await client.from('nearby_alert_preferences')
   .select('in_app_enabled,push_enabled').eq('user_id',user.id).maybeSingle();
  if(prefErr||prefs?.in_app_enabled===false)return;
+ if(document.hidden)return false;
  const today=new Date(Date.now()+330*60000).toISOString().slice(0,10);
  const todayStart=new Date(today+'T00:00:00+05:30').toISOString();
  const {data:notices,error:noticeErr}=await client.from('notifications')
@@ -135,6 +144,7 @@ async function init(){
   firstById.set(id,n);
  }
  if(!firstById.size)return;
+ if(document.hidden)return false;
  const [listingRes,selfRegion,blockRes]=await Promise.all([
   client.from('companion_listings')
    .select('user_id,public_id,display_name,photo_path,categories,public_gender,city_name,location_id,adult_confirmed,boundaries_accepted,published,moderation_status')
@@ -149,6 +159,7 @@ async function init(){
    p.adult_confirmed&&p.boundaries_accepted&&normal(p.city_name)===normal(profile.city_name));
  const locIds=[...new Set(listings.map(p=>p.location_id).filter(Boolean))];
  if(!locIds.length)return;
+ if(document.hidden)return false;
  const {data:locs,error:locErr}=await client.from('profile_locations')
   .select('id,state,district').in('id',locIds);
  if(locErr)return;
@@ -157,6 +168,7 @@ async function init(){
   const loc=locations.get(p.location_id);
   return loc?.state===selfRegion.data.state&&loc?.district===selfRegion.data.district;
  }).sort((a,b)=>Date.parse(firstById.get(b.public_id).created_at)-Date.parse(firstById.get(a.public_id).created_at)).slice(0,12);
+ if(document.hidden)return false;
  const items=await Promise.all(matching.map(async p=>{
   const loc=locations.get(p.location_id);
   let photo=avatarAsset(p.photo_path)||'';
@@ -172,6 +184,22 @@ async function init(){
    created_at:firstById.get(p.public_id).created_at};
  }));
  if(!items.length)return;
+ if(document.hidden)return false;
  renderPopup(client,user,prefs,items);
 }
-void init().catch(()=>{});
+// Optional discovery is deferred until the visitor spends time on a visible
+// page. Do not download or sign photos just because a background tab opened.
+let discoveryTimer=null,discoveryRunning=false,discoveryDone=false;
+function scheduleDiscovery(){
+ if(discoveryTimer!==null)clearTimeout(discoveryTimer);
+ discoveryTimer=null;
+ if(document.hidden||discoveryDone||discoveryRunning)return;
+ discoveryTimer=setTimeout(async()=>{
+  discoveryTimer=null;if(document.hidden||discoveryDone)return;
+  discoveryRunning=true;started=performance.now()-12000;
+  try{discoveryDone=(await init())!==false;}catch{discoveryDone=true;}
+  finally{discoveryRunning=false;if(!discoveryDone&&!document.hidden)scheduleDiscovery();}
+ },12000);
+}
+document.addEventListener('visibilitychange',scheduleDiscovery);
+scheduleDiscovery();
