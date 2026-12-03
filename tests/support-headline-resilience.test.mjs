@@ -16,13 +16,13 @@ class El {
  getBoundingClientRect(){return {width:180};}
 }
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
-function fixture(responses){
+function fixture(responses,{hidden=false}={}){
  const shell=new El(),track=new El(),pause=new El(),viewport=new El();
  shell.querySelector=s=>({'.support-headline-track':track,'.support-headline-pause':pause,'.support-headline-window':viewport})[s];
- const document=new El(),window=new El();document.getElementById=()=>shell;document.createElement=()=>new El();document.hidden=false;
+ const document=new El(),window=new El();document.getElementById=()=>shell;document.createElement=()=>new El();document.hidden=hidden;
  const timers=new Map();let next=0,calls=0;
  vm.runInNewContext(script,{document,window,AbortController,Date,fetch:async()=>{calls++;const r=responses.shift();if(r instanceof Error)throw r;return {ok:true,json:async()=>({items:r})};},setTimeout:(fn,delay)=>{timers.set(++next,{fn,delay});return next;},clearTimeout:id=>timers.delete(id)});
- return {shell,track,pause,document,timers,calls:()=>calls};
+ return {shell,track,pause,document,window,timers,calls:()=>calls};
 }
 const item=name=>[{name,amount_paise:5000}];
 test('visible neutral placeholder before fetch and retry after failure',async()=>{
@@ -39,4 +39,29 @@ test('manual pause works and focus/hover cannot freeze the ticker',async()=>{
  assert.doesNotMatch(css,/support-headline:(hover|focus-within)\s+\.support-headline-track/);
  assert.match(popup,/dispatchEvent\(new Event\('sathivo:recognition-changed'\)\)/);
  assert.match(html,/id="support-headline" aria-label="Community support">/);
+});
+
+test('visible polling uses five minutes; short tab switches do not refetch',async()=>{
+ const f=fixture([item('Supporter'),item('Updated')]);await flush();
+ assert.ok([...f.timers.values()].some(t=>t.delay===300000));
+ f.document.hidden=true;f.document.events.visibilitychange();
+ assert.equal(f.timers.size,0);assert.equal(f.calls(),1);
+ f.document.hidden=false;f.document.events.visibilitychange();await flush();
+ assert.equal(f.calls(),1);
+ f.window.events.storage({key:'sathivo.support-headline.changed.v1',newValue:'1'});
+ await flush();assert.equal(f.calls(),2);
+});
+test('a hidden initial tab makes no feed requests until visible',async()=>{
+ const f=fixture([item('Supporter')],{hidden:true});await flush();
+ assert.equal(f.calls(),0);assert.equal(f.timers.size,0);
+ f.document.hidden=false;f.document.events.visibilitychange();await flush();
+ assert.equal(f.calls(),1);
+});
+test('consent invalidation in a hidden tab waits for visibility',async()=>{
+ const f=fixture([item('Old'),item('New')]);await flush();
+ f.document.hidden=true;f.document.events.visibilitychange();
+ f.window.events.storage({key:'sathivo.support-headline.changed.v1',newValue:'1'});
+ assert.equal(f.calls(),1);assert.ok(f.shell.classList.contains('is-fallback'));
+ f.document.hidden=false;f.document.events.visibilitychange();await flush();
+ assert.equal(f.calls(),2);assert.equal(f.track.children[0].children[0].children[0].textContent,'New');
 });
