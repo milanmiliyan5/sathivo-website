@@ -17,7 +17,7 @@ let mySafetyId='STV-PRIVATE',sessionUnreadBoundary=null,otherOnline=false,lastOt
 let typingTimer=null,typingSent=false,markTimer=null;
 let presenceReady=false,lastTypingSent=0,chatDisposed=false,messageReady=false,bookingReady=false;
 let messageLoad=null,messageDirty=false,messageRefreshTimer=null,chatRecoveryTimer=null,lastRows=[],lastContentSignature=null,receiptInFlight=false;
-let bookingLoad=null,bookingDirty=false;
+let bookingLoad=null,bookingDirty=false,messageReadFailed=false;
 const messageBlobUrls=new Set();
 const heartSeenMessageIds=new Set();
 let heartHistoryReady=false;
@@ -322,7 +322,8 @@ function loadMessages(initial=false){
  if(chatDisposed)return Promise.resolve();
  if(messageLoad){messageDirty=true;return messageLoad;}
  messageLoad=(async()=>{
-  try{do{messageDirty=false;await readMessages(initial);initial=false;}while(messageDirty&&!chatDisposed);}
+  try{do{messageDirty=false;await readMessages(initial);messageReadFailed=false;initial=false;}while(messageDirty&&!chatDisposed);}
+  catch(error){messageReadFailed=true;throw error;}
   finally{messageLoad=null;if(messageDirty&&!chatDisposed)scheduleMessageRefresh();}
  })();
  return messageLoad;
@@ -357,6 +358,7 @@ async function readMessages(initial=false){
   }
  }
  lastRows=rows;
+ if(['Could not refresh messages. Reconnecting…','Could not load messages. Reconnecting…'].includes($('status').textContent))syncComposer();
  // One celebration per new batch, even if several events arrive together.
  if(incomingHearts.length)setTimeout(()=>floatHeartMessage(incomingHearts[incomingHearts.length-1]),100);
  await markChatState(document.visibilityState==='visible');
@@ -561,7 +563,7 @@ async function init(){try{
  window.addEventListener('online',recoverChat);
  window.addEventListener('offline',()=>{stopTyping();otherOnline=false;presenceText();});
  // No steady-state polling while both subscriptions are healthy.
- chatRecoveryTimer=setInterval(()=>{if(!messageReady||!bookingReady)recoverChat();},30000);
+ chatRecoveryTimer=setInterval(()=>{if(!messageReady||!bookingReady||messageReadFailed)recoverChat();},30000);
  try{await loadMessages(true);}catch{if(!chatDisposed)$('status').textContent='Could not load messages. Reconnecting…';}
  $('chat-complete-booking').onclick=()=>void completeFromChat();
  const deleteDialog=$('message-delete-dialog');
