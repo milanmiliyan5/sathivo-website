@@ -17,19 +17,23 @@ function indiaDate(){
   }catch{return new Date().toISOString().slice(0,10)}
 }
 
+let visitInFlight=false;
 async function recordVisit(client,visitorId){
+  if(visitInFlight||document.visibilityState!=='visible')return;
   const key='sathivo.visit.sent.v1';
   const now=Date.now(),date=indiaDate();
   try{
     const last=JSON.parse(localStorage.getItem(key)||'null');
     if(last?.date===date&&Number(last?.at)>0&&now-Number(last.at)<15*60*1000)return;
   }catch{}
+  visitInFlight=true;
   try{
+    if(document.visibilityState!=='visible')return;
     const page=location.pathname.split('/').pop()||'index.html';
     const {error}=await client.functions.invoke('track-site-visit',{body:{visitor_id:visitorId,page}});
     if(error)return;
     try{localStorage.setItem(key,JSON.stringify({date,at:now}))}catch{}
-  }catch{}
+  }catch{}finally{visitInFlight=false;}
 }
 
 let referralActivityInFlight=false;
@@ -42,7 +46,7 @@ async function recordReferralActivity(){
   const client=await getSathivoClient();const {data}=await client.auth.getSession();const user=data.session?.user;
   if(!user?.user_metadata?.referral_code)return;
   const key='sathivo.referral.activity:'+user.id,date=indiaDate();
-  if(localStorage.getItem(key)===date)return;
+  if(localStorage.getItem(key)===date||document.visibilityState!=='visible')return;
   const {error}=await client.rpc('sathivo_referral_activity');
   if(!error)localStorage.setItem(key,date);
  }catch{}finally{referralActivityInFlight=false;}
