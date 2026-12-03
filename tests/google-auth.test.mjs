@@ -49,15 +49,19 @@ test('unverified or non-Google identity never enters main session',async()=>{
  const client={auth:{exchangeCodeForSession:async()=>({data:{session:{user,access_token:'fixture',refresh_token:'fixture'}}}),getUser:async()=>({data:{user}})}};
  await assert.rejects(finishGoogle({client,mainAuth,storage:s,code}));assert.equal(adoption,0);
 });
-test('Google first profile requires explicit safety declarations; UI stays preview-only',async()=>{
+test('Google first profile requires explicit safety declarations; public login preserves referral signup',async()=>{
  const profile=await readFile(new URL('../js/profile-page.js',import.meta.url),'utf8');
  const account=await readFile(new URL('../js/account-page.js',import.meta.url),'utf8');
  const html=await readFile(new URL('../account.html',import.meta.url),'utf8');
  assert.match(profile,/adult_confirmed\.checked=!googleFirst&&/);
  assert.match(profile,/boundaries_accepted\.checked=!googleFirst&&/);
- assert.match(account,/const googleTest=googleReturn\.test&&!pendingReferralCode\(\)/);
+ assert.match(account,/const googleEnabled=authConfig\.accountsEnabled&&location\.origin===new URL\(googleRedirect\)\.origin&&!referralSignupPending/);
  assert.match(account,/result\.needsSetup/);
- assert.equal((html.match(/data-google-preview hidden/g)||[]).length,2);
+ assert.equal((html.match(/data-google-entry hidden/g)||[]).length,2);
+ assert.equal((html.match(/data-google-referral hidden/g)||[]).length,2);
+ assert.doesNotMatch(html,/Testing preview|For invited testers/);
+ assert.match(account,/control\.hidden=!googleEnabled/);
+ assert.match(account,/if\(!googleEnabled\|\|!appClient\|\|busy\)return/);
 });
 
 test('vendored SDK preserves PKCE verifier across navigation without a URL session',async()=>{

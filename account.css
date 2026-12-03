@@ -362,10 +362,10 @@ body.account-page.sathivo-2d [data-account-screen="home"] .account-hub-row:hover
 @media(max-width:380px){body.account-page.sathivo-2d [data-account-screen="home"] .account-hub-row,body.account-page.sathivo-2d .account-skeleton-row{padding:8px 10px;gap:10px}}
 
 /* Google OAuth testing preview; hidden unless explicitly requested. */
-.google-preview[hidden]{display:none!important}
+.google-entry[hidden],.google-referral-note[hidden]{display:none!important}
 .google-signin{width:100%;min-height:48px;border:1px solid #747775;border-radius:8px;background:#fff;color:#1f1f1f;font:500 14px/1.4 Arial,sans-serif;display:flex;gap:12px;align-items:center;justify-content:center;padding:10px 16px;cursor:pointer}
 .google-signin:disabled{opacity:.55;cursor:not-allowed}
 .google-signin:focus-visible{outline:2px solid #4285f4;outline-offset:3px}
-.google-test-note{font-size:.75rem;line-height:1.5;color:var(--muted);margin:8px 0 12px;text-align:center}
+.google-referral-note{font-size:.75rem;line-height:1.5;color:var(--muted);margin:8px 0 12px;text-align:center}
 .google-divider{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:.8rem;margin:15px 0}
 .google-divider::before,.google-divider::after{content:'';height:1px;background:currentColor;opacity:.24;flex:1}

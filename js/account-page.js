@@ -493,14 +493,17 @@ window.addEventListener('hashchange', () => {
 
 // Only an initiated Google PKCE code exchange is accepted; email recovery stays typed OTP only.
 const googleReturn=inspectGoogleReturn(location.href,{getItem:key=>sessionStorage.getItem(key)});
-const googleTest=googleReturn.test&&!pendingReferralCode();
-const googleControls=document.querySelectorAll('[data-google-preview]');
-for(const control of googleControls)control.hidden=!googleTest;
+const referralSignupPending=!!pendingReferralCode();
+const googleEnabled=authConfig.accountsEnabled&&location.origin===new URL(googleRedirect).origin&&!referralSignupPending;
+const googleControls=document.querySelectorAll('[data-google-entry]');
+for(const control of googleControls)control.hidden=!googleEnabled;
+for(const note of document.querySelectorAll('[data-google-referral]'))note.hidden=!referralSignupPending;
 const googleClient=()=>createGooglePkceClient(globalThis.supabase,authConfig,sessionStorage);
 for(const button of document.querySelectorAll('[data-google-signin]'))button.addEventListener('click',()=>{
- if(!googleTest||!appClient||busy)return;
+ if(!googleEnabled||!appClient||busy)return;
  void run(async()=>{
   const target=await beginGoogle({client:googleClient(),mainAuth:appClient.auth,storage:sessionStorage,backendUrl:authConfig.supabaseUrl});
+  if(emailBookingReturnRoute)sessionStorage.setItem('sathivo.returnAfterLogin.v1',emailBookingReturnRoute);
   clearSecrets();window.location.assign(target);
  },'Opening Google sign-in…');
 });
@@ -552,6 +555,11 @@ async function initialize() {
       try{
         const result=await finishGoogle({client:googleClient(),mainAuth:client.auth,storage:sessionStorage,code:googleReturn.code});
         if(result.needsSetup){navigating=true;window.location.replace(new URL('profile.html?setup=1',googleRedirect).href);return;}
+        const pending=sessionStorage.getItem('sathivo.returnAfterLogin.v1')||'';
+        sessionStorage.removeItem('sathivo.returnAfterLogin.v1');
+        if(/^(?:chat\.html\?booking=|requests\.html\?id=|bookings\.html\?id=)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(pending)){
+          navigating=true;window.location.replace(new URL(pending,googleRedirect).href);return;
+        }
         renderAccount(result.user);return;
       }catch(error){clearGoogleAttempt(sessionStorage);announce(error.message,'error',true);return;}
     }
