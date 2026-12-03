@@ -2,8 +2,9 @@ const shell=document.getElementById('support-headline');
 const endpoint='https://ujutlzjsgbqtlisecpnh.supabase.co/functions/v1/sathivo-contribution-recognition';
 if(shell){
  const track=shell.querySelector('.support-headline-track'),pause=shell.querySelector('.support-headline-pause'),viewport=shell.querySelector('.support-headline-window');
- let generation=0,controller=null,timer=null,expiry=null,lastKey='',lastGood=0,failures=0,group=null;
- const RETRY=[2000,5000,15000,30000],POLL=60000,STALE=90000;
+ let generation=0,controller=null,timer=null,expiry=null,lastKey='',lastGood=0,checkedAt=0,failures=0,group=null;
+ const RETRY=[2000,5000,15000,30000,60000,300000],POLL=300000,STALE=POLL+15000;
+ const signalKey='sathivo.support-headline.changed.v1';
  function setPaused(paused){
   shell.classList.toggle('is-paused',paused);
   pause.setAttribute('aria-pressed',String(paused));
@@ -41,14 +42,19 @@ if(shell){
   resize();
  }
  function schedule(delay){
-  clearTimeout(timer);timer=setTimeout(()=>{if(!document.hidden)void load();},delay);
+  clearTimeout(timer);timer=null;
+  if(!document.hidden)timer=setTimeout(()=>{timer=null;void load();},Math.max(0,delay));
  }
  function armExpiry(){
-  clearTimeout(expiry);
-  expiry=setTimeout(()=>{if(lastGood&&Date.now()-lastGood>=STALE)fallback();},STALE+50);
+  clearTimeout(expiry);expiry=null;
+  if(!lastGood||document.hidden)return;
+  const remaining=STALE-(Date.now()-lastGood);
+  if(remaining<=0){fallback();return;}
+  expiry=setTimeout(()=>{if(lastGood&&Date.now()-lastGood>=STALE)fallback();},remaining+50);
  }
- async function load(){
-  clearTimeout(timer);
+ async function load({force=false}={}){
+  if(document.hidden||controller&&!force)return;
+  clearTimeout(timer);timer=null;
   const token=++generation;
   controller?.abort();controller=new AbortController();
   const current=controller;
@@ -57,31 +63,44 @@ if(shell){
    const response=await fetch(endpoint,{credentials:'omit',cache:'no-store',signal:current.signal});
    if(!response.ok)throw Error('Feed unavailable');
    const data=await response.json();
-   if(token!==generation)return;
+   if(token!==generation||document.hidden)return;
    if(!Array.isArray(data.items))throw Error('Invalid feed');
    const items=data.items.filter(i=>i&&typeof i.name==='string'&&i.name.trim()&&Number.isSafeInteger(i.amount_paise)&&i.amount_paise>=1000&&i.amount_paise<=1000000).slice(0,5).map(i=>({name:i.name,amount_paise:i.amount_paise}));
-   failures=0;
+   failures=0;checkedAt=Date.now();
    if(items.length){set(items);armExpiry();}
    else{clearTimeout(expiry);fallback();}
    schedule(POLL);
   }catch{
-   if(token!==generation)return;
+   if(token!==generation||document.hidden)return;
    if(!lastGood||Date.now()-lastGood>=STALE)fallback();
    schedule(RETRY[Math.min(failures++,RETRY.length-1)]);
-  }finally{clearTimeout(timeout);}
+  }finally{clearTimeout(timeout);if(controller===current)controller=null;}
  }
- function refresh(){
-  // An explicit preference change must not leave stale names on screen.
-  clearTimeout(expiry);fallback();failures=0;
-  // Clear incidental focus/touch pause, but preserve an explicit pause choice.
+ function suspend(){
+  clearTimeout(timer);timer=null;clearTimeout(expiry);expiry=null;
+  if(controller){generation++;controller.abort();controller=null;}
+ }
+ function resume(){
+  if(document.hidden||controller)return;
+  armExpiry();
+  const remaining=checkedAt?POLL-(Date.now()-checkedAt):0;
+  if(!failures&&remaining>0){schedule(remaining);return;}
   void load();
  }
+ function refresh(){
+  // A verified payment or preference change invalidates the previous feed.
+  // Never persist identities or leave old consent information visible.
+  suspend();fallback();failures=0;checkedAt=0;
+  if(!document.hidden)void load({force:true});
+ }
  document.addEventListener('sathivo:recognition-changed',refresh);
- window.addEventListener('online',()=>{if(!document.hidden)void load();});
- window.addEventListener('pageshow',event=>{if(event.persisted)refresh();});
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)void load();});
+ window.addEventListener('storage',event=>{if(event.key===signalKey&&event.newValue)refresh();});
+ window.addEventListener('online',resume);
+ window.addEventListener('pageshow',event=>{if(event.persisted)resume();});
+ window.addEventListener('pagehide',suspend);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else resume();});
  if(typeof ResizeObserver==='function')new ResizeObserver(resize).observe(viewport);
  // Never store contributor identities in persistent browser storage. Keep the
  // strip visible with honest, neutral copy while the live feed is unavailable.
- fallback();void load();
+ fallback();resume();
 }
