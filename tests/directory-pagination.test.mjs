@@ -52,3 +52,28 @@ test('identical concurrent directory loads share one network request',async()=>{
  const h=await harness();const first=h.list(),second=h.list();await Promise.resolve();assert.equal(h.pending.length,1);h.pending.shift()({data:[{}]});await Promise.all([first,second]);
  const later=h.list();await Promise.resolve();assert.equal(h.pending.length,1);h.pending.shift()({data:[{}]});await later;
 });
+
+test('Explore renders ten cards and enables next only with a lookahead row',async()=>{
+ const h=await harness();
+ const first=h.list();await Promise.resolve();
+ h.pending.shift()({data:Array.from({length:11},(_,i)=>({public_id:'p'+i}))});await first;
+ assert.equal(h.nodes.results.children.length,10);assert.equal(h.nodes.next.disabled,false);
+ const last=h.list();await Promise.resolve();h.pending.shift()({data:[{public_id:'last'}]});await last;
+ assert.equal(h.nodes.results.children.length,1);assert.equal(h.nodes.next.disabled,true);
+});
+test('signed photo requests wait for a visible tab and nearby viewport',async()=>{
+ const source=await read('js/signed-listing-photo.js');
+ const listeners={};let observerCallback,calls=0;
+ const document={hidden:true,addEventListener:(name,cb)=>{listeners[name]=cb}};
+ const host={isConnected:true,replaceChildren(){}},img={};
+ const context=vm.createContext({document,queueMicrotask,IntersectionObserver:class {
+  constructor(cb){observerCallback=cb;}observe(){}unobserve(){}
+ }});
+ vm.runInContext(source.replace('export function loadSignedListingPhoto','function loadSignedListingPhoto'),context);
+ context.loadSignedListingPhoto(host,img,async()=>{calls++;return {data:{signedUrl:'https://example.invalid/photo'}};},()=>{});
+ await Promise.resolve();
+ observerCallback([{target:host,isIntersecting:true}]);
+ assert.equal(calls,0);
+ document.hidden=false;listeners.visibilitychange();await Promise.resolve();
+ assert.equal(calls,1);assert.equal(img.src,'https://example.invalid/photo');
+});
