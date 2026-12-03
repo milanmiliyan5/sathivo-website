@@ -74,6 +74,6 @@ test('signed photo requests wait for a visible tab and nearby viewport',async()=
  await Promise.resolve();
  observerCallback([{target:host,isIntersecting:true}]);
  assert.equal(calls,0);
- document.hidden=false;listeners.visibilitychange();await Promise.resolve();
+ document.hidden=false;listeners.visibilitychange();await new Promise(resolve=>setImmediate(resolve));
  assert.equal(calls,1);assert.equal(img.src,'https://example.invalid/photo');
 });
