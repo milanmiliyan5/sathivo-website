@@ -10,7 +10,7 @@ test('concurrent message refreshes serialize with a trailing read',async()=>{
  vm.runInContext(fragment('function loadMessages(initial=false)','async function readMessages(initial=false)'),ctx);
  const first=ctx.loadMessages(true);const second=ctx.loadMessages();ctx.loadMessages();
  assert.equal(first,second);assert.equal(calls.length,1);
- pending.shift()();await Promise.resolve();assert.equal(calls.length,2);assert.equal(calls[1],false);
+ pending.shift()();await new Promise(resolve=>setImmediate(resolve));assert.equal(calls.length,2);assert.equal(calls[1],false);
  pending.shift()();await first;assert.equal(ctx.messageLoad,null);
 });
 test('message read errors unlock refresh and flag recovery',async()=>{
