@@ -31,11 +31,11 @@ test('profile publishing and public explore no longer show optional bio quality 
 test('manual global Refresh All and safety/report moderation remain unchanged',async()=>{
  const html=await read('admin.html'),page=await read('js/admin-page.js');
  assert.match(html,/id="refresh-dashboard"[^>]*>↻ Refresh All/);
- const refresh = page.slice(page.indexOf('async function refreshAll()'),page.indexOf('await refreshAll();startPresence()'));
+ const refresh = page.slice(page.indexOf('async function refreshAll('),page.indexOf('function initFeaturePush('));
  const batch = refresh.match(/await Promise\.allSettled\(\[([^\]]+)\]\)/);
  assert.ok(batch,'Refresh waits for every section');
- for(const call of ['load()', 'loadStats()', 'refreshContributions(client)', 'refreshSidebarBadges()', 'founder?.refresh()', 'refreshDeletions(client)', 'refreshOfficialInbox(client)'])assert.ok(batch[1].split(',').map(s=>s.trim()).includes(call),call);
- assert.match(page,/await refreshAll\(\);startPresence\(\)/);
+ for(const call of ['load()', 'loadStats()', 'refreshContributions(client)', 'refreshSidebarBadges()', 'founder?.refresh()', 'includeHistory?refreshDeletions(client):Promise.resolve(true)', 'refreshOfficialInbox(client)', 'refreshPrivateMediaStats()', 'includeHistory?founder?.refreshAudit():Promise.resolve(true)'])assert.ok(batch[1].split(',').map(s=>s.trim()).includes(call),call);
+ assert.match(page,/await refreshAll\(\{includeHistory:false\}\);startPresence\(\)/);
  assert.match(html,/id="support-section"/);
  assert.match(html,/id="reports-section"/);
  assert.match(page,/async function setSupport\(/);
