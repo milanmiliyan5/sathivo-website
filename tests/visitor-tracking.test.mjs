@@ -86,3 +86,23 @@ test('Presence debounces rapid tab switches and resumes from BFCache safely',asy
  win.pagehide({persisted:false});
  assert.equal(removed,1);
 });
+
+test('visit analytics skip hidden tabs and coalesce concurrent visible requests',async()=>{
+ const source=await readFile(new URL('js/site-presence.js',root),'utf8');
+ const code=source.slice(source.indexOf('let visitInFlight=false;'),source.indexOf('let referralActivityInFlight=false;'));
+ const document={visibilityState:'hidden'},storage=new Map();
+ let calls=0,resolveVisit;
+ const client={functions:{invoke:()=>{calls++;return new Promise(resolve=>{resolveVisit=resolve;});}}};
+ const context=vm.createContext({document,Date,location:{pathname:'/index.html'},indiaDate:()=> '2026-12-03',
+ localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)}});
+ vm.runInContext(code,context);
+ await context.recordVisit(client,'visitor');
+ assert.equal(calls,0);
+ document.visibilityState='visible';
+ const first=context.recordVisit(client,'visitor');
+ await context.recordVisit(client,'visitor');
+ assert.equal(calls,1);
+ resolveVisit({error:null});await first;
+ await context.recordVisit(client,'visitor');
+ assert.equal(calls,1);
+});
