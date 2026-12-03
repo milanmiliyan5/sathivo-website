@@ -9,7 +9,7 @@ const validAmount=n=>Number.isInteger(n)&&n>=10&&n<=10000;
 function syncPayButton(){
  const n=amount(),valid=validAmount(n);
  $('contribution-pay-label').textContent=busy?'Processing…':pendingId?'Payment pending':valid?'Contribute ₹'+n.toLocaleString('en-IN'):'Contribute';
- $('contribution-pay').disabled=!allowed||busy||!!pendingId||!valid||!$('contribution-consent').checked;
+ $('contribution-pay').disabled=!allowed||busy||!!pendingId||!valid;
 }
 const state=()=>{$('contribution-fieldset').disabled=!allowed||busy||!!pendingId;$('contribution-refresh').hidden=!pendingId||busy;syncPayButton()};
 function sdk(){return new Promise((resolve,reject)=>{if(window.Razorpay)return resolve();const script=document.createElement('script');script.src='https://checkout.razorpay.com/v1/checkout.js';script.onload=resolve;script.onerror=reject;document.head.append(script)})}
@@ -43,7 +43,6 @@ syncCustomAmount();
 $('contribution-form').addEventListener('submit',async e=>{
  e.preventDefault();if(!allowed||busy||pendingId)return;
  const n=amount();if(!Number.isInteger(n)||n<10||n>10000){status('Enter a whole rupee amount from ₹10–₹10,000.');return}
- if(!$('contribution-consent').checked){status('Please confirm this is an optional contribution.');return}
  busy=true;state();status('Preparing secure checkout…');
  try{await sdk();const o=await api({action:'create',amount_paise:n*100});remember(o.id);
  const checkout=new window.Razorpay({key:o.key_id,amount:o.amount,currency:o.currency,order_id:o.order_id,name:'Sathivo',description:'Voluntary platform support',theme:{color:'#963b60'},handler:async r=>{busy=true;state();status('Verifying your payment…');try{displayReceipt(await api({action:'verify',id:o.id,payment_id:r.razorpay_payment_id,signature:r.razorpay_signature}))}catch(e){status(e.message)}finally{busy=false;state()}},modal:{ondismiss:()=>{busy=false;state();status('Checkout closed. Check payment status before making another contribution.')}}});
