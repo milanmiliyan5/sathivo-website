@@ -20,6 +20,13 @@
 .support-headline-fallback{font-size:.78rem;line-height:1.35;font-weight:600;white-space:normal}
 @keyframes support-headline-move{to{transform:translateX(-50%)}}
 @media(prefers-reduced-motion:reduce){.support-headline-track{animation:none;will-change:auto}.support-headline-window{overflow-x:auto;mask-image:none}.support-headline-set[aria-hidden=true],.support-headline-pause{display:none}}
+/* Desktop readability; leave the compact mobile layout unchanged. */
+@media(min-width:1024px){
+ .support-headline-label{font-size:.82rem}
+ .support-headline-label svg{width:16px;height:16px}
+ .support-headline-item,.support-headline-fallback{font-size:.94rem}
+ .support-headline-amount{font-size:inherit}
+}
 .support-recognition{text-align:left;margin-top:20px;padding-top:14px;border-top:1px solid #eadce4;font-size:.83rem}
 .support-recognition summary{cursor:pointer;color:inherit;font-weight:700}
 .support-recognition p{font-size:.78rem;line-height:1.5;margin:9px 0}
