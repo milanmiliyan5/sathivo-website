@@ -73,6 +73,8 @@ export function createAuthFlow({ auth, recoveryAuth, enabled, clock = Date.now }
   let challenge = null;
   let resendAt = 0;
   let recoveryUntil = 0;
+  let recoveryUserId = null;
+  let passwordUpdatePending = false;
   const requireEnabled = () => {
     if (!enabled) fail('not_open', 'Accounts are coming soon. Email verification is still being prepared.');
   };
@@ -99,6 +101,7 @@ export function createAuthFlow({ auth, recoveryAuth, enabled, clock = Date.now }
   const startChallenge = (kind, email) => {
     challenge = { kind, email };
     recoveryUntil = 0;
+    recoveryUserId = null;
     resendAt = clock() + 60_000;
     return { ...challenge };
   };
@@ -203,6 +206,8 @@ export function createAuthFlow({ auth, recoveryAuth, enabled, clock = Date.now }
     },
     async verify(value) {
       const pending = requireChallenge();
+      recoveryUntil = 0;
+      recoveryUserId = null;
       const isRecovery = pending.kind === 'recovery';
       const client = isRecovery ? recoveryAuth : auth;
       const data = await call(() => client.verifyOtp({
@@ -210,8 +215,12 @@ export function createAuthFlow({ auth, recoveryAuth, enabled, clock = Date.now }
         token: normalizeOtp(value),
         type: isRecovery ? 'recovery' : 'email',
       }), 'verify');
-      if (!data?.session || !data?.user?.email_confirmed_at) fail('invalid_code', 'Request a fresh email code to continue.');
+      if (challenge !== pending || !data?.session || !data?.user?.email_confirmed_at || !data.user.id || String(data.user.email ?? '').trim().toLowerCase() !== pending.email) {
+        try { await client.signOut({ scope: 'local' }); } catch { /* No UI grant is issued. */ }
+        fail('invalid_code', 'Request a fresh email code to continue.');
+      }
       if (isRecovery) {
+        recoveryUserId = data.user.id;
         recoveryUntil = clock() + 10 * 60_000;
         return { kind: 'recovery' };
       }
@@ -220,13 +229,26 @@ export function createAuthFlow({ auth, recoveryAuth, enabled, clock = Date.now }
     },
     async changePassword(password, confirmation) {
       requireEnabled();
-      if (challenge?.kind !== 'recovery' || !recoveryUntil || clock() >= recoveryUntil) {
+      if (passwordUpdatePending) fail('busy', 'A password change is already in progress.');
+      if (challenge?.kind !== 'recovery' || !recoveryUserId || !recoveryUntil || clock() >= recoveryUntil) {
         recoveryUntil = 0;
         fail('recovery_expired', 'For your security, request a new reset code before changing your password.');
       }
-      await call(() => recoveryAuth.updateUser({ password: validatePassword(password, confirmation) }), 'password');
+      const newPassword = validatePassword(password, confirmation);
+      const pending = challenge;
+      const expectedUserId = recoveryUserId;
+      passwordUpdatePending = true;
+      try {
+      const verified = await call(() => recoveryAuth.getUser(), 'session');
+      if (challenge !== pending || recoveryUserId !== expectedUserId || clock() >= recoveryUntil || verified?.user?.id !== expectedUserId || !verified.user.email_confirmed_at || String(verified.user.email ?? '').trim().toLowerCase() !== pending.email) {
+        recoveryUntil = 0;
+        recoveryUserId = null;
+        fail('recovery_expired', 'For your security, request a new reset code before changing your password.');
+      }
+      await call(() => recoveryAuth.updateUser({ password: newPassword }), 'password');
       // Do not allow this UI grant to change the password a second time.
       recoveryUntil = 0;
+      recoveryUserId = null;
       challenge = null;
       let sessionsRevoked = true;
       try {
@@ -240,10 +262,12 @@ export function createAuthFlow({ auth, recoveryAuth, enabled, clock = Date.now }
         if (result.error) sessionsRevoked = false;
       } catch { sessionsRevoked = false; }
       return { sessionsRevoked };
+      } finally { passwordUpdatePending = false; }
     },
     async cancelChallenge() {
       challenge = null;
       recoveryUntil = 0;
+      recoveryUserId = null;
       try { await recoveryAuth.signOut({ scope: 'local' }); } catch { /* memory only */ }
     },
     async logout() {
