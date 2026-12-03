@@ -7,7 +7,7 @@ import {refreshContributions} from './admin-contributions.js?v=20261126-visual-1
 import {initMaintenance} from './admin-maintenance.js?v=20261122-manual-refresh-1';
 import {runRecovery} from './booking-recovery.js?v=20261116-1';
 import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
-import {initFounder} from './founder-controls.js?v=20261126-2';
+import {initFounder} from './founder-controls.js?v=20261203-manual-log-1';
 import {pageWindow} from './admin-table-pages.js?v=20261126-1';
 import {todayAccounts} from './admin-account-date.js?v=20261115-1';
 const $=id=>document.getElementById(id);
@@ -458,7 +458,7 @@ async function refreshPrivateMediaStats(){
   }catch{status.textContent='Monitoring unavailable';}
 }
 let dashboardRequest=null;
-async function refreshAll(){
+async function refreshAll({includeHistory=true}={}){
   // Coalesce double clicks and wait for *all* sections to finish.
   if(dashboardRequest)return dashboardRequest;
   setRefreshing(true);snapshotReady=false;
@@ -466,12 +466,12 @@ async function refreshAll(){
     try{
       // Wait for every request, even if one fails; never unlock Refresh while
       // requests from the previous snapshot are still running.
-      const results=await Promise.allSettled([load(),loadStats(),refreshContributions(client),refreshSidebarBadges(),founder?.refresh(),refreshDeletions(client),refreshOfficialInbox(client),refreshPrivateMediaStats()]);
+      const results=await Promise.allSettled([load(),loadStats(),refreshContributions(client),refreshSidebarBadges(),founder?.refresh(),includeHistory?refreshDeletions(client):Promise.resolve(true),refreshOfficialInbox(client),refreshPrivateMediaStats(),includeHistory?founder?.refreshAudit():Promise.resolve(true)]);
       updateOnline();
       const failed=results.find(result=>result.status==='rejected');
       if(failed)throw failed.reason;
       const badges=results[3].value;
-      if(!badges||results[4].value===false||results[5].value===false||results[6].value===false||$('contribution-admin-status').textContent.includes('unavailable')){
+      if(!badges||results[4].value===false||results[5].value===false||results[6].value===false||results[8].value===false||$('contribution-admin-status').textContent.includes('unavailable')){
         setStatus('Some admin sections could not be refreshed. Try Refresh again.');
         return false;
       }
@@ -480,7 +480,7 @@ async function refreshAll(){
         return false;
       }
       snapshotReady=true;
-      setStatus('All admin sections updated. Use Refresh to load new activity.');
+      setStatus(includeHistory?'All admin sections updated. Use Refresh to load new activity.':'Dashboard updated. Press Refresh All to load detailed history.');
       return true;
     }catch(e){
       setStatus('Could not refresh all admin data: '+(e?.message||'Connection problem'));
@@ -532,7 +532,7 @@ async function init(){
     if(a.data.role==='owner'){founder=initFounder(client);initAppControl(client);$('visual-founder-link').hidden=false;initDeletions();initOfficialInbox(client);}
     $('admin-content').hidden=false;
     setStatus('Loading admin data…');
-    await refreshAll();startPresence();
+    await refreshAll({includeHistory:false});startPresence();
     // The hash target was hidden during authorization; align it after layout is available.
     requestAnimationFrame(()=>{const target=document.getElementById(location.hash.slice(1));if(target&&target.closest('#admin-content')&&!target.hidden)target.scrollIntoView({block:'start',behavior:'instant'});});
     const initialSection=location.hash.slice(1);
