@@ -4,12 +4,12 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
-async function harness({reduced=false}={}){
+async function harness({reduced=false,enrich=async()=>{}}={}){
  const source=await read('js/companions-page.js');
  const fragment=source.slice(source.indexOf('function scrollToDirectoryResults('),source.indexOf('function bookingForm('));
  const calls=[],pending=[],nodes={};
  const $=id=>nodes[id]??=( {value:'',checked:false,dataset:{},hidden:true,replaceChildren(...children){this.children=children},focus(options){calls.push({id,focus:options})},scrollIntoView(options){calls.push({id,scroll:options,rendered:this.children?.length})}} );
- const context=vm.createContext({$,window:{matchMedia:()=>({matches:reduced})},savedView:false,request:0,page:1,directoryFilterKey:'',discoverCursors:new Map(),discoverSeed:'test-seed',locationsLoaded:true,currentUser:null,selectedLocationIds:()=>null,selectedCity:()=>'',scopeName:()=>'',sortLabel:()=>'',el:()=>({}),feedNodes:rows=>rows,enrichDirectoryCards:async()=>{},publicClient:{rpc:()=>({select:()=>new Promise(resolve=>pending.push(resolve))})}});
+ const context=vm.createContext({$,window:{matchMedia:()=>({matches:reduced})},savedView:false,request:0,page:1,directoryFilterKey:'',discoverCursors:new Map(),discoverSeed:'test-seed',locationsLoaded:true,currentUser:null,selectedLocationIds:()=>null,selectedCity:()=>'',scopeName:()=>'',sortLabel:()=>'',el:()=>({}),feedNodes:rows=>rows,enrichDirectoryCards:enrich,publicClient:{rpc:()=>({select:()=>new Promise(resolve=>pending.push(resolve))})}});
  vm.runInContext(source.slice(source.indexOf('const publicReads=new Map();'),source.indexOf('const locationCacheKey=')),context);
  vm.runInContext(fragment,context);
  return {calls,pending,nodes,list:options=>context.list(options)};
@@ -76,4 +76,48 @@ test('signed photo requests wait for a visible tab and nearby viewport',async()=
  assert.equal(calls,0);
  document.hidden=false;listeners.visibilitychange();await new Promise(resolve=>setImmediate(resolve));
  assert.equal(calls,1);assert.equal(img.src,'https://example.invalid/photo');
+});
+
+test('Explore renders and releases pagination without waiting for optional badges',async()=>{
+ let release,seen;
+ const h=await harness({enrich:(rows,nodes,seq)=>{seen={rows,nodes,seq};return new Promise(resolve=>{release=resolve;});}});
+ const load=h.list();await Promise.resolve();
+ h.pending.shift()({data:Array.from({length:11},(_,i)=>({public_id:'p'+i}))});
+ await load;
+ assert.equal(h.nodes.results.children.length,10);
+ assert.equal(h.nodes.next.disabled,false);
+ assert.equal(seen.rows.length,10);
+ assert.equal(seen.nodes[0].public_id,'p0');
+ release();
+});
+test('optional badge queries start concurrently, and missing counts stay unknown',async()=>{
+ const source=await read('js/companions-page.js');
+ const calls=[],pending=new Map();
+ const ctx=vm.createContext({console,sharedPublicRead:(_key,read)=>read(),boundedRead:read=>read(),publicClient:{rpc:(name)=>{calls.push(name);return new Promise(resolve=>pending.set(name,resolve));}}});
+ vm.runInContext(source.slice(source.indexOf('async function withCompletedCounts('),source.indexOf('function activeMemberBadge(')),ctx);
+ const result=ctx.withCompletedCounts([{public_id:'p'}]);
+ assert.equal(calls.length,2);
+ pending.get('public_active_member_badges')({data:[{public_id:'p'}]});
+ pending.get('public_companion_completed_counts')({data:[{public_id:'p',completed_count:null}]});
+ const rows=await result;
+ assert.equal(rows[0].is_active_member,true);assert.equal(rows[0].completed_count,null);
+});
+test('stale badge responses cannot patch a new page',async()=>{
+ const source=await read('js/companions-page.js');let resolve;
+ const ctx=vm.createContext({request:1,withCompletedCounts:()=>new Promise(r=>{resolve=r;})});
+ vm.runInContext(source.slice(source.indexOf('async function enrichDirectoryCards('),source.indexOf('function sortLabel(')),ctx);
+ let queried=0;const task=ctx.enrichDirectoryCards([{public_id:'p'}],[{isConnected:true,querySelector(){queried++;}}],1);
+ ctx.request=2;resolve([{public_id:'p',completed_count:4}]);await task;
+ assert.equal(queried,0);
+});
+test('written reviews are fetched only when opened, and duplicate toggles coalesce',async()=>{
+ const source=await read('js/companions-page.js');
+ let calls=0,resolve;
+ const panel={open:false};const reviewList={isConnected:true,replaceChildren(){},append(){}};
+ const ctx=vm.createContext({reviewsDisclosure:{panel},reviewList,r:{public_id:'p'},el:()=>({}),boundedRead:read=>read(),publicClient:{rpc:()=>{calls++;return new Promise(r=>{resolve=r;});}}});
+ vm.runInContext(source.slice(source.indexOf('let writtenReviewsStarted=false;'),source.indexOf('reviewsDisclosure.content.append(reviews);')),ctx);
+ await ctx.loadWrittenReviews();assert.equal(calls,0);
+ panel.open=true;const pending=ctx.loadWrittenReviews();await ctx.loadWrittenReviews();assert.equal(calls,1);
+ resolve({data:[]});await pending;await ctx.loadWrittenReviews();assert.equal(calls,1);
+ assert.match(source,/reviewsDisclosure\.panel\.addEventListener\('toggle'/);
 });
