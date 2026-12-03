@@ -20,7 +20,10 @@ test('directory is accessible on mobile and does not wait for user login',async(
  assert.match(html,/<summary>\s*<span[^>]*>\s*<strong>Filter companions/);
  assert.match(html,/<noscript>/);
  assert.match(css,/@media\(max-width:640px\)/);
- assert.ok(source.indexOf('if(directory)await list()')<source.lastIndexOf('client=await getSathivoClient()'));
+ const init=source.slice(source.indexOf('async function init(){'),source.indexOf('export async function loadOwnPublicPreview'));
+ const publicLoad=init.indexOf('else if(directory)await list()');
+ const optionalAuth=init.indexOf('client=await (directory?getSathivoClient()');
+ assert.ok(publicLoad>=0 && optionalAuth>publicLoad,'ordinary Explore renders before optional account restoration');
  assert.match(source,/disclosure\.open=false/);
  assert.match(source,/scrollToDirectoryResults/);
  assert.match(source,/publicClient\.rpc\('browse_public_companions_v3'/);
