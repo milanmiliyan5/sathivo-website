@@ -60,6 +60,7 @@ function show(id,token){
    const {data:saved,error:readError}=await client.from('contribution_recognition_preferences').select('visibility').eq('user_id',id).maybeSingle();
    if(readError||!saved)throw Error('Preference not confirmed');
    if(d.open)d.close();
+   document.dispatchEvent(new Event('sathivo:recognition-changed'));
   }catch{
    if(d.isConnected){status.textContent='Could not save. Please try again.';status.hidden=false;buttons.forEach(b=>b.disabled=false);}
   }finally{busy=false;}
