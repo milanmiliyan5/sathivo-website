@@ -5,7 +5,7 @@ import { createAuthFlow } from './auth-flow.js?v=20261203-security-1';
 import { createAuthFetch } from './auth-transport.js?v=20260926-1';
 import { getSathivoClient, ensureSupabaseSdk, onAuthTransport } from './supabase-client.js?v=20261025-polish-1';
 
-import {inspectGoogleReturn,createGooglePkceClient,beginGoogle,finishGoogle,clearGoogleAttempt} from './google-auth.js?v=20261204-test-1';
+import {googleRedirect,inspectGoogleReturn,createGooglePkceClient,beginGoogle,finishGoogle,clearGoogleAttempt} from './google-auth.js?v=20261204-test-1';
 
 const panels = [...document.querySelectorAll('[data-panel]')];
 const tabs = document.querySelector('#account-tabs');
