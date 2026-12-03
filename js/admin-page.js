@@ -4,7 +4,6 @@ import {initOfficialInbox,refreshOfficialInbox} from './admin-official-inbox.js?
 import {updateSidebarBadges,sidebarBadgeSections,sidebarReadAcknowledgements,safeBadgeCount} from './admin-sidebar-badges.js?v=20261122-manual-refresh-1';
 import {initAdminVisuals,renderAdminVisuals,visualUnavailable} from './admin-visuals.js?v=20261126-hourly-1';
 import {refreshContributions} from './admin-contributions.js?v=20261126-visual-1';
-import {initMaintenance} from './admin-maintenance.js?v=20261122-manual-refresh-1';
 import {runRecovery} from './booking-recovery.js?v=20261116-1';
 import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
 import {initFounder} from './founder-controls.js?v=20261203-manual-log-1';
@@ -527,7 +526,6 @@ async function init(){
     if(!a.data)throw Error('This account is not authorized for Sathivo admin. Log out and sign in with the owner account.');
     $('admin-email').textContent=user.email||a.data.role||'Authorized admin';
     $('refresh-dashboard').addEventListener('click',()=>void refreshAll());
-    initMaintenance(client,user.id);
     initFeaturePush();
     if(a.data.role==='owner'){founder=initFounder(client);initAppControl(client);$('visual-founder-link').hidden=false;initDeletions();initOfficialInbox(client);}
     $('admin-content').hidden=false;
