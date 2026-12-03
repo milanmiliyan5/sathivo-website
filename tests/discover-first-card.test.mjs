@@ -8,14 +8,14 @@ async function harness({gender='',sort='discover'}={}){
  const fragment=source.slice(source.indexOf('function scrollToDirectoryResults('),source.indexOf('function bookingForm('));
  const calls=[],nodes={};
  const $=id=>nodes[id]??=({value:id==='gender-filter'?gender:id==='sort'?sort:'',checked:false,hidden:true,dataset:{},replaceChildren(){},focus(){},scrollIntoView(){}});
- const rows=Array.from({length:25},(_,i)=>({public_id:'profile-'+i}));
+ const rows=Array.from({length:11},(_,i)=>({public_id:'profile-'+i}));
  const context=vm.createContext({$,window:{matchMedia:()=>({matches:true})},savedView:false,request:0,page:0,directoryFilterKey:'',discoverCursors:new Map(),discoverSeed:'0123456789abcdef',locationsLoaded:true,currentUser:null,selectedLocationIds:()=>null,selectedCity:()=>'',scopeName:()=>'',sortLabel:()=>'',el:()=>({}),feedNodes:rows=>rows,withCompletedCounts:async rows=>rows,publicClient:{rpc:(name,args)=>({select:()=>{calls.push(args);return Promise.resolve({data:rows});}})}});
  vm.runInContext(source.slice(source.indexOf('const publicReads=new Map();'),source.indexOf('const locationCacheKey=')),context);
  vm.runInContext(fragment,context);return {context,calls};
 }
 test('mixed discovery pins the rotating first card while keeping cursor pagination',async()=>{
  const {context,calls}=await harness();await context.list();assert.equal(calls[0].p_sort,'discover-first:0123456789abcdef');
- context.page=1;await context.list();assert.equal(calls[1].p_sort,'discover-first:0123456789abcdef:profile-23:profile-0');assert.equal(calls[1].p_offset,0);
+ context.page=1;await context.list();assert.equal(calls[1].p_sort,'discover-first:0123456789abcdef:profile-9:profile-0');assert.equal(calls[1].p_offset,0);assert.equal(calls[0].p_limit,11);assert.equal(calls[1].p_limit,11);
 });
 test('explicit gender and price sorting remain unchanged',async()=>{
  const male=await harness({gender:'male'});await male.context.list();assert.equal(male.calls[0].p_sort,'discover:0123456789abcdef');assert.equal(male.calls[0].p_gender,'male');
