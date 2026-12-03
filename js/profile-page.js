@@ -328,7 +328,7 @@ async function showPhoto(path) {
   $('avatar').src=data.signedUrl;$('avatar').hidden=false;syncAvatarChoice();
 }
 async function photoBlob(file) {
-  return compressImageFile(file,{maxBytes:300*1024,maxDimension:900,minDimension:480,maxInputBytes:50*1024*1024});
+  return compressImageFile(file,{maxBytes:220*1024,maxDimension:800,minDimension:480,maxInputBytes:50*1024*1024});
 }
 
 form.addEventListener('submit',async event=>{
