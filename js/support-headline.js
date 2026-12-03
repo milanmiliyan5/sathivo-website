@@ -11,7 +11,7 @@ if(shell){
   shell.classList.toggle('is-paused',paused);
   pause.setAttribute('aria-pressed',String(paused));
   pause.setAttribute('aria-label',paused?'Resume contribution headline':'Pause contribution headline');
-  pause.title=paused?'Resume headline':'Pause headline';pause.textContent=paused?'▶':'Ⅱ';
+  pause.title=paused?'Resume headline':'Pause headline';
  }
  pause.addEventListener('click',()=>setPaused(!shell.classList.contains('is-paused')));
  function fallback(){

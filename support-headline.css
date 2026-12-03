@@ -42,3 +42,8 @@
 .contribution-page .support-recognition-inline .support-recognition-text-button{padding:4px 0;margin:1px 0 0 28px;border:0;background:none;color:#6b2146;text-align:left;font:inherit;font-size:.73rem;text-decoration:underline;cursor:pointer;min-height:28px}
 .contribution-page .support-recognition-inline .support-recognition-text-button:disabled{opacity:.5;cursor:default}
 .contribution-page .support-recognition-inline #support-recognition-status:empty{display:none}
+
+/* Crisp vector controls, with the alternate icon driven by playback state. */
+.support-headline-pause svg{width:18px;height:18px;display:block;fill:currentColor;pointer-events:none}
+.support-headline-pause .support-icon-play,.support-headline-pause[aria-pressed=true] .support-icon-pause{display:none}
+.support-headline-pause[aria-pressed=true] .support-icon-play{display:block}
