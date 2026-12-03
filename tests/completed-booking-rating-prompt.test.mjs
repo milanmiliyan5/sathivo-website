@@ -1,3 +1,4 @@
+import {assertVersionedAsset} from './versioned-asset.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';
 const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
 test('Only completed booking customer can rate, and only once',async()=>{
@@ -17,5 +18,5 @@ test('Completed bookings always retain review action if not yet rated',async()=>
  assert.match(page,/r.status==='completed'&&mine/);
  assert.match(page,/★ Rate your companion/);
  assert.match(page,/✓ You rated this completed booking/);
- assert.match(await read('bookings.html'),/bookings-page\.js\?v=20261124-clean-empty-1/);
+ assertVersionedAsset(await read('bookings.html'),'js/bookings-page.js','20261124');
 });
