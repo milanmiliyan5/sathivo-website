@@ -9,6 +9,7 @@ import {renderBookingProgress,renderCompactRates,renderCompactPaymentNote} from 
 const $=id=>document.getElementById(id); let client,user,rows=[],filter='all',reviewedBookings=new Set(),reviewLookupOk=false,promptOpen=false;
 const autoPrompted=new Set();
 let bookingChannel,loadPending=null,loadDirty=false,disposed=false,refreshTimer=null;
+const updatingIds=new Set();
 
 const linkedBookingId=(()=>{
  try{
@@ -148,7 +149,20 @@ async function finishBooking(id){
   $('status').textContent='Booking completed.';
  }catch{$('status').textContent='Could not confirm completion. Please try again.';}
 }
-async function update(id,status,extra={}){$('status').textContent='Updating…';const {error}=await client.from('booking_requests').update({status,...extra}).eq('id',id);if(error){$('status').textContent=error.message;return}if(status==='completed'){offerCompletionFeedback(user);selectFilter('all');}if(['cancelled','completed'].includes(status)){ await load();void sendBookingPush(client,id,status).catch(()=>{});return}await load()}
+async function update(id,status,extra={}){
+ if(updatingIds.has(id))return;
+ const expected=rows.find(r=>r.id===id)?.status;if(!expected)return;
+ updatingIds.add(id);$('status').textContent='Updating…';
+ try{
+  const {data,error}=await client.from('booking_requests').update({status,...extra}).eq('id',id).eq('status',expected).select('id,status').maybeSingle();
+  if(error)throw error;
+  if(!data||data.status!==status){await load();$('status').textContent='Booking status changed. Review the latest status before retrying.';return;}
+  if(status==='completed'){offerCompletionFeedback(user);selectFilter('all');}
+  await load();
+  if(['cancelled','completed'].includes(status))void sendBookingPush(client,id,status).catch(()=>{});
+ }catch(error){$('status').textContent=error.message||'Could not update booking. Review the latest status before retrying.';}
+ finally{updatingIds.delete(id);}
+}
 async function rateBooking(booking){
  if(promptOpen||booking.status!=='completed'||reviewedBookings.has(booking.id))return;
  promptOpen=true;

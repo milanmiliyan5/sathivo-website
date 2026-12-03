@@ -10,6 +10,8 @@ const $=id=>document.getElementById(id);let client,user,rows=[],view=null,channe
 const validBookingId=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const linkedRequestId=(()=>{try{const id=new URL(location.href).searchParams.get('id')||'';return validBookingId.test(id)?id:''}catch{return ''}})();
 let linkedRequestChecked=false,linkedRequestFocused=false;
+let requestLoad=null,requestDirty=false,requestTimer=null,requestDisposed=false;
+const updatingIds=new Set();
 const viewNames={sent:'Sent Requests',received:'Received Requests',ongoing:'Ongoing',completed:'Completed',cancelled:'Cancelled'};
 function requestHistory(state){
  const entry=state?.sathivoRequests;
@@ -196,14 +198,24 @@ function render(){
   $('status').textContent='This booking was not found in this account. Sign in with the account that sent or received the request.';
  }
 }
-async function load(){
+function load(){
+ if(requestDisposed)return Promise.resolve();
+ if(requestLoad){requestDirty=true;return requestLoad;}
+ requestLoad=(async()=>{try{do{requestDirty=false;await readRequests();}while(requestDirty&&!requestDisposed);}finally{requestLoad=null;if(requestDirty&&!requestDisposed)scheduleRequestRefresh();}})();
+ return requestLoad;
+}
+function scheduleRequestRefresh(){
+ if(requestDisposed||!user||requestTimer!==null)return;
+ requestTimer=setTimeout(()=>{requestTimer=null;void load().catch(finishRequestLoadingError);},150);
+}
+async function readRequests(){
  const [bookings,reviews]=await Promise.all([
   client.from('booking_requests').select('*').or('customer_id.eq.'+user.id+',companion_id.eq.'+user.id).order('created_at',{ascending:false}),
   client.from('booking_reviews').select('booking_id').eq('reviewer_id',user.id)
  ]);
  if(bookings.error)throw bookings.error;
  const accessible=(bookings.data||[]).filter(r=>r.customer_id===user.id||r.companion_id===user.id);
- const prior=rows;rows=await withCurrentBookingNames(client,accessible);
+ const prior=rows;const fresh=await withCurrentBookingNames(client,accessible);if(requestDisposed)return;rows=fresh;
  reviewLookupOk=!reviews.error;
  reviewedBookings=new Set((reviews.data||[]).map(r=>r.booking_id));
  requestsReady=true;
@@ -233,12 +245,16 @@ async function finishBooking(id){
 }
 async function update(id,status,extra={}){
  const card=document.getElementById('request-'+id);
- if(card?.dataset.updating==='true')return;
+ if(updatingIds.has(id)||card?.dataset.updating==='true')return;
+ const expected=rows.find(r=>r.id===id)?.status;
+ if(!expected)return;
+ updatingIds.add(id);
  if(card){card.dataset.updating='true';card.setAttribute('aria-busy','true');card.querySelectorAll('button').forEach(b=>b.disabled=true);}
  $('status').textContent=status==='accepted'?'Accepting request…':'Updating request…';
  try{
-  const {error}=await client.from('booking_requests').update({status,...extra}).eq('id',id);
+  const {data,error}=await client.from('booking_requests').update({status,...extra}).eq('id',id).eq('status',expected).select('id,status').maybeSingle();
   if(error)throw error;
+  if(!data||data.status!==status){await load();$('status').textContent='Request status changed. Review the latest status before retrying.';return;}
   $('status').textContent='Sending notification…';
   if(status==='accepted'){
    await sendBookingPush(client,id,status);
@@ -248,6 +264,7 @@ async function update(id,status,extra={}){
  }catch{
   $('status').textContent='Could not update this request. Please try again.';
  }finally{
+  updatingIds.delete(id);
   if(card){delete card.dataset.updating;card.removeAttribute('aria-busy');card.classList.remove('request-accepting');card.querySelectorAll('button').forEach(b=>b.disabled=false);}
  }
 }
@@ -285,6 +302,9 @@ async function init(){try{
   else openView(entry.view,{record:false});
  });
  await markLinkedNotification();await load();
- channel=client.channel('incoming-requests:'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'booking_requests'},()=>void load().catch(finishRequestLoadingError)).subscribe();
+ channel=client.channel('incoming-requests:'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'booking_requests'},scheduleRequestRefresh).subscribe(status=>{if(status==='SUBSCRIBED')scheduleRequestRefresh();});
  }catch(e){finishRequestLoadingError(e)}}
-window.addEventListener('pagehide',()=>{if(channel)void client.removeChannel(channel)});void init();
+window.addEventListener('online',scheduleRequestRefresh);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleRequestRefresh();});
+window.addEventListener('pagehide',()=>{requestDisposed=true;clearTimeout(requestTimer);if(channel)void client.removeChannel(channel)});
+window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});void init();
