@@ -1,7 +1,7 @@
 import {avatarAsset} from './avatar-utils.js?v=20261121-avatars-1';
 import {startFeedbackPrompt,stopFeedbackPrompt} from './feedback-prompt.js?v=20261119-feedback-1';
 import { authConfig } from './auth-config.js?v=20260926-1';
-import { createAuthFlow } from './auth-flow.js?v=20261129-referral-pilot-1';
+import { createAuthFlow } from './auth-flow.js?v=20261203-security-1';
 import { createAuthFetch } from './auth-transport.js?v=20260926-1';
 import { getSathivoClient, ensureSupabaseSdk, onAuthTransport } from './supabase-client.js?v=20261025-polish-1';
 
