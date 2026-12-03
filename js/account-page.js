@@ -5,6 +5,8 @@ import { createAuthFlow } from './auth-flow.js?v=20261203-security-1';
 import { createAuthFetch } from './auth-transport.js?v=20260926-1';
 import { getSathivoClient, ensureSupabaseSdk, onAuthTransport } from './supabase-client.js?v=20261025-polish-1';
 
+import {inspectGoogleReturn,createGooglePkceClient,beginGoogle,finishGoogle,clearGoogleAttempt} from './google-auth.js?v=20261204-test-1';
+
 const panels = [...document.querySelectorAll('[data-panel]')];
 const tabs = document.querySelector('#account-tabs');
 const status = document.querySelector('#account-status');
@@ -95,6 +97,7 @@ function setBusy(value) {
   });
   document.querySelectorAll('form').forEach(form => form.setAttribute('aria-busy', String(value)));
   signoutButton.disabled = busy || !flow;
+  document.querySelectorAll('[data-google-signin]').forEach(button=>button.disabled=busy||!flow);
   updateResend();
 }
 
@@ -488,12 +491,24 @@ window.addEventListener('hashchange', () => {
   showPanel(name);
 });
 
-// The application accepts typed OTPs only. Never restore sessions from a URL.
+// Only an initiated Google PKCE code exchange is accepted; email recovery stays typed OTP only.
+const googleReturn=inspectGoogleReturn(location.href,{getItem:key=>sessionStorage.getItem(key)});
+const googleTest=googleReturn.test&&!pendingReferralCode();
+const googleControls=document.querySelectorAll('[data-google-preview]');
+for(const control of googleControls)control.hidden=!googleTest;
+const googleClient=()=>createGooglePkceClient(globalThis.supabase,authConfig,sessionStorage);
+for(const button of document.querySelectorAll('[data-google-signin]'))button.addEventListener('click',()=>{
+ if(!googleTest||!appClient||busy)return;
+ void run(async()=>{
+  const target=await beginGoogle({client:googleClient(),mainAuth:appClient.auth,storage:sessionStorage,backendUrl:authConfig.supabaseUrl});
+  clearSecrets();window.location.assign(target);
+ },'Opening Google sign-in…');
+});
 const initialRoute = location.hash.slice(1);
 const hadTokenUrl = /access_token|refresh_token|token_hash|[?&]code=/.test(location.hash + location.search);
-if (location.search || hadTokenUrl) history.replaceState(null, '', location.pathname + '#login');
+if (location.search || hadTokenUrl || googleReturn.callback) history.replaceState(null, '', location.pathname + '#login');
 showPanel(publicRoutes.has(initialRoute) ? initialRoute : 'login', { focus: false });
-if (hadTokenUrl) announce('Use the verification code from your email on this page. Request a fresh code to continue.', 'info');
+if (hadTokenUrl&&!googleReturn.callback) announce('Use the verification code from your email on this page. Request a fresh code to continue.', 'info');
 
 async function initialize() {
   if (!authConfig.accountsEnabled) {
@@ -533,6 +548,13 @@ async function initialize() {
       }
     });
     setBusy(true);
+    if(googleReturn.callback){
+      try{
+        const result=await finishGoogle({client:googleClient(),mainAuth:client.auth,storage:sessionStorage,code:googleReturn.code});
+        if(result.needsSetup){navigating=true;window.location.replace(new URL('profile.html?setup=1',googleRedirect).href);return;}
+        renderAccount(result.user);return;
+      }catch(error){clearGoogleAttempt(sessionStorage);announce(error.message,'error',true);return;}
+    }
     const user = await flow.currentUser();
     if (user && emailBookingReturnRoute && !['forgot','verify-email'].includes(initialRoute)) {
       navigating = true;

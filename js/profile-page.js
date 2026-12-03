@@ -469,11 +469,12 @@ async function init(){
       form.elements.adult_confirmed.checked=p.adult_confirmed;form.elements.boundaries_accepted.checked=p.boundaries_accepted;
       avatarPath=p.avatar_path;savedAvatarPath=p.avatar_path;showSystemInfo(p);
     }else{
-      $('display_name').value=user.user_metadata?.display_name||'';
+      const googleFirst=user.app_metadata?.provider==='google';
+      $('display_name').value=String(user.user_metadata?.display_name||user.user_metadata?.full_name||user.user_metadata?.name||'').trim().slice(0,60);
       const signupGender=String(user.user_metadata?.gender||'');
       if(['male','female','other','prefer_not_to_say'].includes(signupGender))$('gender').value=signupGender;
-      form.elements.adult_confirmed.checked=!!user.user_metadata?.adult_declaration;
-      form.elements.boundaries_accepted.checked=!!user.user_metadata?.community_rules_version;
+      form.elements.adult_confirmed.checked=!googleFirst&&user.user_metadata?.adult_declaration===true;
+      form.elements.boundaries_accepted.checked=!googleFirst&&!!user.user_metadata?.community_rules_version;
       showSystemInfo(null);
     }
     syncModeUI();markSafetySaved(p);syncSafetyPlacement();
