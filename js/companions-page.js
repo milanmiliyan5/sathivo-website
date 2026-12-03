@@ -221,7 +221,7 @@ function activityOutline(label){
  return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6b2146" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true" style="display:block">'+shape+'</svg>';
 }
 function portrait(row){
- const initial=row.display_name.slice(0,1).toUpperCase(),n=el('div',initial,'portrait');
+ const initial=String(row.display_name||'Sathivo').slice(0,1).toUpperCase(),n=el('div',initial,'portrait');
  if(!row.photo_path)return n;
  const builtIn=avatarAsset(row.photo_path);
  if(builtIn){const img=el('img');img.alt=row.display_name+' — profile avatar';img.loading='lazy';img.src=builtIn;n.classList.add('is-builtin-avatar');n.replaceChildren(img);return n;}
@@ -362,7 +362,7 @@ function card(row){
  head.append(name,favoriteButton(row));
  copy.append(head);
  const experience=experienceAndRating(row);if(experience)copy.append(experience);
- copy.append(el('p',locationName(row.location_id,row.city_name)),cardRate(row.hourly_rate),trustChips(row,true),tags(row),el('p',row.bio.length>150?row.bio.slice(0,147)+'…':row.bio));
+ copy.append(el('p',locationName(row.location_id,row.city_name)),cardRate(row.hourly_rate),trustChips(row,true),tags(row),el('p',String(row.bio||'').length>150?String(row.bio).slice(0,147)+'…':String(row.bio||'')));
  const actions=el('div',undefined,'card-actions'),link=el('a','Get to know '+row.display_name+' ↗','text-link companion-profile-link'),share=el('button','Share ↗','text-link share-link');
  const profileHref='companion.html?id='+encodeURIComponent(row.public_id);
  link.href=profileHref;share.type='button';share.onclick=()=>void shareProfile(row,share);
@@ -885,7 +885,9 @@ function refreshAccountInBackground(){
   }catch{detailAuthFailed=true;currentUser=null;}
   finally{
    detailAuthReady=true;
-   if(!directory&&!bookingView&&refreshDetailAccount)await refreshDetailAccount();
+   try{if(!directory&&!bookingView&&refreshDetailAccount)await refreshDetailAccount();}
+   catch{/* A failed optional control refresh must not break the public profile. */}
+   finally{if(detailAuthFailed)authStarted=false;}
   }
   // Favorites must not delay verified booking access.
   if(currentUser){
