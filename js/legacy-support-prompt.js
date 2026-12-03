@@ -2,19 +2,21 @@ import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
 
 // Website homepage only. The server holds a fixed snapshot of legacy supporters.
 // An explicit preference (including anonymous or hidden) permanently suppresses this campaign.
-let client, activeId=null, generation=0, timer=null, dialog=null, shownFor=null;
+let client, activeId=null, generation=0, timer=null, dialog=null, shownFor=null,checkedFor=null,checking=false;
 function closePrompt(){
  if(dialog){const d=dialog;dialog=null;if(d.open)d.close();d.remove();}
 }
 function reset(id){
  if(id===activeId)return;
- activeId=id;generation++;shownFor=null;
+ activeId=id;generation++;shownFor=null;checkedFor=null;
  if(timer!==null){clearTimeout(timer);timer=null;}
  closePrompt();
  if(id)schedule(id,generation,4500);
 }
 function schedule(id,token,delay){
  if(timer!==null)clearTimeout(timer);
+ timer=null;
+ if(document.hidden||!id||checkedFor===id||shownFor===id)return;
  timer=setTimeout(()=>{timer=null;void attempt(id,token);},delay);
 }
 function safe(){
@@ -24,14 +26,16 @@ function safe(){
  !document.activeElement?.matches('input,textarea,select,[contenteditable]');
 }
 async function attempt(id,token){
- if(token!==generation||id!==activeId||shownFor===id)return;
- if(!safe()){schedule(id,token,2000);return;}
+ if(token!==generation||id!==activeId||shownFor===id||checkedFor===id||document.hidden)return;
+ if(checking||!safe()){schedule(id,token,2000);return;}
+ checking=true;
  try{
   const {data,error}=await client.from('contribution_legacy_recognition_prompt').select('user_id').eq('user_id',id).maybeSingle();
-  if(error||!data||token!==generation||id!==activeId)return;
+  if(error||token!==generation||id!==activeId)return;
+  if(!data){checkedFor=id;return;}
   if(!safe()){schedule(id,token,2000);return;}
   show(id,token);
- }catch{/* No popup when eligibility cannot be confirmed. */}
+ }catch{/* No popup when eligibility cannot be confirmed. */}finally{checking=false;}
 }
 function show(id,token){
  const d=document.createElement('dialog');
@@ -74,6 +78,10 @@ async function init(){
   client.auth.onAuthStateChange((_event,session)=>{reset(session?.user?.id||null);});
   const {data,error}=await client.auth.getSession();
   if(!error)reset(data?.session?.user?.id||null);
+  document.addEventListener('visibilitychange',()=>{
+   if(document.hidden){if(timer!==null)clearTimeout(timer);timer=null;}
+   else if(activeId&&!dialog)schedule(activeId,generation,1000);
+  });
  }catch{}
 }
 if(typeof document!=='undefined'&&typeof location!=='undefined'&&/\/(?:index\.html)?$/.test(location.pathname))void init();
