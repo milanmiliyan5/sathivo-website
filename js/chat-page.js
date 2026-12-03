@@ -15,6 +15,9 @@ let mediaViewer=null,viewerImage=null,viewerBlobUrl=null,viewerIsOnce=false,view
 let selectedPhotoFile=null,selectedPhotoPreviewUrl=null;
 let mySafetyId='STV-PRIVATE',sessionUnreadBoundary=null,otherOnline=false,lastOtherActive=null;
 let typingTimer=null,typingSent=false,markTimer=null;
+let presenceReady=false,lastTypingSent=0,chatDisposed=false,messageReady=false,bookingReady=false;
+let messageLoad=null,messageDirty=false,messageRefreshTimer=null,chatRecoveryTimer=null,lastRows=[],lastContentSignature=null,receiptInFlight=false;
+let bookingLoad=null,bookingDirty=false;
 const messageBlobUrls=new Set();
 const heartSeenMessageIds=new Set();
 let heartHistoryReady=false;
@@ -296,24 +299,64 @@ async function renderMessages(rows,initial=false){
   if(sessionUnreadBoundary&&r.id===sessionUnreadBoundary)nodes.push(el('div','New messages','unread-divider'));
   nodes.push(await messageNode(r));
  }
+ if(chatDisposed){for(const url of messageBlobUrls)URL.revokeObjectURL(url);messageBlobUrls.clear();return;}
  $('messages').replaceChildren(...nodes);$('messages').dataset.ready='true';
  if(wasNear)setTimeout(()=>scrollLatest(!initial),20);
  updateJump();
 }
 async function markChatState(seen){
+ if(chatDisposed||!booking?.id||!user||receiptInFlight)return;
  clearTimeout(markTimer);markTimer=setTimeout(async()=>{
-  try{await client.functions.invoke('mark-chat-read',{body:{booking_id:booking.id,seen:seen===true}})}catch{}
+  if(chatDisposed||receiptInFlight)return;
+  const visible=seen===true&&document.visibilityState==='visible';
+  if(!lastRows.some(r=>r.sender_id!==user.id&&(!r.delivered_at||(visible&&!r.seen_at))))return;
+  receiptInFlight=true;
+  try{
+   const {error}=await client.functions.invoke('mark-chat-read',{body:{booking_id:booking.id,seen:visible}});
+   if(!error)scheduleMessageRefresh();
+  }catch{/* Retry on the next successful read or reconnect. */}finally{receiptInFlight=false;}
  },80);
 }
-async function loadMessages(initial=false){
+// Coalesce concurrent reads, but preserve one trailing read for events arriving mid-fetch.
+function loadMessages(initial=false){
+ if(chatDisposed)return Promise.resolve();
+ if(messageLoad){messageDirty=true;return messageLoad;}
+ messageLoad=(async()=>{
+  try{do{messageDirty=false;await readMessages(initial);initial=false;}while(messageDirty&&!chatDisposed);}
+  finally{messageLoad=null;if(messageDirty&&!chatDisposed)scheduleMessageRefresh();}
+ })();
+ return messageLoad;
+}
+function scheduleMessageRefresh(){
+ if(chatDisposed)return;
+ if(messageLoad){messageDirty=true;return;}
+ if(messageRefreshTimer!==null)return;
+ messageRefreshTimer=setTimeout(()=>{messageRefreshTimer=null;void loadMessages(false).catch(()=>{if(!chatDisposed)$('status').textContent='Could not refresh messages. Reconnecting…';});},120);
+}
+async function readMessages(initial=false){
  const {data,error}=await client.from('booking_messages').select('*').eq('booking_id',booking.id).order('created_at');if(error)throw error;
+ if(chatDisposed)return;
  const rows=data||[];
  // Seed existing message IDs on first load; animate only newly arriving heart messages.
  const incomingHearts=heartHistoryReady&&!initial?rows.filter(r=>isStandaloneHeart(r)&&!heartSeenMessageIds.has(r.id)):[];
  for(const row of rows)if(isStandaloneHeart(row))heartSeenMessageIds.add(row.id);
  heartHistoryReady=true;
  if(!sessionUnreadBoundary){const first=rows.find(r=>r.sender_id!==user.id&&!r.seen_at);if(first)sessionUnreadBoundary=first.id}
- await renderMessages(rows,initial);
+ // Receipt-only changes must not re-download photos or replace message bubbles.
+ const contentSignature=JSON.stringify([booking.status,sessionUnreadBoundary,rows.map(({delivered_at,seen_at,...row})=>row)]);
+ if(contentSignature!==lastContentSignature){
+  await renderMessages(rows,initial);
+  if(chatDisposed)return;
+  lastContentSignature=contentSignature;
+ }else{
+  const byId=new Map(rows.map(row=>[row.id,row]));
+  for(const node of $('messages').querySelectorAll('.message.mine')){
+   const row=byId.get(node.dataset.messageId),tick=node.querySelector('.delivery-state');
+   if(!row||!tick)continue;
+   const state=deliveryLabel(row);tick.textContent=state==='Sent'?'✓':'✓✓';tick.title=state;tick.setAttribute('aria-label',state);tick.classList.toggle('seen',!!row.seen_at);
+  }
+ }
+ lastRows=rows;
  // One celebration per new batch, even if several events arrive together.
  if(incomingHearts.length)setTimeout(()=>floatHeartMessage(incomingHearts[incomingHearts.length-1]),100);
  await markChatState(document.visibilityState==='visible');
@@ -357,9 +400,16 @@ function syncPaymentSafety(manual=false){
  if(!completionReady||!eligible||blockedByMe||blockedByOther)return;
  void checkPaymentSafety({client,uid,booking,manual,isCurrent:()=>booking?.id===current&&user?.id===uid&&paymentSafetyEligible(booking,uid)&&!blockedByMe&&!blockedByOther});
 }
-async function loadBooking(){
+function loadBooking(){
+ if(chatDisposed)return Promise.resolve();
+ if(bookingLoad){bookingDirty=true;return bookingLoad;}
+ bookingLoad=(async()=>{try{do{bookingDirty=false;await readBooking();}while(bookingDirty&&!chatDisposed);}finally{bookingLoad=null;}})();
+ return bookingLoad;
+}
+async function readBooking(){
  const {data,error}=await client.from('booking_requests').select('*').eq('id',booking.id).single();if(error)throw error;
- booking=(await withCurrentBookingNames(client,[data]))[0];otherId=user.id===booking.customer_id?booking.companion_id:booking.customer_id;
+ const refreshed=(await withCurrentBookingNames(client,[data]))[0];if(chatDisposed)return;
+ booking=refreshed;otherId=user.id===booking.customer_id?booking.companion_id:booking.customer_id;
  const other=user.id===booking.customer_id?booking.companion_display_name:booking.customer_display_name;
  $('chat-title').textContent=other||'Sathivo chat';
  const initial=String(other||'S').trim().charAt(0).toLocaleUpperCase('en-IN')||'S';
@@ -386,15 +436,21 @@ function setupPresence(){
     const state=presenceChannel.presenceState();otherOnline=Array.isArray(state[otherId])&&state[otherId].length>0;if(otherOnline)lastOtherActive=new Date();presenceText();
   })
   .on('broadcast',{event:'typing'},({payload})=>{
-    if(payload?.user_id!==otherId)return;const p=$('presence-status');p.dataset.typing=payload.typing?'true':'false';presenceText();
-    if(payload.typing){clearTimeout(p._typingTimer);p._typingTimer=setTimeout(()=>{p.dataset.typing='false';presenceText()},1600)}
+    if(chatDisposed||!presenceReady||payload?.user_id!==otherId||typeof payload.typing!=='boolean')return;const p=$('presence-status');clearTimeout(p._typingTimer);p.dataset.typing=payload.typing?'true':'false';presenceText();
+    if(payload.typing)p._typingTimer=setTimeout(()=>{p.dataset.typing='false';presenceText()},2500)
   })
-  .subscribe(async status=>{if(status==='SUBSCRIBED')await presenceChannel.track({user_id:user.id,online_at:new Date().toISOString()})});
+  .subscribe(status=>{if(chatDisposed)return;presenceReady=status==='SUBSCRIBED';if(presenceReady){void presenceChannel.track({user_id:user.id,online_at:new Date().toISOString()}).catch(()=>{});}else{otherOnline=false;typingSent=false;lastTypingSent=0;const p=$('presence-status');clearTimeout(p._typingTimer);p.dataset.typing='false';presenceText();}});
+}
+function broadcastTyping(typing){
+ if(presenceReady&&!chatDisposed)void presenceChannel.send({type:'broadcast',event:'typing',payload:{user_id:user.id,typing}}).catch(()=>{});
+}
+function stopTyping(){
+ clearTimeout(typingTimer);if(typingSent)broadcastTyping(false);typingSent=false;lastTypingSent=0;
 }
 function sendTyping(){
- if(!presenceChannel)return;
- if(!typingSent){typingSent=true;void presenceChannel.send({type:'broadcast',event:'typing',payload:{user_id:user.id,typing:true}})}
- clearTimeout(typingTimer);typingTimer=setTimeout(()=>{typingSent=false;void presenceChannel?.send({type:'broadcast',event:'typing',payload:{user_id:user.id,typing:false}})},1100);
+ if(!presenceReady||document.hidden||booking?.status!=='accepted'||blockedByMe||blockedByOther||!$('message').value.trim()){stopTyping();return;}
+ const now=Date.now();if(!typingSent||now-lastTypingSent>=1000){typingSent=true;lastTypingSent=now;broadcastTyping(true);}
+ clearTimeout(typingTimer);typingTimer=setTimeout(stopTyping,1100);
 }
 function clearPhotoDraft(){
  selectedPhotoFile=null;if(selectedPhotoPreviewUrl){URL.revokeObjectURL(selectedPhotoPreviewUrl);selectedPhotoPreviewUrl=null}
@@ -496,10 +552,17 @@ async function init(){try{
  const paymentHelp=$('payment-safety-help');
  if(paymentHelp)paymentHelp.addEventListener('click',()=>{safetyMenu.open=false;syncPaymentSafety(true)});
  syncPaymentSafety();
- protectPrivateMedia();setupPresence();await loadMessages(true);
- messageChannel=client.channel('booking-messages:'+booking.id).on('postgres_changes',{event:'*',schema:'public',table:'booking_messages',filter:'booking_id=eq.'+booking.id},()=>void loadMessages(false)).subscribe();
- bookingChannel=client.channel('booking-status:'+booking.id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'booking_requests',filter:'id=eq.'+booking.id},()=>void loadBooking().catch(()=>{})).subscribe(status=>{if(status==='SUBSCRIBED')void loadBooking().catch(()=>{});});
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&booking?.id)void loadBooking().catch(()=>{});});
+ protectPrivateMedia();setupPresence();
+ // The SDK reconnects channels automatically; reconcile the history after every successful join.
+ messageChannel=client.channel('booking-messages:'+booking.id).on('postgres_changes',{event:'*',schema:'public',table:'booking_messages',filter:'booking_id=eq.'+booking.id},scheduleMessageRefresh).subscribe(status=>{if(chatDisposed)return;messageReady=status==='SUBSCRIBED';if(messageReady)scheduleMessageRefresh();});
+ bookingChannel=client.channel('booking-status:'+booking.id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'booking_requests',filter:'id=eq.'+booking.id},()=>void loadBooking().catch(()=>{})).subscribe(status=>{if(chatDisposed)return;bookingReady=status==='SUBSCRIBED';if(bookingReady)void loadBooking().catch(()=>{});});
+ const recoverChat=()=>{if(chatDisposed||document.hidden||navigator.onLine===false)return;scheduleMessageRefresh();void loadBooking().catch(()=>{});};
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopTyping();else recoverChat();});
+ window.addEventListener('online',recoverChat);
+ window.addEventListener('offline',()=>{stopTyping();otherOnline=false;presenceText();});
+ // No steady-state polling while both subscriptions are healthy.
+ chatRecoveryTimer=setInterval(()=>{if(!messageReady||!bookingReady)recoverChat();},30000);
+ try{await loadMessages(true);}catch{if(!chatDisposed)$('status').textContent='Could not load messages. Reconnecting…';}
  $('chat-complete-booking').onclick=()=>void completeFromChat();
  const deleteDialog=$('message-delete-dialog');
  $('message-delete-me').onclick=()=>void deleteSelectedMessage('me');
@@ -524,12 +587,14 @@ async function init(){try{
   }
  });
  composer.addEventListener('blur',resetChatKeyboard);
+ composer.addEventListener('blur',stopTyping);
  window.visualViewport?.addEventListener('resize',syncChatKeyboard,{passive:true});
  window.visualViewport?.addEventListener('scroll',syncChatKeyboard,{passive:true});
  window.addEventListener('resize',syncChatKeyboard,{passive:true});
  fitComposer();
- $('message-form').onsubmit=async e=>{e.preventDefault();if(booking.status!=='accepted')return;const b=$('send-message');b.disabled=true;try{if(selectedPhotoFile){await sendStagedPhoto();return}const body=$('message').value.trim();if(!body)return;const {data,error}=await client.from('booking_messages').insert({booking_id:booking.id,sender_id:user.id,message_type:'text',body}).select('id').single();if(error){$('status').textContent=error.message;return}if(isStandaloneHeart({message_type:'text',body})&&!heartSeenMessageIds.has(data.id)){heartSeenMessageIds.add(data.id);floatHeartMessage({id:data.id,sender_id:user.id,message_type:'text',body})}$('message').value='';fitComposer();void sendMessagePush(client,booking.id,data.id)}finally{b.disabled=false}};
+ $('message-form').onsubmit=async e=>{e.preventDefault();if(chatDisposed||booking.status!=='accepted'||blockedByMe||blockedByOther)return;const b=$('send-message');if(b.disabled)return;b.disabled=true;stopTyping();try{if(selectedPhotoFile){if(await sendStagedPhoto())scheduleMessageRefresh();return}const body=$('message').value.trim();if(!body)return;const {data,error}=await client.from('booking_messages').insert({booking_id:booking.id,sender_id:user.id,message_type:'text',body}).select('id').single();if(error){$('status').textContent=error.message;return}if(isStandaloneHeart({message_type:'text',body})&&!heartSeenMessageIds.has(data.id)){heartSeenMessageIds.add(data.id);floatHeartMessage({id:data.id,sender_id:user.id,message_type:'text',body})}$('message').value='';fitComposer();scheduleMessageRefresh();void sendMessagePush(client,booking.id,data.id)}finally{b.disabled=false}};
  $('photo-input').onchange=e=>{const file=e.target.files?.[0];if(file)stagePhoto(file)};$('remove-photo').onclick=()=>clearPhotoDraft();$('report-user').onclick=()=>void report();$('block-user').onclick=()=>void block();
  }catch(e){$('status').textContent=e.message||'Could not load chat.'}}
-window.addEventListener('pagehide',()=>{document.querySelector('.chat-heart-overlay')?.remove();closeViewer();clearPhotoDraft();clearTimeout(typingTimer);clearTimeout(markTimer);for(const url of messageBlobUrls)URL.revokeObjectURL(url);messageBlobUrls.clear();if(messageChannel)void client.removeChannel(messageChannel);if(bookingChannel)void client.removeChannel(bookingChannel);if(presenceChannel)void client.removeChannel(presenceChannel)});
+window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
+window.addEventListener('pagehide',()=>{stopTyping();chatDisposed=true;clearTimeout(messageRefreshTimer);clearInterval(chatRecoveryTimer);lastRows=[];lastContentSignature=null;document.querySelector('.chat-heart-overlay')?.remove();closeViewer();clearPhotoDraft();clearTimeout(typingTimer);clearTimeout(markTimer);for(const url of messageBlobUrls)URL.revokeObjectURL(url);messageBlobUrls.clear();if(messageChannel)void client.removeChannel(messageChannel);if(bookingChannel)void client.removeChannel(bookingChannel);if(presenceChannel)void client.removeChannel(presenceChannel)});
 void init();

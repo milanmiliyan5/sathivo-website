@@ -4,6 +4,7 @@ import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
 const $=id=>document.getElementById(id);
 let client,user,messageChannel,bookingChannel;
 let chatRows=[],hasLoaded=false,loadSequence=0,disposed=false,refreshTimer=null,loading=false,refreshPending=false,initializing=false;
+let messagesReady=false,bookingsReady=false,recoveryTimer=null;
 const avatarCheckedAt=new WeakMap();
 let activeTab=new URLSearchParams(location.search).get('tab')==='completed'?'completed':'ongoing';
 const el=(t,x,c)=>{const n=document.createElement(t);if(x!==undefined)n.textContent=x;if(c)n.className=c;return n};
@@ -148,8 +149,8 @@ async function load(){
 }
 function scheduleRefresh(){
  if(disposed||!user)return;
- clearTimeout(refreshTimer);
- refreshTimer=setTimeout(()=>void load(),120);
+ if(refreshTimer!==null)return;
+ refreshTimer=setTimeout(()=>{refreshTimer=null;void load();},120);
 }
 $('chats-retry').onclick=()=>{if(user)void load();else void init();};
 async function init(){if(initializing||disposed)return;initializing=true;try{
@@ -161,11 +162,13 @@ async function init(){if(initializing||disposed)return;initializing=true;try{
  if(disposed)return;
  await load();
  if(disposed)return;
- messageChannel=client.channel('chats-inbox-messages:'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'booking_messages'},scheduleRefresh).subscribe(status=>{if(status==='SUBSCRIBED')scheduleRefresh();});
- bookingChannel=client.channel('chats-inbox-bookings:'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'booking_requests'},scheduleRefresh).subscribe(status=>{if(status==='SUBSCRIBED')scheduleRefresh();});
+ messageChannel=client.channel('chats-inbox-messages:'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'booking_messages'},scheduleRefresh).subscribe(status=>{messagesReady=status==='SUBSCRIBED';if(messagesReady)scheduleRefresh();});
+ bookingChannel=client.channel('chats-inbox-bookings:'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'booking_requests'},scheduleRefresh).subscribe(status=>{bookingsReady=status==='SUBSCRIBED';if(bookingsReady)scheduleRefresh();});
+ recoveryTimer=setInterval(()=>{if(!document.hidden&&navigator.onLine!==false&&(!messagesReady||!bookingsReady))scheduleRefresh();},30000);
  }catch(e){$('status').textContent='Could not connect to chats. Please try again.';if(!hasLoaded)$('chats').replaceChildren();$('chats-retry').hidden=false;}finally{initializing=false;}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleRefresh();});
-window.addEventListener('pagehide',()=>{disposed=true;loadSequence++;clearTimeout(refreshTimer);if(messageChannel)void client.removeChannel(messageChannel);if(bookingChannel)void client.removeChannel(bookingChannel);});
+window.addEventListener('online',scheduleRefresh);
+window.addEventListener('pagehide',()=>{disposed=true;loadSequence++;clearInterval(recoveryTimer);clearTimeout(refreshTimer);if(messageChannel)void client.removeChannel(messageChannel);if(bookingChannel)void client.removeChannel(bookingChannel);});
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
 void init();
