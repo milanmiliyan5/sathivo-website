@@ -21,6 +21,7 @@ if(panel){
   try{
    const {error}=await client.from('contribution_recognition_preferences').upsert({user_id:userId,visibility:value},{onConflict:'user_id'});
    if(error)throw error;
+   try{localStorage.setItem('sathivo.support-headline.changed.v1',String(Date.now()));}catch{}
    status.textContent='Preference saved. It applies to the community support headline.';
   }catch{status.textContent='Could not save. Please try again.';}
   finally{choice.disabled=false;save.disabled=false;}
