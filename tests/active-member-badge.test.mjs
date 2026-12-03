@@ -9,7 +9,8 @@ test('public directory and detail render Active Member only when public API conf
  assert.match(script,/is_active_member:recognized\.has\(row\.public_id\)/);
  assert.match(script,/if\(row\.is_active_member!==true\)return null/);
  assert.match(script,/heading\.append\(document\.createTextNode\(' '\),activity\)/);
- assert.ok(script.includes('const all=data||[],rows=savedView?all.slice(0,pageSize):await withCompletedCounts(all.slice(0,pageSize));'));
+ assert.ok(script.includes('const all=data||[],rows=all.slice(0,pageSize);'));
+ assert.match(script,/if\(!savedView&&rows.length\)void enrichDirectoryCards\(rows,nodes,seq\)/);
  assert.match(script,/boundedRead\(\(\)=>publicClient\.rpc\('public_active_member_badges',\{p_public_ids:\[id\]\}\)\)/);
  assert.match(script,/r\.is_active_member=!!data\?\.some\(item=>item\.public_id===id\)/);
  assert.match(script,/if\(r\.is_active_member\)titleRow\.firstElementChild\.replaceWith\(namedHeading\('h1',r\)\)/);

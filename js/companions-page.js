@@ -269,23 +269,25 @@ function experienceAndRating(row){
 async function withCompletedCounts(rows){
  const ids=[...new Set(rows.map(row=>row.public_id).filter(Boolean))];
  if(!ids.length)return rows;
+ // Independent requests run in parallel; neither blocks the initial cards.
+ const activity=withActiveMemberBadges(rows);
+ let counts=new Map();
  try{
-  const {data,error}=await sharedPublicRead('completed:'+JSON.stringify([...ids].sort()),()=>publicClient.rpc('public_companion_completed_counts',{p_public_ids:ids}));
+  const {data,error}=await sharedPublicRead('completed:'+JSON.stringify([...ids].sort()),()=>boundedRead(()=>publicClient.rpc('public_companion_completed_counts',{p_public_ids:ids}),4000));
   if(error)throw error;
-  const counts=new Map((data||[]).map(row=>[row.public_id,Number(row.completed_count)]));
-  return withActiveMemberBadges(rows.map(row=>({...row,completed_count:counts.get(row.public_id)??null})));
+  counts=new Map((data||[]).filter(row=>row.completed_count!=null).map(row=>[row.public_id,Number(row.completed_count)]));
  }catch(error){
   // Discovery stays available if the optional count service is offline.
   console.warn('Completed-booking badges unavailable:',error?.message||'Network error');
-  return withActiveMemberBadges(rows);
  }
+ return (await activity).map(row=>({...row,completed_count:counts.get(row.public_id)??null}));
 }
 
 async function withActiveMemberBadges(rows){
  const ids=[...new Set(rows.map(row=>row.public_id).filter(Boolean))];
  if(!ids.length)return rows;
  try{
-  const {data,error}=await sharedPublicRead('active:'+JSON.stringify([...ids].sort()),()=>publicClient.rpc('public_active_member_badges',{p_public_ids:ids}));
+  const {data,error}=await sharedPublicRead('active:'+JSON.stringify([...ids].sort()),()=>boundedRead(()=>publicClient.rpc('public_active_member_badges',{p_public_ids:ids}),4000));
   if(error)throw error;
   const recognized=new Set((data||[]).map(item=>item.public_id));
   return rows.map(row=>({...row,is_active_member:recognized.has(row.public_id)}));
@@ -392,6 +394,28 @@ function savedCard(row){
 function feedNodes(rows){
  return rows.map(savedView?savedCard:card);
 }
+// Patch only optional badges; never recreate photos, favorite buttons or links.
+async function enrichDirectoryCards(rows,nodes,seq){
+ try{
+  const enriched=await withCompletedCounts(rows);
+  if(seq!==request)return;
+  for(let i=0;i<enriched.length;i++){
+   const row=enriched[i],card=nodes[i];
+   if(!card?.isConnected||row.public_id!==rows[i]?.public_id)continue;
+   const heading=card.querySelector('.card-heading-row h2');
+   const activity=activeMemberBadge(row);
+   if(heading&&activity&&!heading.querySelector('.active-member-badge'))heading.append(document.createTextNode(' '),activity);
+   const badge=completedBookingBadge(row);
+   if(!badge||card.querySelector('.completed-booking-badge'))continue;
+   const experience=card.querySelector('.experience-rating-row');
+   if(experience)experience.prepend(badge);
+   else{
+    const wrap=el('div',undefined,'experience-rating-row');wrap.append(badge);
+    card.querySelector('.card-heading-row')?.after(wrap);
+   }
+  }
+ }catch{/* Optional metadata must not hide the cards. */}
+}
 function sortLabel(){return {discover:'Discover',newest:'Newest',price_asc:'Price: low to high',price_desc:'Price: high to low',rating:'Top rated'}[$('sort')?.value]||'Discover';}
 // Pagination lands at the start of the new results, not the previous scroll offset.
 function scrollToDirectoryResults(hasProfiles){
@@ -459,7 +483,7 @@ async function list({fromPagination=false}={}){
   };
   const {data,error}=await sharedPublicRead('browse:'+JSON.stringify(browseArgs),()=>publicClient.rpc('browse_public_companions_v3',browseArgs).select(cardFields));
   if(seq!==request)return;if(error)throw error;
-  const all=data||[],rows=savedView?all.slice(0,pageSize):await withCompletedCounts(all.slice(0,pageSize));
+  const all=data||[],rows=all.slice(0,pageSize);
   if(seq!==request)return;
   if(discover){
    for(const key of discoverCursors.keys())if(key>page)discoverCursors.delete(key);
@@ -469,12 +493,14 @@ async function list({fromPagination=false}={}){
     discoverCursors.set(page+1,all[pageSize-1].public_id+(firstId?':'+firstId:''));
    }
   }
-  $('results').replaceChildren(...feedNodes(rows));$('empty').hidden=rows.length>0;
+  const nodes=feedNodes(rows);
+  $('results').replaceChildren(...nodes);$('empty').hidden=rows.length>0;
   if(rows.length)$('status').textContent='';
   else showDirectoryEmpty(savedOnly?'savedFiltered':'search');
   $('previous').disabled=page===0;$('next').disabled=all.length<=pageSize;$('page-label').textContent='';
   if(savedView)$('saved-pagination').hidden=page===0&&all.length<=pageSize;
   if(fromPagination)scrollToDirectoryResults(rows.length>0);
+  if(!savedView&&rows.length)void enrichDirectoryCards(rows,nodes,seq);
  }catch(error){if(seq!==request)return;$('results').replaceChildren();$('status').textContent='Could not load companions. Please try again.';$('retry').hidden=false;if(fromPagination)scrollToDirectoryResults(false);}
 }
 // Check ownership using the verified viewer's own listing, never URL flags,
@@ -775,7 +801,10 @@ async function detail(){
   reviews.append(el('h2','Ratings & Reviews'),ratingSummary);
   const reviewList=el('div',undefined,'public-review-list');reviews.append(reviewList);
   reviewList.append(el('p','Loading written reviews…','public-review-empty'));
+  let writtenReviewsStarted=false;
   async function loadWrittenReviews(){
+  if(writtenReviewsStarted||!reviewsDisclosure.panel.open)return;
+  writtenReviewsStarted=true;
   try{
    const {data,error:reviewError}=await boundedRead(()=>publicClient.rpc('public_companion_review_comments',{p_public_id:r.public_id,p_limit:15}));
    if(!reviewList.isConnected)return;
@@ -789,7 +818,7 @@ async function detail(){
     if(!Number.isNaN(time.getTime()))review.append(el('time',new Intl.DateTimeFormat('en-IN',{month:'short',year:'numeric'}).format(time)));
     review.append(el('p',item.comment));reviewList.append(review);
    }
-  }catch{if(reviewList.isConnected)reviewList.replaceChildren(el('p','Written reviews are unavailable right now. Please try later.'));}
+  }catch{writtenReviewsStarted=false;if(reviewList.isConnected)reviewList.replaceChildren(el('p','Written reviews are unavailable right now. Close and reopen to retry.'));}
   }
   reviewsDisclosure.content.append(reviews);
   const safetyNote=el('section',undefined,'sathivo-safety-panel');
@@ -832,10 +861,11 @@ async function detail(){
    if(error)throw error;if(!copy.isConnected||!data)return;
    locations=[data];locationLabel.textContent=locationName(r.location_id,r.city_name);
   }catch{/* Keep published city fallback. */}})();
-  void loadWrittenReviews();
+  reviewsDisclosure.panel.addEventListener('toggle',()=>{if(reviewsDisclosure.panel.open)void loadWrittenReviews();});
   const openLinkedReviews=()=>{
    if(location.hash!=='#ratings-and-reviews'||!reviews.isConnected)return;
    reviewsDisclosure.panel.open=true;
+   void loadWrittenReviews();
    requestAnimationFrame(()=>reviews.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'}));
   };
   openLinkedReviews();window.addEventListener('hashchange',openLinkedReviews);

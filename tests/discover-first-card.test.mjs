@@ -9,7 +9,7 @@ async function harness({gender='',sort='discover'}={}){
  const calls=[],nodes={};
  const $=id=>nodes[id]??=({value:id==='gender-filter'?gender:id==='sort'?sort:'',checked:false,hidden:true,dataset:{},replaceChildren(){},focus(){},scrollIntoView(){}});
  const rows=Array.from({length:11},(_,i)=>({public_id:'profile-'+i}));
- const context=vm.createContext({$,window:{matchMedia:()=>({matches:true})},savedView:false,request:0,page:0,directoryFilterKey:'',discoverCursors:new Map(),discoverSeed:'0123456789abcdef',locationsLoaded:true,currentUser:null,selectedLocationIds:()=>null,selectedCity:()=>'',scopeName:()=>'',sortLabel:()=>'',el:()=>({}),feedNodes:rows=>rows,withCompletedCounts:async rows=>rows,publicClient:{rpc:(name,args)=>({select:()=>{calls.push(args);return Promise.resolve({data:rows});}})}});
+ const context=vm.createContext({$,window:{matchMedia:()=>({matches:true})},savedView:false,request:0,page:0,directoryFilterKey:'',discoverCursors:new Map(),discoverSeed:'0123456789abcdef',locationsLoaded:true,currentUser:null,selectedLocationIds:()=>null,selectedCity:()=>'',scopeName:()=>'',sortLabel:()=>'',el:()=>({}),feedNodes:rows=>rows,enrichDirectoryCards:async()=>{},publicClient:{rpc:(name,args)=>({select:()=>{calls.push(args);return Promise.resolve({data:rows});}})}});
  vm.runInContext(source.slice(source.indexOf('const publicReads=new Map();'),source.indexOf('const locationCacheKey=')),context);
  vm.runInContext(fragment,context);return {context,calls};
 }
