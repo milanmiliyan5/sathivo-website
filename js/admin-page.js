@@ -519,8 +519,18 @@ async function init(){
   try{
     
     client=await getSathivoClient();
-    const u=await client.auth.getUser();user=u.data.user;
-    if(!user){location.replace('account.html#login');return}
+    const u=await client.auth.getUser();user=u.data?.user;
+    if(u.error||!user?.email_confirmed_at){location.replace('account.html#login');return}
+    // Revoke the visible dashboard on logout or account switch in another tab.
+    // Never run asynchronous Supabase calls inside an Auth event callback.
+    const adminUserId=user.id;
+    client.auth.onAuthStateChange((event,session)=>{
+      if(event==='SIGNED_OUT'||(session?.user?.id&&session.user.id!==adminUserId)){
+        $('admin-content').hidden=true;
+        snapshotReady=false;
+        location.replace('account.html#login');
+      }
+    });
     const a=await client.from('platform_admins').select('role').eq('user_id',user.id).maybeSingle();
     if(a.error)throw Error('Could not verify admin access. Try Refresh or log out and sign in again.');
     if(!a.data)throw Error('This account is not authorized for Sathivo admin. Log out and sign in with the owner account.');
