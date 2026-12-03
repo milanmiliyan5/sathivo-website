@@ -5,14 +5,14 @@ import {canClean,checklist} from '../js/admin-maintenance.js';
 test('cleanup eligibility requires real positive scan count',()=>{
  assert.equal(canClean(null),false);assert.equal(canClean({rate_limit_expired:0}),false);assert.equal(canClean({rate_limit_expired:'5'}),false);assert.equal(canClean({rate_limit_expired:5}),true);assert.equal(checklist.length,10);
 });
-test('maintenance is manual and runs only after admin authorization',async()=>{
+test('maintenance UI is removed while dormant backend retains authorization and cleanup safeguards',async()=>{
  const page=await readFile(new URL('../js/admin-page.js',import.meta.url),'utf8');
  const ui=await readFile(new URL('../js/admin-maintenance.js',import.meta.url),'utf8');
  const html=await readFile(new URL('../admin.html',import.meta.url),'utf8');
  const edge=await readFile(new URL('../supabase/functions/admin-maintenance/index.ts',import.meta.url),'utf8');
  const sql=await readFile(new URL('../backend/admin-maintenance.sql',import.meta.url),'utf8');
- assert.ok(page.indexOf('if(!a.data)throw')<page.indexOf('initMaintenance(client,user.id)'));
- assert.match(html,/id="maintenance-clean"[^>]*disabled/);
+ assert.doesNotMatch(page,/initMaintenance|admin-maintenance\.js/);
+ assert.doesNotMatch(html,/maintenance-section|maintenance-clean|maintenance-scan|Cleanup &amp; Optimization/);
  assert.doesNotMatch(ui,/setInterval|setTimeout|localStorage\.clear/);
  assert.match(ui,/window\.confirm/);
  assert.match(edge,/if \(adminError \|\| !adminRow\)/);
