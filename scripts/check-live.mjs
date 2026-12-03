@@ -48,3 +48,16 @@ for(const slug of ['admin-maintenance','admin-users-list','delete-my-account','o
  if(![401,403].includes(r.status))throw Error(slug+': expected unauthenticated rejection, got '+r.status);
  console.log('Unauthenticated access rejected',slug,r.status);
 }
+
+// Referral security regression: read-only endpoints only, never claim or request a payout.
+// The intentionally public function exposes a boolean campaign status, not records.
+const referralOpen=await request(authConfig.supabaseUrl+'/rest/v1/rpc/sathivo_referral_open',{
+ method:'POST',headers,body:'{}'
+});
+if(typeof await referralOpen.json()!=='boolean')throw Error('Public referral status must be a boolean');
+console.log('Public referral status exposes only a boolean');
+const referralAdmin=await fetch(authConfig.supabaseUrl+'/rest/v1/rpc/sathivo_referral_admin_summary',{
+ method:'POST',headers,body:'{}',signal:AbortSignal.timeout(20000)
+});
+if(![401,403].includes(referralAdmin.status))throw Error('Anonymous referral admin summary must be denied: HTTP '+referralAdmin.status);
+console.log('Anonymous referral admin summary rejected',referralAdmin.status);
