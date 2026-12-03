@@ -10,9 +10,9 @@ Object.assign(titles,{
 });
 const date=new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'});
 export function initFounder(client){
- let running=null,mutating=false,rows=[],audit=[],ready=false;
+ let running=null,auditRequest=null,mutating=false,rows=[],audit=[],ready=false,auditLoaded=false;
  $('founder-nav').hidden=false;$('founder-section').hidden=false;
- const status=$('founder-status');
+ const status=$('founder-status'),auditStatus=$('founder-audit-status'),auditButton=$('founder-audit-refresh');
  function render(){
   for(const kind of ['feature','activity']){
    const root=$(kind==='feature'?'founder-features':'founder-activities');
@@ -26,19 +26,41 @@ export function initFounder(client){
     row.append(copy,button);return row;
    }));
   }
+ }
+ function renderAudit(){
   $('founder-audit-body').replaceChildren(...(audit.length?audit.map(r=>{
    const tr=make('tr');for(const [label,v] of [['Date',date.format(new Date(r.created_at))],['Action',r.action.replaceAll('_',' ')],['Target',r.target],['Before',r.before_value??'—'],['After',r.after_value??'—']]){const td=make('td',v);td.dataset.label=label;tr.append(td);}return tr;
-  }):[(()=>{const tr=make('tr'),td=make('td','No recorded owner changes yet.');td.colSpan=5;tr.append(td);return tr;})()]));
+  }):[(()=>{const tr=make('tr'),td=make('td',auditLoaded?'No recorded owner changes yet.':'Press Refresh log to load activity.');td.colSpan=5;tr.append(td);return tr;})()]));
  }
  async function load(){
-  const [controls,history]=await Promise.all([
-   client.from('founder_controls').select('kind,control_key,enabled,updated_at').order('control_key'),
-   client.from('founder_audit').select('id,action,target,before_value,after_value,created_at').order('id',{ascending:false}).limit(50)
-  ]);
-  if(controls.error||history.error)throw controls.error||history.error;
+  const controls=await client.from('founder_controls').select('kind,control_key,enabled,updated_at').order('control_key');
+  if(controls.error)throw controls.error;
   if(!Array.isArray(controls.data)||controls.data.length<3)throw Error('Founder controls unavailable.');
-  rows=controls.data;audit=history.data||[];ready=true;
+  rows=controls.data;ready=true;
  }
+ // Audit history is fetched only by the explicit log button or Refresh All.
+ function refreshAudit(){
+  if(auditRequest)return auditRequest;
+  auditButton.disabled=true;auditStatus.textContent='Loading activity log…';
+  auditRequest=Promise.resolve().then(async()=>{
+   try{
+    const history=await client.from('founder_audit').select('action,target,before_value,after_value,created_at').order('id',{ascending:false}).limit(50);
+    if(history.error||!Array.isArray(history.data))throw Error('Audit unavailable');
+    audit=history.data;auditLoaded=true;renderAudit();
+    auditStatus.textContent='Updated · latest 50 records at most · manual refresh only.';
+    return true;
+   }catch{
+    auditStatus.textContent='Could not refresh activity log. Previous records may be outdated.';
+    return false;
+   }
+  }).finally(()=>{auditRequest=null;auditButton.disabled=false;});
+  return auditRequest;
+ }
+ function markAuditStale(){
+  auditStatus.textContent=auditLoaded?'Changes recorded. Press Refresh log for the latest entries.':'Changes recorded. Press Refresh log to view activity.';
+ }
+ auditButton.addEventListener('click',()=>void refreshAudit());
+ renderAudit();
  function refresh(){
   if(running)return running;
   if(mutating)return Promise.resolve(false);
@@ -56,7 +78,7 @@ export function initFounder(client){
   try{
    const {data,error}=await client.from('founder_controls').update({enabled:!r.enabled}).eq('kind',r.kind).eq('control_key',r.control_key).eq('enabled',r.enabled).select('enabled').maybeSingle();
    if(error)throw error;if(!data)throw Error('Setting changed elsewhere. Refresh and retry.');
-   ready=false;await load();status.textContent=label+' updated.';
+   markAuditStale();ready=false;await load();status.textContent=label+' updated.';
   }catch(e){ready=false;status.textContent='Could not confirm update. Refresh All before making another change.';}
   finally{mutating=false;render();}
  }
@@ -86,7 +108,7 @@ export function initFounder(client){
     const r=row?await client.from('founder_member_restrictions').update(payload).eq('user_id',p.user_id).eq('restricted',restricted).select('restricted').maybeSingle():await client.from('founder_member_restrictions').insert({user_id:p.user_id,...payload}).select('restricted').single();
     if(r.error||!r.data)throw Error('Could not confirm change. Close and reopen details.');
     if(active())await attachMember(p,root);
-    void refresh();
+    markAuditStale();
    }catch(e){if(active()){status.textContent=e.message||'Could not confirm update. Close and reopen details.';restriction.disabled=notice.disabled=false;}}
   };
   notice.onclick=async()=>{
@@ -99,10 +121,10 @@ export function initFounder(client){
     const r=await client.from('founder_member_notices').insert({user_id:p.user_id,message:message.trim()}).select('id').single();
     if(r.error||!r.data)throw Error('Could not confirm notice delivery.');
     if(active())status.textContent='In-app notice recorded and delivered to the notifications list.';
-    void refresh();
+    markAuditStale();
    }catch(e){if(active())status.textContent=e.message||'Could not confirm notice.';}
    finally{if(active())restriction.disabled=notice.disabled=false;}
   };
  }
- return {refresh,attachMember};
+ return {refresh,refreshAudit,attachMember};
 }
