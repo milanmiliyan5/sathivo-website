@@ -13,7 +13,11 @@
 .support-headline-arrow{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:1.45rem;line-height:1}
 .support-headline-pause{appearance:none;display:grid;place-items:center;min-width:32px;border:0;border-left:1px solid var(--support-border);background:none;color:inherit;font:700 .85rem system-ui;cursor:pointer}
 .support-headline-link:focus-visible,.support-headline-pause:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
-.support-headline:hover .support-headline-track,.support-headline:focus-within .support-headline-track,.support-headline.is-paused .support-headline-track{animation-play-state:paused}
+.support-headline.is-paused .support-headline-track{animation-play-state:paused}
+.support-headline-pause[hidden]{display:none!important}
+.support-headline.is-fallback .support-headline-track{animation:none;transform:none;will-change:auto}
+.support-headline.is-fallback .support-headline-window{mask-image:none}
+.support-headline-fallback{font-size:.78rem;line-height:1.35;font-weight:600;white-space:normal}
 @keyframes support-headline-move{to{transform:translateX(-50%)}}
 @media(prefers-reduced-motion:reduce){.support-headline-track{animation:none;will-change:auto}.support-headline-window{overflow-x:auto;mask-image:none}.support-headline-set[aria-hidden=true],.support-headline-pause{display:none}}
 @media(prefers-color-scheme:dark){.support-headline{--support-ink:#f5c9dc;--support-bg:#33212d;--support-border:#624257}}
