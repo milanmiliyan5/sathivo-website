@@ -24,7 +24,7 @@ test('daily card opens date-filtered admin users using the manually refreshed si
   assert.match(js,/client\.functions\.invoke\('admin-users-list'\)/);
   assert.doesNotMatch(js,/setInterval\(|refreshLiveMetrics|refreshRegisteredUsers|metricsTimer/);
   assert.match(js,/\$\('refresh-dashboard'\)\.addEventListener\('click',\(\)=>void refreshAll\(\)\)/);
-  assert.match(js,/await refreshAll\(\);startPresence\(\)/);
+  assert.match(js,/await refreshAll\(\{includeHistory:false\}\);startPresence\(\)/);
   assert.match(js,/Manual refresh/);
   assert.match(js,/\.on\('presence',\{event:'sync'\},\(\)=>\{/);
   assert.match(js,/\$\('user-date-filter'\)\.value='today'/);
