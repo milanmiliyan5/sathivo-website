@@ -146,7 +146,7 @@ test('profile and chat photos are compressed before upload', async()=>{
 
   const profile=await read('js/profile-page.js');
   assert.match(profile,/compressImageFile/);
-  assert.match(profile,/maxBytes:300\*1024/);
+  assert.match(profile,/maxBytes:220\*1024,maxDimension:800,minDimension:480/);
   assert.doesNotMatch(profile,/under 5 MB/);
 });
 
