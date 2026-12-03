@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="admin-dashboard.css?v=20261126-deletion-1">
   <script defer src="assets/vendor/supabase-2.116.0.js"></script>
-  <script type="module" src="js/admin-page.js?v=20261203-app-control-1"></script>
+  <script type="module" src="js/admin-page.js?v=20261203-manual-log-1"></script>
 <link rel="stylesheet" href="official-support.css?v=20261126-1"><script type="module" src="js/admin-referrals.js?v=1"></script></head>
 <body class="admin-body">
   <div class="admin-app">
@@ -152,7 +152,7 @@
              <h3>Technical Issues</h3><p class="panel-note">User-reported bugs and technical requests in the loaded support snapshot, not raw server telemetry.</p>
              <div class="founder-issue-metrics"><article><span>Open / reviewed</span><strong id="founder-open-issues">—</strong></article><article><span>Total loaded</span><strong id="founder-total-issues">—</strong></article></div><div id="founder-issue-list"></div>
              <p><a href="https://supabase.com/dashboard/project/ujutlzjsgbqtlisecpnh/logs/explorer" target="_blank" rel="noopener noreferrer">Open server logs in Supabase ↗</a></p>
-             <h3>Admin Activity Log</h3><p class="panel-note">Latest 50 feature, activity and moderation status changes. Existing booking recovery audit remains separate.</p>
+             <div class="panel-head"><div><h3>Admin Activity Log</h3><p class="panel-note">Latest 50 feature, activity and moderation status changes. Existing booking recovery audit remains separate.</p><p id="founder-audit-status" class="panel-note" role="status">Not loaded. Manual refresh only.</p></div><button type="button" class="admin-btn" id="founder-audit-refresh">Refresh log</button></div>
              <div class="table-wrap"><table class="admin-table founder-audit-table"><thead><tr><th>Date (IST)</th><th>Action</th><th>Target</th><th>Before</th><th>After</th></tr></thead><tbody id="founder-audit-body"></tbody></table></div>
             </div>
           </section>
@@ -202,7 +202,7 @@
 <div class="panel-head"><div><p class="panel-kicker">RETENTION &amp; PRODUCT IMPROVEMENT</p><h2 id="deletions-title">Account Deletions</h2><p class="panel-note">Completed self-service deletions recorded since 26 November 2026. No identifying account fields are retained.</p></div><button class="admin-btn" type="button" id="deletions-export" disabled>Export CSV</button></div>
 <div class="deletion-metrics"><article class="metric-card"><span>Deleted today (IST)</span><strong id="deletions-today">—</strong></article><article class="metric-card"><span>This month (IST)</span><strong id="deletions-month">—</strong></article><article class="metric-card"><span>Total recorded</span><strong id="deletions-total">—</strong></article></div>
 <div class="deletion-charts"><article class="visual-card"><h3>Reasons for leaving</h3><div id="deletions-reasons"></div></article><article class="visual-card"><h3>Last 30 days</h3><div id="deletions-days" class="deletion-days"></div></article><article class="visual-card"><h3>Last 6 months</h3><div id="deletions-months" class="deletion-days"></div></article></div>
-<p id="deletions-status" role="status" class="panel-note">Not loaded. Updated with Refresh All.</p>
+<p id="deletions-status" role="status" class="panel-note">Not loaded. Press Refresh All to view deletion history.</p>
 <div class="table-wrap"><table class="admin-table"><thead><tr><th>Deleted (IST)</th><th>Account type</th><th>Account age</th><th>Reason</th><th>Optional feedback</th></tr></thead><tbody id="deletions-body"></tbody></table></div>
 <div class="admin-table-pager" id="deletions-pager" hidden><button class="admin-btn" type="button" id="deletions-prev">‹ Previous</button><span id="deletions-page"></span><button class="admin-btn" type="button" id="deletions-next">Next ›</button></div>
 </section>
