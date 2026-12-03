@@ -1,4 +1,4 @@
-import {loadSignedListingPhoto} from './signed-listing-photo.js?v=1';
+import {loadSignedListingPhoto} from './signed-listing-photo.js?v=20261203-visible-1';
 import {experienceCategoryGroups,experienceLabel,experienceSafetyNote,experienceVisual,meetingModeVisual} from './experience-categories.js?v=20261123-pastels-1';
 import {getSathivoClient,getSathivoPublicClient} from './supabase-client.js?v=20261025-polish-1';
 import {sendBookingPush} from './push-events.js?v=20261004-1';
@@ -226,7 +226,7 @@ function portrait(row){
  const builtIn=avatarAsset(row.photo_path);
  if(builtIn){const img=el('img');img.alt=row.display_name+' — profile avatar';img.loading='lazy';img.src=builtIn;n.classList.add('is-builtin-avatar');n.replaceChildren(img);return n;}
  const img=el('img');img.alt=row.display_name+' — profile photo';
- loadSignedListingPhoto(n,img,()=>publicClient.storage.from('listing-photos').createSignedUrl(row.photo_path,60),()=>n.replaceChildren(document.createTextNode(initial)));
+ loadSignedListingPhoto(n,img,()=>sharedPublicRead('photo-sign:'+row.photo_path,()=>publicClient.storage.from('listing-photos').createSignedUrl(row.photo_path,60)),()=>n.replaceChildren(document.createTextNode(initial)));
  return n;
 }
 function trustChips(row,compact=false){const n=el('div',undefined,'trust-chips'+(compact?' compact':''));if(row.email_verified_at)n.append(el('span','✓ Email verified'));if(row.adult_confirmed)n.append(el('span','18+ self-declared'));if(row.boundaries_accepted)n.append(el('span','Platonic boundaries'));return n;}
@@ -414,6 +414,8 @@ function showDirectoryEmpty(kind){
  $('empty').hidden=false;
 }
 async function list({fromPagination=false}={}){
+ // Keep the Saved view unchanged; Explore downloads only ten visible cards plus one lookahead.
+ const pageSize=savedView?24:10;
  const seq=++request;$('empty').hidden=true;$('retry').hidden=true;$('previous').disabled=$('next').disabled=true;$('status').textContent=savedView?'Loading saved companions…':'Finding good company…';
  if(savedView)$('saved-pagination').hidden=true;
  $('results').replaceChildren(...Array.from({length:6},()=>{const n=el('article',undefined,savedView?'saved-companion-row saved-row-skeleton':'companion-card companion-skeleton');n.innerHTML='<div class="portrait skeleton-block"></div><div class="card-copy"><i></i><i></i><i></i><i></i></div>';return n}));
@@ -452,26 +454,26 @@ async function list({fromPagination=false}={}){
   const browseArgs={
    ...filters,
    p_sort:discover?(featuredDiscover?'discover-first:':'discover:')+discoverSeed+(cursor?':'+cursor:''):sort,
-   p_offset:discover?0:page*24,
-   p_limit:25
+   p_offset:discover?0:page*pageSize,
+   p_limit:pageSize+1
   };
   const {data,error}=await sharedPublicRead('browse:'+JSON.stringify(browseArgs),()=>publicClient.rpc('browse_public_companions_v3',browseArgs).select(cardFields));
   if(seq!==request)return;if(error)throw error;
-  const all=data||[],rows=savedView?all.slice(0,24):await withCompletedCounts(all.slice(0,24));
+  const all=data||[],rows=savedView?all.slice(0,pageSize):await withCompletedCounts(all.slice(0,pageSize));
   if(seq!==request)return;
   if(discover){
    for(const key of discoverCursors.keys())if(key>page)discoverCursors.delete(key);
-   if(all.length>24){
+   if(all.length>pageSize){
     // Carry the first card ID through keyset pagination so new profiles cannot reshuffle it mid-visit.
     const firstId=featuredDiscover?(page===0?all[0].public_id:cursor?.split(':')[1]):null;
-    discoverCursors.set(page+1,all[23].public_id+(firstId?':'+firstId:''));
+    discoverCursors.set(page+1,all[pageSize-1].public_id+(firstId?':'+firstId:''));
    }
   }
   $('results').replaceChildren(...feedNodes(rows));$('empty').hidden=rows.length>0;
   if(rows.length)$('status').textContent='';
   else showDirectoryEmpty(savedOnly?'savedFiltered':'search');
-  $('previous').disabled=page===0;$('next').disabled=all.length<=24;$('page-label').textContent='';
-  if(savedView)$('saved-pagination').hidden=page===0&&all.length<=24;
+  $('previous').disabled=page===0;$('next').disabled=all.length<=pageSize;$('page-label').textContent='';
+  if(savedView)$('saved-pagination').hidden=page===0&&all.length<=pageSize;
   if(fromPagination)scrollToDirectoryResults(rows.length>0);
  }catch(error){if(seq!==request)return;$('results').replaceChildren();$('status').textContent='Could not load companions. Please try again.';$('retry').hidden=false;if(fromPagination)scrollToDirectoryResults(false);}
 }
