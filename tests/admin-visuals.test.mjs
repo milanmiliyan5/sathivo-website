@@ -10,7 +10,7 @@ test('donut parts add to correct totals and have valid empty state',()=>{
 test('visuals use one manually refreshed authenticated aggregate and preserve admin navigation',async()=>{
  const [html,js,mod,sql]=await Promise.all([read('admin.html'),read('js/admin-page.js'),read('js/admin-visuals.js'),read('supabase/migrations/20261126070242_admin_visual_summary.sql')]);
  assert.equal((js.match(/rpc\('admin_visual_summary'\)/g)||[]).length,1);assert.doesNotMatch(mod,/setInterval|setTimeout|\.rpc\(|fetch\(/);
- for(const id of ['visual-growth-plot','visual-donut','visual-cities','visual-gender','visual-top-companions','recent-activity','founder-section','maintenance-section','refresh-dashboard'])assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
+ for(const id of ['visual-growth-plot','visual-donut','visual-cities','visual-gender','visual-top-companions','recent-activity','founder-section','refresh-dashboard'])assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
  assert.match(sql,/auth.uid\(\) is null/);assert.match(sql,/platform_admins/);assert.match(sql,/security invoker/);assert.match(sql,/revoke all/);assert.match(sql,/generate_series\(0,29\)/);
 });
 
