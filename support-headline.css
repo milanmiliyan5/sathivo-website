@@ -33,3 +33,11 @@
 .support-recognition select{display:block;width:100%;font:inherit;color:inherit;background:transparent;border:1px solid #cfaabd;border-radius:9px;padding:10px;margin:7px 0 10px}
 .support-recognition option{color:#38242f;background:#fff}
 .support-recognition .button{font-size:.78rem;min-height:38px}
+
+/* Recognition is visible next to the existing voluntary-payment consent. */
+.contribution-page .support-recognition-inline{margin:0 0 16px;padding:0;border:0;color:#786874}
+.contribution-page .support-recognition-inline .support-recognition-check{margin:0 0 5px}
+.contribution-page .support-recognition-inline p{margin:3px 0 5px 28px;font-size:.73rem;line-height:1.45}
+.contribution-page .support-recognition-inline .support-recognition-text-button{padding:4px 0;margin:0 0 0 28px;border:0;background:none;color:#6b2146;text-align:left;font:inherit;font-size:.73rem;text-decoration:underline;cursor:pointer}
+.contribution-page .support-recognition-inline .support-recognition-text-button:disabled{opacity:.5;cursor:default}
+.contribution-page .support-recognition-inline #support-recognition-status:empty{display:none}
