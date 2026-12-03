@@ -5,6 +5,8 @@ if(shell){
  let generation=0,controller=null,timer=null,expiry=null,lastKey='',lastGood=0,checkedAt=0,failures=0,group=null;
  const RETRY=[2000,5000,15000,30000,60000,300000],POLL=300000,STALE=POLL+15000;
  const signalKey='sathivo.support-headline.changed.v1';
+ const readSignal=()=>{try{return localStorage.getItem(signalKey)||'';}catch{return '';}};
+ let seenSignal=readSignal();
  function setPaused(paused){
   shell.classList.toggle('is-paused',paused);
   pause.setAttribute('aria-pressed',String(paused));
@@ -38,7 +40,8 @@ if(shell){
    span.append(name,amount);group.append(span);
   }
   const copy=group.cloneNode(true);copy.setAttribute('aria-hidden','true');
-  track.replaceChildren(group,copy);shell.hidden=false;pause.hidden=false;shell.classList.remove('is-fallback');
+  track.style.animation='none';track.replaceChildren(group,copy);shell.hidden=false;pause.hidden=false;shell.classList.remove('is-fallback');
+  void track.offsetWidth;track.style.animation='';
   resize();
  }
  function schedule(delay){
@@ -81,7 +84,9 @@ if(shell){
   if(controller){generation++;controller.abort();controller=null;}
  }
  function resume(){
-  if(document.hidden||controller)return;
+  if(document.hidden)return;
+  if(readSignal()!==seenSignal){refresh();return;}
+  if(controller)return;
   armExpiry();
   const remaining=checkedAt?POLL-(Date.now()-checkedAt):0;
   if(!failures&&remaining>0){schedule(remaining);return;}
@@ -90,7 +95,7 @@ if(shell){
  function refresh(){
   // A verified payment or preference change invalidates the previous feed.
   // Never persist identities or leave old consent information visible.
-  suspend();fallback();failures=0;checkedAt=0;
+  seenSignal=readSignal();suspend();fallback();failures=0;checkedAt=0;
   if(!document.hidden)void load({force:true});
  }
  document.addEventListener('sathivo:recognition-changed',refresh);

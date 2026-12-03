@@ -8,8 +8,8 @@ if(panel){
   choice.checked=visibility==='named';
   choice.disabled=!userId||saving;
   hide.disabled=!userId||saving;
-  hide.textContent=visibility==='hidden'?'Show anonymously':'Hide contributions';
-  note.textContent=visibility==='hidden'?'Past & future contributions · Hidden.':'Past & future contributions · Anonymous when unchecked.';
+  hide.textContent=visibility==='hidden'?'Restore old recognition':'Hide contributions';
+  note.textContent=visibility==='hidden'?'All contributions hidden.':visibility==='named'?'Name and amount may be shown for past & future contributions.':'New contributions are hidden unless enabled.';
  }
  async function save(value){
   if(!userId||saving||!allowed.includes(value))return;
