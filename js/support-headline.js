@@ -68,7 +68,7 @@ if(shell){
    const data=await response.json();
    if(token!==generation||document.hidden)return;
    if(!Array.isArray(data.items))throw Error('Invalid feed');
-   const items=data.items.filter(i=>i&&typeof i.name==='string'&&i.name.trim()&&Number.isSafeInteger(i.amount_paise)&&i.amount_paise>=1000&&i.amount_paise<=1000000).slice(0,5).map(i=>({name:i.name,amount_paise:i.amount_paise}));
+   const items=data.items.filter(i=>i&&typeof i.name==='string'&&i.name.trim()&&!/^anonymous(?:\s+supporter)?$/i.test(i.name.trim())&&Number.isSafeInteger(i.amount_paise)&&i.amount_paise>=1000&&i.amount_paise<=1000000).slice(0,5).map(i=>({name:i.name,amount_paise:i.amount_paise}));
    failures=0;checkedAt=Date.now();
    if(items.length){set(items);armExpiry();}
    else{clearTimeout(expiry);fallback();}
