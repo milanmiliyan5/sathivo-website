@@ -79,7 +79,7 @@ export function initAppControl(client){
  const keys=['top_companions','referral','nearby','ads','contribution_headline','invite_tile','announcement_visible','popup_enabled',...scheduleBoolKeys];
  const fields=['banner_title','banner_body','banner_color','champion_style','cta_color','explore_cta','book_cta','banner_style',...Object.keys(studioDefaults),'explore_layout',...Object.keys(popupDefaults).filter(k=>k!=='popup_enabled'),...scheduleTextKeys];
  const releaseKeys=['latest_build','minimum_build','maintenance_mode','maintenance_message'];
- let published=null;
+ let published=null,loadedGlobalVersion=null;
  function updateScope(){
   for(const k of releaseKeys)q('app-config-'+k).disabled=scope.value!=='all'||busy;
   q('app-config-emergency-reset').disabled=scope.value!=='all'||busy||!loaded;
@@ -201,12 +201,13 @@ export function initAppControl(client){
   return true;
  }
  function lock(v){busy=v;for(const el of root.querySelectorAll('button'))el.disabled=v;scope.disabled=v;target.disabled=v;q('app-config-import').disabled=v;updateScope();renderLayoutEditor(form());}
- function invalidate(){loaded=false;published=null;history.replaceChildren();target.hidden=scope.value==='all';status.textContent='Load this audience before publishing.';updateScope();renderLayoutEditor(form());}
+ function invalidate(){loaded=false;published=null;loadedGlobalVersion=null;history.replaceChildren();target.hidden=scope.value==='all';status.textContent='Load this audience before publishing.';updateScope();renderLayoutEditor(form());}
  async function load(){if(busy)return;lock(true);loaded=false;try{
    const a=audience();let query=client.from('app_config_versions').select(cols).order('id',{ascending:false}).limit(20);
    query=a?query.eq('target_user',a):query.is('target_user',null);
    const {data,error}=await query;if(error)throw error;rows=data||[];
-   let config=rows[0]?.config;if(!config&&a){const g=await client.from('app_config_versions').select('config').is('target_user',null).order('id',{ascending:false}).limit(1).maybeSingle();if(g.error)throw g.error;config=g.data?.config;}
+   let config=rows[0]?.config;loadedGlobalVersion=null;
+   if(!config&&a){const g=await client.from('app_config_versions').select('id,config').is('target_user',null).order('id',{ascending:false}).limit(1).maybeSingle();if(g.error)throw g.error;config=g.data?.config;loadedGlobalVersion=g.data?.id??null;}
    setForm(config);published=config?structuredClone(config):null;loadedTarget=a;loaded=true;history.replaceChildren();
    for(const row of rows){const opt=document.createElement('option');opt.value=String(row.id);opt.textContent='Version '+row.id+' · '+new Date(row.created_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+(row.config===null?' · inherit global':'');history.append(opt);}
    status.textContent='Loaded '+(a?'selected account':'all users')+' · '+(rows[0]?'version '+rows[0].id:'no override');
@@ -216,7 +217,16 @@ export function initAppControl(client){
  if(a&&config!==null){config={...config};for(const k of [...releaseKeys,...rolloutKeys])delete config[k];}
  if(!a&&config?.minimum_build>0&&!window.confirm('Confirm a compatible signed build is available on Google Play. This may require eligible users to update. Continue?'))return;
  if(!window.confirm('Publish to '+(a?'this selected account':'ALL compatible Android users')+'?'))return;
- lock(true);try{const {error}=await client.from('app_config_versions').insert({target_user:a,config});if(error)throw error;status.textContent='Published.';}catch(e){status.textContent=e.message||'Publish failed.';lock(false);return;}lock(false);await load();}
+ lock(true);try{
+  const latest=async targetUser=>{
+   let query=client.from('app_config_versions').select('id').order('id',{ascending:false}).limit(1);
+   query=targetUser?query.eq('target_user',targetUser):query.is('target_user',null);
+   const result=await query.maybeSingle();if(result.error)throw result.error;return result.data?.id??null;
+  };
+  if(await latest(a)!==(rows[0]?.id??null)||(a&&loadedGlobalVersion!==null&&await latest(null)!==loadedGlobalVersion)){
+   loaded=false;throw Error('Configuration changed in another session. Reload the audience and review before publishing.');
+  }
+  const {error}=await client.from('app_config_versions').insert({target_user:a,config});if(error)throw error;status.textContent='Published.';}catch(e){status.textContent=e.message||'Publish failed.';lock(false);return;}lock(false);await load();}
  scope.addEventListener('change',invalidate);target.addEventListener('input',invalidate);
  function applyDesignPreset(preset){
   if(!loaded||busy){status.textContent='Load an audience first.';return;}
