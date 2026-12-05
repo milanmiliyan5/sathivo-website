@@ -1,5 +1,15 @@
 // Versioned Android-only configuration. No server authorization is delegated to UI flags.
 const studioOptions={"theme_preset":["original","rose","teal","winter"],"background_style":["solid","gradient"],"card_style":["original","soft","compact","gold"],"button_shape":["original","soft","pill"],"type_style":["original","compact","large"],"nav_style":["original","outline","filled"],"nav_color":["default","burgundy","teal","slate","gold"]}; 
+const popupOptions={"popup_style":["classic","rose","winter","gold"],"popup_frequency":["once","daily","session"],"popup_action":["dismiss","support"],"popup_icon":["info","gift","sparkles","tree"],"splash_style":["original","rose","winter","gold"]}; 
+const popupDefaults={popup_enabled:false,popup_id:'welcome',popup_title:'',popup_body:'',popup_style:'classic',popup_frequency:'once',popup_action:'dismiss',popup_icon:'info',splash_style:'original',splash_tagline:''};
+export function validatePopupConfig(c){
+ for(const [k,allowed] of Object.entries(popupOptions))if(k in c&&!allowed.includes(c[k]))throw Error('Invalid popup or splash option: '+k);
+ if('popup_id' in c&&(typeof c.popup_id!=='string'||!/^[A-Za-z0-9_-]{1,40}$/.test(c.popup_id)))throw Error('Campaign ID must contain 1–40 letters, numbers, underscores or hyphens.');
+ for(const [k,max] of Object.entries({popup_title:80,popup_body:320,splash_tagline:60}))if(k in c&&(typeof c[k]!=='string'||c[k].length>max))throw Error('Invalid or too long: '+k);
+ if('popup_enabled' in c&&typeof c.popup_enabled!=='boolean')throw Error('Invalid popup setting.');
+ if(c.popup_enabled===true&&(!c.popup_id||!c.popup_title?.trim()||!c.popup_body?.trim()))throw Error('An enabled popup requires campaign ID, title and message.');
+ return true;
+}
 const layoutDefault='ASQRI';
 const layoutNames={A:'Announcement',S:'Community Support',Q:'Search & filters',R:'Companion profiles',I:'Invite a friend'};
 export function validExploreLayout(value){
@@ -20,15 +30,15 @@ const studioPresets={
  new_year:{theme_preset:'winter',background_style:'gradient',card_style:'gold',button_shape:'pill',nav_color:'slate',cta_color:'slate',banner_style:'festive'},
  original:{},
 };
-const defaults={top_companions:true,referral:true,nearby:true,ads:true,banner_title:'',banner_body:'',banner_color:'burgundy',champion_style:'glass',cta_color:'default',explore_cta:'Get to know',book_cta:'Book Now',contribution_headline:true,invite_tile:true,banner_style:'classic',latest_build:0,minimum_build:0,maintenance_mode:false,maintenance_message:'',...studioDefaults,explore_layout:layoutDefault,announcement_visible:true};
+const defaults={top_companions:true,referral:true,nearby:true,ads:true,banner_title:'',banner_body:'',banner_color:'burgundy',champion_style:'glass',cta_color:'default',explore_cta:'Get to know',book_cta:'Book Now',contribution_headline:true,invite_tile:true,banner_style:'classic',latest_build:0,minimum_build:0,maintenance_mode:false,maintenance_message:'',...studioDefaults,explore_layout:layoutDefault,announcement_visible:true,...popupDefaults};
 const colors={default:'#6B2146',burgundy:'#6B2146',teal:'#175E59',slate:'#35465B',gold:'#805019'};
 const styles={glass:'Glossy trophy',classic:'Classic trophy',crown:'Premium award',badge:'Medal badge'};
 export function initAppControl(client){
  const root=document.getElementById('app-control-center');if(!root)return;
  root.hidden=false;
  const q=id=>root.querySelector('#'+id),scope=q('app-config-scope'),target=q('app-config-target'),status=q('app-config-status'),history=q('app-config-history');
- const keys=['top_companions','referral','nearby','ads','contribution_headline','invite_tile','announcement_visible'];
- const fields=['banner_title','banner_body','banner_color','champion_style','cta_color','explore_cta','book_cta','banner_style',...Object.keys(studioDefaults),'explore_layout'];
+ const keys=['top_companions','referral','nearby','ads','contribution_headline','invite_tile','announcement_visible','popup_enabled'];
+ const fields=['banner_title','banner_body','banner_color','champion_style','cta_color','explore_cta','book_cta','banner_style',...Object.keys(studioDefaults),'explore_layout',...Object.keys(popupDefaults).filter(k=>k!=='popup_enabled')];
  const releaseKeys=['latest_build','minimum_build','maintenance_mode','maintenance_message'];
  let published=null;
  function updateScope(){
@@ -73,6 +83,18 @@ export function initAppControl(client){
   const previewRoot=q('app-config-preview-layout');
   for(const id of order)previewRoot.append(q('app-config-preview-'+previewIds[id]));
   renderLayoutEditor(c);
+  const accents={classic:'#6B2146',rose:'#8B3158',winter:'#35465B',gold:'#805019'};
+  q('app-config-preview-popup-status').textContent=(c.popup_enabled?'Enabled draft':'Disabled draft')+' · '+c.popup_frequency;
+  q('app-config-preview-popup-icon').textContent=({info:'Information',gift:'Gift',sparkles:'Sparkles',tree:'Tree'}[c.popup_icon]||'Information');
+  q('app-config-preview-popup-icon').style.color=accents[c.popup_style]||accents.classic;
+  q('app-config-preview-popup-title').textContent=c.popup_title||'Popup title';
+  q('app-config-preview-popup-body').textContent=c.popup_body||'Announcement message';
+  q('app-config-preview-popup-action').hidden=c.popup_action!=='support';
+  const splash=q('app-config-preview-splash');
+  splash.style.background=({original:'#FFF7F4',rose:'#FFEEF5',winter:'#EEF3FC',gold:'#FFF6E5'}[c.splash_style]||'#FFF7F4');
+  splash.style.color=({original:'#471429',rose:'#471429',winter:'#35465B',gold:'#805019'}[c.splash_style]||'#471429');
+  q('app-config-preview-splash-tagline').textContent=c.splash_tagline||'Find your kind of company.';
+  q('app-config-preview-splash-decoration').textContent=({original:'',rose:'Heart',winter:'Snowflake',gold:'Sparkles'}[c.splash_style]||'');
   const palettes={original:['#FDF6F9','#F5E2EB'],rose:['#FFEEF5','#F9E1EC'],teal:['#EAF6F3','#DCEEE7'],winter:['#EEF3FC','#E0EAF9']};
   const bg=palettes[c.theme_preset]||palettes.original;
   q('app-config-preview').style.background=c.background_style==='gradient'?'linear-gradient(135deg,'+bg.join(',')+')':bg[0];
@@ -109,6 +131,7 @@ export function initAppControl(client){
   if('banner_color' in c&&!['burgundy','slate','teal'].includes(c.banner_color))throw Error('Invalid banner color.');
   if('banner_style' in c&&!['classic','festive'].includes(c.banner_style))throw Error('Invalid banner style.');
   for(const [key,allowed] of Object.entries(studioOptions))if(key in c&&!allowed.includes(c[key]))throw Error('Invalid Design Studio option: '+key);
+  validatePopupConfig(c);
   if('explore_layout' in c&&!validExploreLayout(c.explore_layout))throw Error('Invalid Explore layout. Each section must occur once, with search before profiles.');
   if((c.banner_title||'').length>100||(c.banner_body||'').length>400)throw Error('Announcement is too long.');
   return true;
@@ -139,6 +162,11 @@ export function initAppControl(client){
  }
  q('app-config-apply-preset').addEventListener('click',()=>applyDesignPreset(studioPresets[q('app-config-festival-preset').value]||{}));
  q('app-config-reset-design').addEventListener('click',()=>applyDesignPreset({}));
+ q('app-config-reset-popup-splash').addEventListener('click',()=>{
+  if(!loaded||busy){status.textContent='Load an audience first.';return;}
+  setForm({...form(),...popupDefaults});
+  status.textContent='Popup and splash reset in draft only. Review before publishing.';
+ });
  q('app-config-reset-layout').addEventListener('click',()=>{
   if(!loaded||busy){status.textContent='Load an audience first.';return;}
   q('app-config-explore_layout').value=layoutDefault;preview();
