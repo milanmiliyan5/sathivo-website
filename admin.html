@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="admin-dashboard.css?v=20261126-deletion-1">
   <script defer src="assets/vendor/supabase-2.116.0.js"></script>
-  <script type="module" src="js/admin-page.js?v=20261205-release-1"></script>
+  <script type="module" src="js/admin-page.js?v=20261205-design-studio-1"></script>
 <link rel="stylesheet" href="official-support.css?v=20261126-1"><script type="module" src="js/admin-referrals.js?v=1"></script></head>
 <body class="admin-body">
   <div class="admin-app">
@@ -153,6 +153,19 @@
               <h4>App health</h4>
               <p class="panel-note">Android diagnostics are opt-in. Use actual Firebase reports after an instrumented release is installed and opted in; no crash or performance estimates are fabricated.</p>
               <div class="founder-controls"><a class="admin-btn" href="https://console.firebase.google.com/project/sathivo/crashlytics" target="_blank" rel="noopener noreferrer">Crashlytics</a><a class="admin-btn" href="https://console.firebase.google.com/project/sathivo/performance" target="_blank" rel="noopener noreferrer">Performance Monitoring</a><a class="admin-btn" href="https://play.google.com/console/" target="_blank" rel="noopener noreferrer">Play Console</a></div>
+              <h4>Advanced Design Studio</h4>
+              <p class="panel-note">Changes are restricted to compatible Android versions. Device Light/Dark preference, text scaling, booking actions and all four navigation destinations are preserved.</p>
+              <div class="founder-controls"><label>Design preset <select id="app-config-festival-preset"><option value="christmas">Christmas · rose and gold</option><option value="new_year">New Year · winter blue and gold</option><option value="original">Original Sathivo</option></select></label><button type="button" class="admin-btn" id="app-config-apply-preset">Load design preset</button><button type="button" class="admin-btn" id="app-config-reset-design">Reset design draft</button></div>
+              <div style="display:grid;gap:8px;max-width:620px">
+               <label>Main tab background palette <select id="app-config-theme_preset"><option value="original">Original Sathivo</option><option value="rose">Rose blush</option><option value="teal">Soft teal</option><option value="winter">Winter blue</option></select></label>
+ <label>Main tab background finish <select id="app-config-background_style"><option value="solid">Solid</option><option value="gradient">Soft gradient</option></select></label>
+ <label>Explore profile card style <select id="app-config-card_style"><option value="original">Original rounded</option><option value="soft">Extra rounded</option><option value="compact">Compact corners</option><option value="gold">Gold border</option></select></label>
+ <label>Profile and booking button shape <select id="app-config-button_shape"><option value="original">Original</option><option value="soft">Soft rectangle</option><option value="pill">Pill</option></select></label>
+ <label>Profile name typography <select id="app-config-type_style"><option value="original">Original</option><option value="compact">Compact title</option><option value="large">Large title</option></select></label>
+ <label>Bottom navigation icons <select id="app-config-nav_style"><option value="original">Original mixed</option><option value="outline">Outline</option><option value="filled">Filled</option></select></label>
+ <label>Navigation selected color <select id="app-config-nav_color"><option value="default">Original</option><option value="burgundy">Burgundy</option><option value="teal">Teal</option><option value="slate">Slate</option><option value="gold">Deep gold</option></select></label>
+              </div>
+              <p class="panel-note">Presets and reset edit the draft only. They do not change feature switches, announcement text, version requirements or maintenance settings. Publish after reviewing.</p>
               <h4>Server-driven design</h4>
               <p class="panel-note">Works on compatible Android versions. Existing design is the default; preview and publish to a test account first.</p>
               <div class="founder-controls">
@@ -170,8 +183,10 @@
                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><strong>Sathivo</strong><span id="app-config-preview-champion" aria-label="Champion icon style"></span></div>
                <div id="app-config-preview-banner" hidden style="border-radius:12px;padding:10px;color:white;margin-bottom:10px;overflow-wrap:anywhere"><strong id="app-config-preview-title"></strong><div id="app-config-preview-body"></div></div>
                <div id="app-config-preview-support" style="font-size:12px;margin:8px 0">Community Support</div>
+               <div id="app-config-preview-card" style="border:1px solid #e5cdd9;padding:12px;margin-bottom:8px;background:#fff;color:#39152a"><strong id="app-config-preview-profile-name" style="display:block">Companion preview</strong><span style="font-size:12px">Coffee · Conversation</span></div>
                <div style="display:grid;gap:7px"><span id="app-config-preview-explore" style="text-align:center;border-radius:10px;padding:8px;color:white;overflow-wrap:anywhere"></span><span id="app-config-preview-book" style="text-align:center;border-radius:10px;padding:8px;color:white;overflow-wrap:anywhere"></span></div>
                <div id="app-config-preview-invite" style="font-size:12px;margin:8px 0">Invite a friend</div>
+               <div id="app-config-preview-nav" style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:12px;font-size:11px;text-align:center;background:#fff;border-radius:16px;padding:5px"><span id="app-config-preview-active-tab" style="border-radius:12px;padding:8px 2px;color:white">Explore</span><span style="padding:8px 2px">Requests</span><span style="padding:8px 2px">Chats</span><span style="padding:8px 2px">Account</span></div><small id="app-config-preview-nav-style"></small>
               </div>
               <h4>App announcement card</h4><div style="display:grid;gap:8px;max-width:620px"><label>Title <input id="app-config-banner_title" maxlength="100" style="width:100%"></label><label>Message <textarea id="app-config-banner_body" maxlength="400" rows="3" style="width:100%"></textarea></label><label>Color <select id="app-config-banner_color"><option value="burgundy">Sathivo burgundy</option><option value="slate">Slate</option><option value="teal">Teal</option></select></label><label>Banner style <select id="app-config-banner_style"><option value="classic">Classic</option><option value="festive">Festive / special occasion</option></select></label></div>
               <p class="panel-note">Empty announcement fields hide the card. No downloaded executable code. Test account overrides persist until cleared.</p>

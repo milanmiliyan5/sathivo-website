@@ -1,5 +1,13 @@
 // Versioned Android-only configuration. No server authorization is delegated to UI flags.
-const defaults={top_companions:true,referral:true,nearby:true,ads:true,banner_title:'',banner_body:'',banner_color:'burgundy',champion_style:'glass',cta_color:'default',explore_cta:'Get to know',book_cta:'Book Now',contribution_headline:true,invite_tile:true,banner_style:'classic',latest_build:0,minimum_build:0,maintenance_mode:false,maintenance_message:''};
+const studioOptions={"theme_preset":["original","rose","teal","winter"],"background_style":["solid","gradient"],"card_style":["original","soft","compact","gold"],"button_shape":["original","soft","pill"],"type_style":["original","compact","large"],"nav_style":["original","outline","filled"],"nav_color":["default","burgundy","teal","slate","gold"]}; 
+const studioDefaults=Object.fromEntries(Object.entries(studioOptions).map(([k,v])=>[k,v[0]]));
+const visualKeys=[...Object.keys(studioDefaults),'champion_style','cta_color','explore_cta','book_cta','banner_color','banner_style'];
+const studioPresets={
+ christmas:{theme_preset:'rose',background_style:'gradient',card_style:'gold',button_shape:'pill',nav_color:'gold',cta_color:'burgundy',banner_style:'festive'},
+ new_year:{theme_preset:'winter',background_style:'gradient',card_style:'gold',button_shape:'pill',nav_color:'slate',cta_color:'slate',banner_style:'festive'},
+ original:{},
+};
+const defaults={top_companions:true,referral:true,nearby:true,ads:true,banner_title:'',banner_body:'',banner_color:'burgundy',champion_style:'glass',cta_color:'default',explore_cta:'Get to know',book_cta:'Book Now',contribution_headline:true,invite_tile:true,banner_style:'classic',latest_build:0,minimum_build:0,maintenance_mode:false,maintenance_message:'',...studioDefaults};
 const colors={default:'#6B2146',burgundy:'#6B2146',teal:'#175E59',slate:'#35465B',gold:'#805019'};
 const styles={glass:'Glossy trophy',classic:'Classic trophy',crown:'Premium award',badge:'Medal badge'};
 export function initAppControl(client){
@@ -7,7 +15,7 @@ export function initAppControl(client){
  root.hidden=false;
  const q=id=>root.querySelector('#'+id),scope=q('app-config-scope'),target=q('app-config-target'),status=q('app-config-status'),history=q('app-config-history');
  const keys=['top_companions','referral','nearby','ads','contribution_headline','invite_tile'];
- const fields=['banner_title','banner_body','banner_color','champion_style','cta_color','explore_cta','book_cta','banner_style'];
+ const fields=['banner_title','banner_body','banner_color','champion_style','cta_color','explore_cta','book_cta','banner_style',...Object.keys(studioDefaults)];
  const releaseKeys=['latest_build','minimum_build','maintenance_mode','maintenance_message'];
  let published=null;
  function updateScope(){
@@ -25,6 +33,17 @@ export function initAppControl(client){
  }
  function preview(){
   const c=form(),show=Boolean(c.banner_title||c.banner_body),banner=q('app-config-preview-banner');
+  const palettes={original:['#FDF6F9','#F5E2EB'],rose:['#FFEEF5','#F9E1EC'],teal:['#EAF6F3','#DCEEE7'],winter:['#EEF3FC','#E0EAF9']};
+  const bg=palettes[c.theme_preset]||palettes.original;
+  q('app-config-preview').style.background=c.background_style==='gradient'?'linear-gradient(135deg,'+bg.join(',')+')':bg[0];
+  const card=q('app-config-preview-card');
+  card.style.borderRadius=({original:23,soft:30,compact:14,gold:23}[c.card_style]||23)+'px';
+  card.style.border=c.card_style==='gold'?'2px solid #D1AA62':'1px solid #E5CDD9';
+  q('app-config-preview-profile-name').style.fontSize=({original:29,compact:26,large:31}[c.type_style]||29)+'px';
+  q('app-config-preview-profile-name').style.fontWeight=c.type_style==='compact'?'700':'800';
+  q('app-config-preview-active-tab').style.background=colors[c.nav_color]||colors.default;
+  q('app-config-preview-nav-style').textContent='Navigation icons: '+c.nav_style;
+  for(const id of ['app-config-preview-explore','app-config-preview-book'])q(id).style.borderRadius=({original:14,soft:10,pill:28}[c.button_shape]||14)+'px';
   banner.hidden=!show;banner.style.background=c.banner_style==='festive'?'linear-gradient(135deg,'+(colors[c.banner_color]||colors.default)+',#6B2146)':(colors[c.banner_color]||colors.default);
   banner.style.border=c.banner_style==='festive'?'1px solid #D4AE62':'0';
   q('app-config-preview-title').textContent=c.banner_title;q('app-config-preview-body').textContent=c.banner_body;
@@ -49,6 +68,7 @@ export function initAppControl(client){
   if('cta_color' in c&&!Object.hasOwn(colors,c.cta_color))throw Error('Invalid button color.');
   if('banner_color' in c&&!['burgundy','slate','teal'].includes(c.banner_color))throw Error('Invalid banner color.');
   if('banner_style' in c&&!['classic','festive'].includes(c.banner_style))throw Error('Invalid banner style.');
+  for(const [key,allowed] of Object.entries(studioOptions))if(key in c&&!allowed.includes(c[key]))throw Error('Invalid Design Studio option: '+key);
   if((c.banner_title||'').length>100||(c.banner_body||'').length>400)throw Error('Announcement is too long.');
   return true;
  }
@@ -70,6 +90,14 @@ export function initAppControl(client){
  if(!window.confirm('Publish to '+(a?'this selected account':'ALL compatible Android users')+'?'))return;
  lock(true);try{const {error}=await client.from('app_config_versions').insert({target_user:a,config});if(error)throw error;status.textContent='Published.';}catch(e){status.textContent=e.message||'Publish failed.';lock(false);return;}lock(false);await load();}
  scope.addEventListener('change',invalidate);target.addEventListener('input',invalidate);
+ function applyDesignPreset(preset){
+  if(!loaded||busy){status.textContent='Load an audience first.';return;}
+  const current=form(),original=Object.fromEntries(visualKeys.map(k=>[k,defaults[k]]));
+  setForm({...current,...original,...preset});
+  status.textContent='Design draft updated. Review the preview before publishing.';
+ }
+ q('app-config-apply-preset').addEventListener('click',()=>applyDesignPreset(studioPresets[q('app-config-festival-preset').value]||{}));
+ q('app-config-reset-design').addEventListener('click',()=>applyDesignPreset({}));
  q('app-config-load').addEventListener('click',load);
  q('app-config-publish').addEventListener('click',()=>publish(form()));
  q('app-config-restore').addEventListener('click',()=>{const row=rows.find(r=>String(r.id)===history.value);if(row)void publish(row.config);});
