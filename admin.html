@@ -141,7 +141,27 @@
                <label><input type="checkbox" id="app-config-nearby"> Nearby Discovery</label>
                <label><input type="checkbox" id="app-config-ads"> Existing ad placements</label>
               </div>
-              <h4>App announcement card</h4><div style="display:grid;gap:8px;max-width:620px"><label>Title <input id="app-config-banner_title" maxlength="100" style="width:100%"></label><label>Message <textarea id="app-config-banner_body" maxlength="400" rows="3" style="width:100%"></textarea></label><label>Color <select id="app-config-banner_color"><option value="burgundy">Sathivo burgundy</option><option value="slate">Slate</option><option value="teal">Teal</option></select></label></div>
+              <h4>Server-driven design</h4>
+              <p class="panel-note">Works on compatible Android versions. Existing design is the default; preview and publish to a test account first.</p>
+              <div class="founder-controls">
+               <label><input type="checkbox" id="app-config-contribution_headline"> Community Support headline</label>
+               <label><input type="checkbox" id="app-config-invite_tile"> Invite a friend card</label>
+              </div>
+              <div style="display:grid;gap:8px;max-width:620px">
+               <label>Champion icon <select id="app-config-champion_style"><option value="glass">Glossy golden trophy (default)</option><option value="classic">Classic trophy</option><option value="crown">Premium award</option><option value="badge">Medal badge</option></select></label>
+               <label>Profile and booking button color <select id="app-config-cta_color"><option value="default">Original theme</option><option value="burgundy">Burgundy</option><option value="teal">Teal</option><option value="slate">Slate</option><option value="gold">Deep gold</option></select></label>
+               <label>Explore profile button <input id="app-config-explore_cta" maxlength="22" required value="Get to know"></label>
+               <label>Booking button <input id="app-config-book_cta" maxlength="22" required value="Book Now"></label>
+              </div>
+              <div id="app-config-preview" style="max-width:360px;margin:12px 0;padding:14px;border:1px solid #e5cdd9;border-radius:16px;background:#fdf6f9;color:#39152a">
+               <p style="margin:0 0 8px;font-size:12px;color:#705464">Illustrative preview · no changes published</p>
+               <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><strong>Sathivo</strong><span id="app-config-preview-champion" aria-label="Champion icon style"></span></div>
+               <div id="app-config-preview-banner" hidden style="border-radius:12px;padding:10px;color:white;margin-bottom:10px;overflow-wrap:anywhere"><strong id="app-config-preview-title"></strong><div id="app-config-preview-body"></div></div>
+               <div id="app-config-preview-support" style="font-size:12px;margin:8px 0">Community Support</div>
+               <div style="display:grid;gap:7px"><span id="app-config-preview-explore" style="text-align:center;border-radius:10px;padding:8px;color:white;overflow-wrap:anywhere"></span><span id="app-config-preview-book" style="text-align:center;border-radius:10px;padding:8px;color:white;overflow-wrap:anywhere"></span></div>
+               <div id="app-config-preview-invite" style="font-size:12px;margin:8px 0">Invite a friend</div>
+              </div>
+              <h4>App announcement card</h4><div style="display:grid;gap:8px;max-width:620px"><label>Title <input id="app-config-banner_title" maxlength="100" style="width:100%"></label><label>Message <textarea id="app-config-banner_body" maxlength="400" rows="3" style="width:100%"></textarea></label><label>Color <select id="app-config-banner_color"><option value="burgundy">Sathivo burgundy</option><option value="slate">Slate</option><option value="teal">Teal</option></select></label><label>Banner style <select id="app-config-banner_style"><option value="classic">Classic</option><option value="festive">Festive / special occasion</option></select></label></div>
               <p class="panel-note">Empty announcement fields hide the card. No downloaded executable code. Test account overrides persist until cleared.</p>
               <button type="button" class="admin-btn" id="app-config-publish">Publish configuration</button>
               <h4>Version history &amp; restore</h4><select id="app-config-history" aria-label="Previous configuration version"></select> <button type="button" class="admin-btn" id="app-config-restore">Restore selected version</button> <button type="button" class="admin-btn" id="app-config-reset">Clear test override</button>

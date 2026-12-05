@@ -1,0 +1,16 @@
+set local lock_timeout='2s';
+set local statement_timeout='15s';
+alter table public.app_config_versions drop constraint app_config_valid, add constraint app_config_valid check ((target_user is not null and config is null) or (config is not null and jsonb_typeof(config)='object' and config ?& array['top_companions','referral','nearby','ads','banner_title','banner_body','banner_color'] and (config - array['top_companions','referral','nearby','ads','banner_title','banner_body','banner_color','champion_style','cta_color','explore_cta','book_cta','contribution_headline','invite_tile','banner_style'])='{}'::jsonb and jsonb_typeof(config->'top_companions')='boolean'
+ and jsonb_typeof(config->'referral')='boolean'
+ and jsonb_typeof(config->'nearby')='boolean'
+ and jsonb_typeof(config->'ads')='boolean'
+ and jsonb_typeof(config->'banner_title')='string' and length(config->>'banner_title')<=100
+ and jsonb_typeof(config->'banner_body')='string' and length(config->>'banner_body')<=400
+ and jsonb_typeof(config->'banner_color')='string' and config->>'banner_color' in ('burgundy','slate','teal')
+ and (not config ? 'contribution_headline' or jsonb_typeof(config->'contribution_headline')='boolean')
+ and (not config ? 'invite_tile' or jsonb_typeof(config->'invite_tile')='boolean')
+ and (not config ? 'champion_style' or (jsonb_typeof(config->'champion_style')='string' and config->>'champion_style' in ('glass','classic','crown','badge')))
+ and (not config ? 'cta_color' or (jsonb_typeof(config->'cta_color')='string' and config->>'cta_color' in ('default','burgundy','teal','slate','gold')))
+ and (not config ? 'banner_style' or (jsonb_typeof(config->'banner_style')='string' and config->>'banner_style' in ('classic','festive')))
+ and (not config ? 'explore_cta' or (jsonb_typeof(config->'explore_cta')='string' and length(btrim(config->>'explore_cta')) between 1 and 22 and config->>'explore_cta' !~ '[[:cntrl:]]'))
+ and (not config ? 'book_cta' or (jsonb_typeof(config->'book_cta')='string' and length(btrim(config->>'book_cta')) between 1 and 22 and config->>'book_cta' !~ '[[:cntrl:]]'))));
