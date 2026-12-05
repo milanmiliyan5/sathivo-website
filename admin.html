@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="admin-dashboard.css?v=20261126-deletion-1">
   <script defer src="assets/vendor/supabase-2.116.0.js"></script>
-  <script type="module" src="js/admin-page.js?v=20261205-scheduler-1"></script>
+  <script type="module" src="js/admin-page.js?v=20261205-rollout-1"></script>
 <link rel="stylesheet" href="official-support.css?v=20261126-1"><script type="module" src="js/admin-referrals.js?v=1"></script></head>
 <body class="admin-body">
   <div class="admin-app">
@@ -171,6 +171,22 @@
               <input type="hidden" id="app-config-explore_layout" value="ASQRI">
               <div class="founder-controls" style="flex-wrap:wrap"><label><input type="checkbox" id="app-config-announcement_visible" checked> Show announcement</label><button type="button" class="admin-btn" id="app-config-reset-layout">Reset layout draft</button></div>
               <div id="app-config-layout-editor" style="display:grid;gap:6px;max-width:620px" aria-label="Explore section order"></div>
+              <h4>Audience &amp; Gradual Rollout</h4>
+              <p class="panel-note">Try a visual variant on a stable percentage of signed-in accounts. Use the All users scope to configure a global experiment; the separate Selected account scope is for private tests and takes precedence. The baseline design remains unchanged for other users.</p>
+              <div style="display:grid;gap:8px;max-width:620px">
+               <label><input type="checkbox" id="app-config-rollout_enabled"> Enable visual rollout</label>
+               <label>Percentage of eligible accounts <input type="number" id="app-config-rollout_percent" min="0" max="100" step="1" value="0"></label>
+               <div class="founder-controls" id="app-config-rollout-stages"><button type="button" class="admin-btn" data-rollout-percent="0">0%</button><button type="button" class="admin-btn" data-rollout-percent="5">5%</button><button type="button" class="admin-btn" data-rollout-percent="25">25%</button><button type="button" class="admin-btn" data-rollout-percent="50">50%</button><button type="button" class="admin-btn" data-rollout-percent="100">100%</button></div>
+               <label>Saved profile cities (comma separated; blank = all) <input id="app-config-rollout_cities" maxlength="240" placeholder="Mumbai, Pune, Bengaluru"></label>
+               <label>Account type <select id="app-config-rollout_kind"><option value="all">All types</option><option value="customer">Find a companion</option><option value="companion">Become a companion</option><option value="both">Both</option></select></label>
+               <label>Visual variant <select id="app-config-rollout_variant"><option value="inherit">Keep baseline theme</option><option value="rose">Rose · soft cards</option><option value="teal">Teal · compact cards</option><option value="winter">Winter · rounded cards</option><option value="gold">Rose &amp; Gold · gold border</option></select></label>
+               <label>Explore layout variant <select id="app-config-rollout_layout"><option value="inherit">Keep baseline layout</option><option value="ASQRI">Original order</option><option value="QASRI">Search first</option><option value="QRIAS">Profiles first after search</option><option value="QIASR">Invite after search</option></select></label>
+              </div>
+              <div id="app-config-rollout-preview" style="max-width:360px;margin:12px 0;padding:14px;border:1px solid #e5cdd9;border-radius:16px;color:#39152a;background:#fdf6f9;overflow-wrap:anywhere">
+               <strong id="app-config-rollout-preview-title"></strong><p id="app-config-rollout-preview-details"></p><div style="height:10px;border-radius:10px;background:#ded8dc;overflow:hidden"><div id="app-config-rollout-preview-bar" style="height:100%;width:0;background:#6b2146"></div></div><small>Illustrative percentage of matching accounts, not a live user count.</small>
+              </div>
+              <p class="panel-note">No GPS, new permission, or cross-user profile lookup. A device needs fresh config and its own saved city/type if filtered. Account membership is stable when increasing the percentage. Guests, old app versions and private test overrides do not join. The experiment returns to baseline when stopped or after 12 minutes without a successful config refresh. Active scheduled themes override overlapping experiment styling. This is presentation only, not feature authorization.</p>
+              <div class="founder-controls"><button type="button" class="admin-btn" id="app-config-publish-rollout">Publish rollout only</button><button type="button" class="admin-btn" id="app-config-stop-rollout">Stop rollout</button><button type="button" class="admin-btn" id="app-config-reset-rollout">Reset rollout draft</button></div>
               <h4>Automatic Scheduler</h4>
               <p class="panel-note">Schedule one presentation campaign per audience. All times are Indian Standard Time (IST). Compatible Android apps use the existing config sync and a local foreground timer. The baseline settings remain intact and return automatically at the end. No booking, safety, update or maintenance settings are scheduled.</p>
               <div style="display:grid;gap:8px;max-width:620px">

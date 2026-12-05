@@ -37,6 +37,18 @@ export function validateScheduleConfig(c){
  }
  return true;
 }
+const rolloutDefaults={rollout_enabled:false,rollout_percent:0,rollout_cities:'',rollout_kind:'all',rollout_variant:'inherit',rollout_layout:'inherit'};
+const rolloutKeys=Object.keys(rolloutDefaults);
+export function validateRolloutConfig(c){
+ if('rollout_enabled' in c&&typeof c.rollout_enabled!=='boolean')throw Error('Invalid rollout switch.');
+ if('rollout_percent' in c&&(!Number.isInteger(c.rollout_percent)||c.rollout_percent<0||c.rollout_percent>100))throw Error('Rollout percentage must be a whole number from 0 to 100.');
+ if('rollout_cities' in c&&(typeof c.rollout_cities!=='string'||c.rollout_cities.length>240||/[\x00-\x1f\x7f]/.test(c.rollout_cities)))throw Error('Invalid saved city filter.');
+ if('rollout_kind' in c&&!['all','customer','companion','both'].includes(c.rollout_kind))throw Error('Invalid account type.');
+ if('rollout_variant' in c&&!['inherit','rose','teal','winter','gold'].includes(c.rollout_variant))throw Error('Invalid visual variant.');
+ if('rollout_layout' in c&&!['inherit','ASQRI','QASRI','QRIAS','QIASR'].includes(c.rollout_layout))throw Error('Invalid layout variant.');
+ if(c.rollout_enabled===true&&(!rolloutKeys.every(k=>Object.hasOwn(c,k))||(c.rollout_variant==='inherit'&&c.rollout_layout==='inherit')))throw Error('Select at least one valid rollout variant.');
+ return true;
+}
 const layoutDefault='ASQRI';
 const layoutNames={A:'Announcement',S:'Community Support',Q:'Search & filters',R:'Companion profiles',I:'Invite a friend'};
 export function validExploreLayout(value){
@@ -57,7 +69,7 @@ const studioPresets={
  new_year:{theme_preset:'winter',background_style:'gradient',card_style:'gold',button_shape:'pill',nav_color:'slate',cta_color:'slate',banner_style:'festive'},
  original:{},
 };
-const defaults={top_companions:true,referral:true,nearby:true,ads:true,banner_title:'',banner_body:'',banner_color:'burgundy',champion_style:'glass',cta_color:'default',explore_cta:'Get to know',book_cta:'Book Now',contribution_headline:true,invite_tile:true,banner_style:'classic',latest_build:0,minimum_build:0,maintenance_mode:false,maintenance_message:'',...studioDefaults,explore_layout:layoutDefault,announcement_visible:true,...popupDefaults,...scheduleDefaults};
+const defaults={top_companions:true,referral:true,nearby:true,ads:true,banner_title:'',banner_body:'',banner_color:'burgundy',champion_style:'glass',cta_color:'default',explore_cta:'Get to know',book_cta:'Book Now',contribution_headline:true,invite_tile:true,banner_style:'classic',latest_build:0,minimum_build:0,maintenance_mode:false,maintenance_message:'',...studioDefaults,explore_layout:layoutDefault,announcement_visible:true,...popupDefaults,...scheduleDefaults,...rolloutDefaults};
 const colors={default:'#6B2146',burgundy:'#6B2146',teal:'#175E59',slate:'#35465B',gold:'#805019'};
 const styles={glass:'Glossy trophy',classic:'Classic trophy',crown:'Premium award',badge:'Medal badge'};
 export function initAppControl(client){
@@ -71,16 +83,22 @@ export function initAppControl(client){
  function updateScope(){
   for(const k of releaseKeys)q('app-config-'+k).disabled=scope.value!=='all'||busy;
   q('app-config-emergency-reset').disabled=scope.value!=='all'||busy||!loaded;
+  for(const k of rolloutKeys)q('app-config-'+k).disabled=scope.value!=='all'||busy;
+  for(const id of ['publish-rollout','stop-rollout','reset-rollout'])q('app-config-'+id).disabled=scope.value!=='all'||busy||!loaded;
+  for(const button of q('app-config-rollout-stages').querySelectorAll('button'))button.disabled=scope.value!=='all'||busy||!loaded;
  }
  const cols='id,target_user,config,created_at';
  let rows=[],loaded=false,loadedTarget=null,busy=false;
  function audience(){if(scope.value==='all')return null;const value=target.value.trim();if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value))throw Error('Enter the selected account user UUID.');return value.toLowerCase();}
- function setForm(c){c={...defaults,...c};for(const k of keys)q('app-config-'+k).checked=c[k];for(const k of fields)q('app-config-'+k).value=c[k];for(const k of scheduleTimeKeys)q('app-config-'+k).value=formatScheduleIST(c[k]);for(const k of releaseKeys){const el=q('app-config-'+k);if(k==='maintenance_mode')el.checked=c[k];else el.value=c[k];}preview();}
+ function setForm(c){c={...defaults,...c};for(const k of keys)q('app-config-'+k).checked=c[k];for(const k of fields)q('app-config-'+k).value=c[k];for(const k of scheduleTimeKeys)q('app-config-'+k).value=formatScheduleIST(c[k]);for(const k of rolloutKeys){const el=q('app-config-'+k);if(k==='rollout_enabled')el.checked=c[k];else el.value=c[k];}for(const k of releaseKeys){const el=q('app-config-'+k);if(k==='maintenance_mode')el.checked=c[k];else el.value=c[k];}preview();}
  function form(){
   const c=Object.fromEntries([...keys.map(k=>[k,q('app-config-'+k).checked]),...fields.map(k=>[k,q('app-config-'+k).value.trim()])]);
   for(const k of scheduleTimeKeys)c[k]=parseScheduleIST(q('app-config-'+k).value);
   if(scope.value==='all')for(const k of releaseKeys){const el=q('app-config-'+k);c[k]=k==='maintenance_mode'?el.checked:k.endsWith('_build')?Number(el.value):el.value.trim();}
   return c;
+ }
+ function rolloutForm(){
+  return Object.fromEntries(rolloutKeys.map(k=>{const el=q('app-config-'+k);return [k,k==='rollout_enabled'?el.checked:k==='rollout_percent'?(el.value===''?NaN:Number(el.value)):el.value.trim()];}));
  }
  function renderLayoutEditor(c){
   const order=validExploreLayout(c.explore_layout)?c.explore_layout:layoutDefault;
@@ -111,6 +129,12 @@ export function initAppControl(client){
   const previewRoot=q('app-config-preview-layout');
   for(const id of order)previewRoot.append(q('app-config-preview-'+previewIds[id]));
   renderLayoutEditor(c);
+  const r=rolloutForm(),rolloutPreview=q('app-config-rollout-preview');
+  const percent=r.rollout_enabled&&Number.isInteger(r.rollout_percent)?Math.max(0,Math.min(100,r.rollout_percent)):0;
+  q('app-config-rollout-preview-bar').style.width=percent+'%';
+  rolloutPreview.style.background=({rose:'#FFEEF5',teal:'#EAF6F3',winter:'#EEF3FC',gold:'#FFF6E5'}[r.rollout_variant]||'#FDF6F9');
+  try{validateRolloutConfig(r);q('app-config-rollout-preview-title').textContent=scope.value!=='all'?'Global scope only':r.rollout_enabled?percent+'% visual rollout draft':'Rollout disabled';}catch(e){q('app-config-rollout-preview-title').textContent=e.message;}
+  q('app-config-rollout-preview-details').textContent=[r.rollout_cities||'All saved cities',r.rollout_kind,r.rollout_variant,r.rollout_layout].join(' · ');
   const schedulePreview=q('app-config-schedule-preview'),scheduleState=q('app-config-schedule-state');
   const now=Date.now()/1000;
   try{
@@ -153,7 +177,7 @@ export function initAppControl(client){
    const el=q(id);el.textContent=c[k]||defaults[k];el.style.background=colors[c.cta_color]||colors.default;
   }
  }
- for(const k of [...keys,...fields,...scheduleTimeKeys]){q('app-config-'+k).addEventListener('input',preview);q('app-config-'+k).addEventListener('change',preview);}
+ for(const k of [...keys,...fields,...scheduleTimeKeys,...rolloutKeys]){q('app-config-'+k).addEventListener('input',preview);q('app-config-'+k).addEventListener('change',preview);}
  function validate(c){
   if(c===null)return true;
   for(const k of ['explore_cta','book_cta'])if(k in c&&(typeof c[k]!=='string'||!c[k].trim()||c[k].length>22||/[\x00-\x1f\x7f]/.test(c[k])))throw Error('Button labels must contain 1–22 characters without line breaks.');
@@ -171,6 +195,7 @@ export function initAppControl(client){
   for(const [key,allowed] of Object.entries(studioOptions))if(key in c&&!allowed.includes(c[key]))throw Error('Invalid Design Studio option: '+key);
   validatePopupConfig(c);
   validateScheduleConfig(c);
+  validateRolloutConfig(c);
   if('explore_layout' in c&&!validExploreLayout(c.explore_layout))throw Error('Invalid Explore layout. Each section must occur once, with search before profiles.');
   if((c.banner_title||'').length>100||(c.banner_body||'').length>400)throw Error('Announcement is too long.');
   return true;
@@ -188,7 +213,7 @@ export function initAppControl(client){
  }catch(e){status.textContent=e.message||'Could not load configuration.';}finally{lock(false);}}
  async function publish(config){if(busy||!loaded)return;let a;try{a=audience();if(a!==loadedTarget)throw Error('Load the selected audience first.');}catch(e){status.textContent=e.message;return;}
  try{validate(config);}catch(e){status.textContent=e.message;return;}
- if(a&&config!==null){config={...config};for(const k of releaseKeys)delete config[k];}
+ if(a&&config!==null){config={...config};for(const k of [...releaseKeys,...rolloutKeys])delete config[k];}
  if(!a&&config?.minimum_build>0&&!window.confirm('Confirm a compatible signed build is available on Google Play. This may require eligible users to update. Continue?'))return;
  if(!window.confirm('Publish to '+(a?'this selected account':'ALL compatible Android users')+'?'))return;
  lock(true);try{const {error}=await client.from('app_config_versions').insert({target_user:a,config});if(error)throw error;status.textContent='Published.';}catch(e){status.textContent=e.message||'Publish failed.';lock(false);return;}lock(false);await load();}
@@ -220,8 +245,24 @@ export function initAppControl(client){
   q('app-config-explore_layout').value=layoutDefault;preview();
   status.textContent='Original layout loaded in draft. Visibility and other settings unchanged.';
  });
+ for(const button of q('app-config-rollout-stages').querySelectorAll('button'))button.addEventListener('click',()=>{
+  if(!loaded||busy||scope.value!=='all')return;q('app-config-rollout_percent').value=button.dataset.rolloutPercent;preview();
+ });
+ q('app-config-reset-rollout').addEventListener('click',()=>{
+  if(!loaded||busy||scope.value!=='all')return;
+  for(const k of rolloutKeys){const el=q('app-config-'+k);if(k==='rollout_enabled')el.checked=false;else el.value=rolloutDefaults[k];}
+  preview();status.textContent='Rollout draft reset. Published settings unchanged.';
+ });
+ q('app-config-publish-rollout').addEventListener('click',()=>{
+  if(!loaded||busy||loadedTarget!==null||!published)return;
+  void publish({...published,...rolloutForm()});
+ });
+ q('app-config-stop-rollout').addEventListener('click',()=>{
+  if(!loaded||busy||loadedTarget!==null||!published)return;
+  void publish({...published,rollout_enabled:false,rollout_percent:0});
+ });
  q('app-config-load').addEventListener('click',load);
- q('app-config-publish').addEventListener('click',()=>publish(form()));
+ q('app-config-publish').addEventListener('click',()=>{const c=form();if(scope.value==='all'&&published)for(const k of rolloutKeys)if(Object.hasOwn(published,k))c[k]=published[k];void publish(c);});
  q('app-config-restore').addEventListener('click',()=>{const row=rows.find(r=>String(r.id)===history.value);if(row)void publish(row.config);});
  q('app-config-reset').addEventListener('click',()=>{if(scope.value==='test')void publish(null);else status.textContent='Clear override is for selected accounts only.';});
  q('app-config-export').addEventListener('click',()=>{
