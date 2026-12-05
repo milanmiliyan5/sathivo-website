@@ -1,5 +1,5 @@
 // Versioned Android-only configuration. No server authorization is delegated to UI flags.
-const defaults={top_companions:true,referral:true,nearby:true,ads:true,banner_title:'',banner_body:'',banner_color:'burgundy',champion_style:'glass',cta_color:'default',explore_cta:'Get to know',book_cta:'Book Now',contribution_headline:true,invite_tile:true,banner_style:'classic'};
+const defaults={top_companions:true,referral:true,nearby:true,ads:true,banner_title:'',banner_body:'',banner_color:'burgundy',champion_style:'glass',cta_color:'default',explore_cta:'Get to know',book_cta:'Book Now',contribution_headline:true,invite_tile:true,banner_style:'classic',latest_build:0,minimum_build:0,maintenance_mode:false,maintenance_message:''};
 const colors={default:'#6B2146',burgundy:'#6B2146',teal:'#175E59',slate:'#35465B',gold:'#805019'};
 const styles={glass:'Glossy trophy',classic:'Classic trophy',crown:'Premium award',badge:'Medal badge'};
 export function initAppControl(client){
@@ -8,11 +8,21 @@ export function initAppControl(client){
  const q=id=>root.querySelector('#'+id),scope=q('app-config-scope'),target=q('app-config-target'),status=q('app-config-status'),history=q('app-config-history');
  const keys=['top_companions','referral','nearby','ads','contribution_headline','invite_tile'];
  const fields=['banner_title','banner_body','banner_color','champion_style','cta_color','explore_cta','book_cta','banner_style'];
+ const releaseKeys=['latest_build','minimum_build','maintenance_mode','maintenance_message'];
+ let published=null;
+ function updateScope(){
+  for(const k of releaseKeys)q('app-config-'+k).disabled=scope.value!=='all'||busy;
+  q('app-config-emergency-reset').disabled=scope.value!=='all'||busy||!loaded;
+ }
  const cols='id,target_user,config,created_at';
  let rows=[],loaded=false,loadedTarget=null,busy=false;
  function audience(){if(scope.value==='all')return null;const value=target.value.trim();if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value))throw Error('Enter the selected account user UUID.');return value.toLowerCase();}
- function setForm(c){c={...defaults,...c};for(const k of keys)q('app-config-'+k).checked=c[k];for(const k of fields)q('app-config-'+k).value=c[k];preview();}
- function form(){return Object.fromEntries([...keys.map(k=>[k,q('app-config-'+k).checked]),...fields.map(k=>[k,q('app-config-'+k).value.trim()])]);}
+ function setForm(c){c={...defaults,...c};for(const k of keys)q('app-config-'+k).checked=c[k];for(const k of fields)q('app-config-'+k).value=c[k];for(const k of releaseKeys){const el=q('app-config-'+k);if(k==='maintenance_mode')el.checked=c[k];else el.value=c[k];}preview();}
+ function form(){
+  const c=Object.fromEntries([...keys.map(k=>[k,q('app-config-'+k).checked]),...fields.map(k=>[k,q('app-config-'+k).value.trim()])]);
+  if(scope.value==='all')for(const k of releaseKeys){const el=q('app-config-'+k);c[k]=k==='maintenance_mode'?el.checked:k.endsWith('_build')?Number(el.value):el.value.trim();}
+  return c;
+ }
  function preview(){
   const c=form(),show=Boolean(c.banner_title||c.banner_body),banner=q('app-config-preview-banner');
   banner.hidden=!show;banner.style.background=c.banner_style==='festive'?'linear-gradient(135deg,'+(colors[c.banner_color]||colors.default)+',#6B2146)':(colors[c.banner_color]||colors.default);
@@ -28,21 +38,35 @@ export function initAppControl(client){
  function validate(c){
   if(c===null)return true;
   for(const k of ['explore_cta','book_cta'])if(k in c&&(typeof c[k]!=='string'||!c[k].trim()||c[k].length>22||/[\x00-\x1f\x7f]/.test(c[k])))throw Error('Button labels must contain 1–22 characters without line breaks.');
+  for(const k of ['latest_build','minimum_build'])if(k in c&&(!Number.isInteger(c[k])||c[k]<0||c[k]>999999999))throw Error('Build numbers must be whole numbers from 0 to 999999999.');
+  if((c.minimum_build||0)>(c.latest_build||0))throw Error('Minimum build cannot exceed the latest published build.');
+  if('maintenance_mode' in c&&typeof c.maintenance_mode!=='boolean')throw Error('Invalid maintenance setting.');
+  if('maintenance_message' in c&&(typeof c.maintenance_message!=='string'||c.maintenance_message.length>240))throw Error('Maintenance message is too long.');
+  if(Object.keys(c).some(k=>!Object.hasOwn(defaults,k)))throw Error('Unknown configuration field.');
+  for(const k of keys)if(k in c&&typeof c[k]!=='boolean')throw Error('Invalid feature flag: '+k);
+  for(const k of fields)if(k in c&&typeof c[k]!=='string')throw Error('Invalid design setting: '+k);
+  if('champion_style' in c&&!Object.hasOwn(styles,c.champion_style))throw Error('Invalid Champion style.');
+  if('cta_color' in c&&!Object.hasOwn(colors,c.cta_color))throw Error('Invalid button color.');
+  if('banner_color' in c&&!['burgundy','slate','teal'].includes(c.banner_color))throw Error('Invalid banner color.');
+  if('banner_style' in c&&!['classic','festive'].includes(c.banner_style))throw Error('Invalid banner style.');
+  if((c.banner_title||'').length>100||(c.banner_body||'').length>400)throw Error('Announcement is too long.');
   return true;
  }
- function lock(v){busy=v;for(const el of root.querySelectorAll('button'))el.disabled=v;scope.disabled=v;target.disabled=v;}
- function invalidate(){loaded=false;history.replaceChildren();target.hidden=scope.value==='all';status.textContent='Load this audience before publishing.';}
+ function lock(v){busy=v;for(const el of root.querySelectorAll('button'))el.disabled=v;scope.disabled=v;target.disabled=v;q('app-config-import').disabled=v;updateScope();}
+ function invalidate(){loaded=false;published=null;history.replaceChildren();target.hidden=scope.value==='all';status.textContent='Load this audience before publishing.';updateScope();}
  async function load(){if(busy)return;lock(true);loaded=false;try{
    const a=audience();let query=client.from('app_config_versions').select(cols).order('id',{ascending:false}).limit(20);
    query=a?query.eq('target_user',a):query.is('target_user',null);
    const {data,error}=await query;if(error)throw error;rows=data||[];
    let config=rows[0]?.config;if(!config&&a){const g=await client.from('app_config_versions').select('config').is('target_user',null).order('id',{ascending:false}).limit(1).maybeSingle();if(g.error)throw g.error;config=g.data?.config;}
-   setForm(config);loadedTarget=a;loaded=true;history.replaceChildren();
+   setForm(config);published=config?structuredClone(config):null;loadedTarget=a;loaded=true;history.replaceChildren();
    for(const row of rows){const opt=document.createElement('option');opt.value=String(row.id);opt.textContent='Version '+row.id+' · '+new Date(row.created_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+(row.config===null?' · inherit global':'');history.append(opt);}
    status.textContent='Loaded '+(a?'selected account':'all users')+' · '+(rows[0]?'version '+rows[0].id:'no override');
  }catch(e){status.textContent=e.message||'Could not load configuration.';}finally{lock(false);}}
  async function publish(config){if(busy||!loaded)return;let a;try{a=audience();if(a!==loadedTarget)throw Error('Load the selected audience first.');}catch(e){status.textContent=e.message;return;}
  try{validate(config);}catch(e){status.textContent=e.message;return;}
+ if(a&&config!==null){config={...config};for(const k of releaseKeys)delete config[k];}
+ if(!a&&config?.minimum_build>0&&!window.confirm('Confirm a compatible signed build is available on Google Play. This may require eligible users to update. Continue?'))return;
  if(!window.confirm('Publish to '+(a?'this selected account':'ALL compatible Android users')+'?'))return;
  lock(true);try{const {error}=await client.from('app_config_versions').insert({target_user:a,config});if(error)throw error;status.textContent='Published.';}catch(e){status.textContent=e.message||'Publish failed.';lock(false);return;}lock(false);await load();}
  scope.addEventListener('change',invalidate);target.addEventListener('input',invalidate);
@@ -50,5 +74,27 @@ export function initAppControl(client){
  q('app-config-publish').addEventListener('click',()=>publish(form()));
  q('app-config-restore').addEventListener('click',()=>{const row=rows.find(r=>String(r.id)===history.value);if(row)void publish(row.config);});
  q('app-config-reset').addEventListener('click',()=>{if(scope.value==='test')void publish(null);else status.textContent='Clear override is for selected accounts only.';});
+ q('app-config-export').addEventListener('click',()=>{
+  if(!loaded||!published){status.textContent='Load a published configuration first.';return;}
+  const blob=new Blob([JSON.stringify({format:'sathivo-app-config-v1',config:published},null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='sathivo-app-config-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ });
+ q('app-config-import').addEventListener('change',async event=>{
+  const file=event.target.files?.[0];event.target.value='';if(!file)return;
+  if(!loaded||busy){status.textContent='Load an audience first.';return;}
+  const targetAtStart=loadedTarget;
+  try{
+   if(file.size>32768)throw Error('Backup exceeds 32 KB.');
+   const data=JSON.parse(await file.text());
+   if(data?.format!=='sathivo-app-config-v1'||!data.config||typeof data.config!=='object'||Array.isArray(data.config))throw Error('Invalid configuration backup.');
+   if(!loaded||loadedTarget!==targetAtStart||busy)throw Error('Audience changed; load the backup again.');
+   validate(data.config);setForm(data.config);
+   status.textContent='Backup loaded for preview only. Review before publishing.';
+  }catch(e){status.textContent=e.message||'Could not load backup.';}
+ });
+ q('app-config-emergency-reset').addEventListener('click',()=>{
+  if(!loaded||loadedTarget!==null||!published)return;
+  void publish({...published,latest_build:0,minimum_build:0,maintenance_mode:false,maintenance_message:''});
+ });
  invalidate();void load();
 }

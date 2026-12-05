@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="admin-dashboard.css?v=20261126-deletion-1">
   <script defer src="assets/vendor/supabase-2.116.0.js"></script>
-  <script type="module" src="js/admin-page.js?v=20261205-sdui-1"></script>
+  <script type="module" src="js/admin-page.js?v=20261205-release-1"></script>
 <link rel="stylesheet" href="official-support.css?v=20261126-1"><script type="module" src="js/admin-referrals.js?v=1"></script></head>
 <body class="admin-body">
   <div class="admin-app">
@@ -141,6 +141,18 @@
                <label><input type="checkbox" id="app-config-nearby"> Nearby Discovery</label>
                <label><input type="checkbox" id="app-config-ads"> Existing ad placements</label>
               </div>
+              <h4>App version &amp; emergency controls</h4>
+              <p class="panel-note">Global operational policy applies to compatible Android installs only. Zero disables a version requirement. Confirm a signed release is available to the intended Google Play track before setting a minimum build.</p>
+              <div id="app-config-release-controls" style="display:grid;gap:8px;max-width:620px">
+               <label>Latest published build (optional update) <input type="number" id="app-config-latest_build" min="0" max="999999999" step="1" value="0"></label>
+               <label>Minimum supported build (required update) <input type="number" id="app-config-minimum_build" min="0" max="999999999" step="1" value="0"></label>
+               <label><input type="checkbox" id="app-config-maintenance_mode"> Maintenance notice</label>
+               <label>Maintenance message <textarea id="app-config-maintenance_message" maxlength="240" rows="2"></textarea></label>
+              </div>
+              <p class="panel-note">Maintenance here is a notice, not a server-side block. Use the existing Founder feature switches below to pause new bookings, contributions or photo sharing. Account and safety access stay available.</p>
+              <h4>App health</h4>
+              <p class="panel-note">Android diagnostics are opt-in. Use actual Firebase reports after an instrumented release is installed and opted in; no crash or performance estimates are fabricated.</p>
+              <div class="founder-controls"><a class="admin-btn" href="https://console.firebase.google.com/project/sathivo/crashlytics" target="_blank" rel="noopener noreferrer">Crashlytics</a><a class="admin-btn" href="https://console.firebase.google.com/project/sathivo/performance" target="_blank" rel="noopener noreferrer">Performance Monitoring</a><a class="admin-btn" href="https://play.google.com/console/" target="_blank" rel="noopener noreferrer">Play Console</a></div>
               <h4>Server-driven design</h4>
               <p class="panel-note">Works on compatible Android versions. Existing design is the default; preview and publish to a test account first.</p>
               <div class="founder-controls">
@@ -165,6 +177,8 @@
               <p class="panel-note">Empty announcement fields hide the card. No downloaded executable code. Test account overrides persist until cleared.</p>
               <button type="button" class="admin-btn" id="app-config-publish">Publish configuration</button>
               <h4>Version history &amp; restore</h4><select id="app-config-history" aria-label="Previous configuration version"></select> <button type="button" class="admin-btn" id="app-config-restore">Restore selected version</button> <button type="button" class="admin-btn" id="app-config-reset">Clear test override</button>
+              <h4>Configuration backup &amp; recovery</h4><p class="panel-note">Download the loaded published version as JSON (not account or booking data). Import a backup to preview; it never publishes automatically. Restore selected version above to roll back. Emergency reset clears only the global update requirement and maintenance notice, preserving the published design and feature switches.</p>
+              <div class="founder-controls"><button type="button" class="admin-btn" id="app-config-export">Export configuration</button><label>Load backup <input type="file" id="app-config-import" accept=".json,application/json"></label><button type="button" class="admin-btn" id="app-config-emergency-reset">Clear update &amp; maintenance</button></div>
              </section>
              <h3>Website Feature Control</h3><p class="panel-note">Changes apply to new actions on the server. Existing records are preserved.</p><div id="founder-features" class="founder-controls"></div>
              <h3>Activity Manager</h3><p class="panel-note">Pause or enable new bookings for the existing 21 categories. Profiles and old bookings are not changed.</p><div id="founder-activities" class="founder-controls founder-activities"></div>
