@@ -10,6 +10,33 @@ export function validatePopupConfig(c){
  if(c.popup_enabled===true&&(!c.popup_id||!c.popup_title?.trim()||!c.popup_body?.trim()))throw Error('An enabled popup requires campaign ID, title and message.');
  return true;
 }
+const scheduleDefaults={schedule_enabled:false,schedule_start:0,schedule_end:0,schedule_theme:'none',schedule_banner:false,schedule_popup:false,schedule_title:'',schedule_body:''};
+const scheduleTimeKeys=['schedule_start','schedule_end'];
+const scheduleBoolKeys=['schedule_enabled','schedule_banner','schedule_popup'];
+const scheduleTextKeys=['schedule_theme','schedule_title','schedule_body'];
+export function formatScheduleIST(seconds){
+ if(!Number.isInteger(seconds)||seconds<=0||seconds>4102444800)return '';
+ return new Date((seconds+19800)*1000).toISOString().slice(0,16);
+}
+export function parseScheduleIST(value){
+ if(value==='')return 0;
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value))return NaN;
+ const time=Date.parse(value+':00+05:30')/1000;
+ return formatScheduleIST(time)===value?time:NaN;
+}
+export function validateScheduleConfig(c){
+ for(const k of scheduleBoolKeys)if(k in c&&typeof c[k]!=='boolean')throw Error('Invalid schedule switch: '+k);
+ for(const k of scheduleTimeKeys)if(k in c&&(!Number.isInteger(c[k])||c[k]<0||c[k]>4102444800))throw Error('Enter a valid IST date and time.');
+ if('schedule_theme' in c&&!['none','christmas','new_year'].includes(c.schedule_theme))throw Error('Invalid festival theme.');
+ for(const [k,max] of Object.entries({schedule_title:80,schedule_body:320}))if(k in c&&(typeof c[k]!=='string'||c[k].length>max))throw Error('Campaign text is too long.');
+ if(c.schedule_enabled===true){
+  const start=c.schedule_start,end=c.schedule_end;
+  if(!Object.keys(scheduleDefaults).every(k=>Object.hasOwn(c,k))||!Number.isInteger(start)||!Number.isInteger(end)||start<1577836800||end-start<60||end-start>2678400)throw Error('Schedule must have a valid start and end, lasting 1 minute to 31 days.');
+  if(c.schedule_theme==='none'&&!c.schedule_banner&&!c.schedule_popup)throw Error('Select a festival theme, announcement or popup.');
+  if((c.schedule_banner||c.schedule_popup)&&(!c.schedule_title?.trim()||!c.schedule_body?.trim()))throw Error('Campaign title and message are required.');
+ }
+ return true;
+}
 const layoutDefault='ASQRI';
 const layoutNames={A:'Announcement',S:'Community Support',Q:'Search & filters',R:'Companion profiles',I:'Invite a friend'};
 export function validExploreLayout(value){
@@ -30,15 +57,15 @@ const studioPresets={
  new_year:{theme_preset:'winter',background_style:'gradient',card_style:'gold',button_shape:'pill',nav_color:'slate',cta_color:'slate',banner_style:'festive'},
  original:{},
 };
-const defaults={top_companions:true,referral:true,nearby:true,ads:true,banner_title:'',banner_body:'',banner_color:'burgundy',champion_style:'glass',cta_color:'default',explore_cta:'Get to know',book_cta:'Book Now',contribution_headline:true,invite_tile:true,banner_style:'classic',latest_build:0,minimum_build:0,maintenance_mode:false,maintenance_message:'',...studioDefaults,explore_layout:layoutDefault,announcement_visible:true,...popupDefaults};
+const defaults={top_companions:true,referral:true,nearby:true,ads:true,banner_title:'',banner_body:'',banner_color:'burgundy',champion_style:'glass',cta_color:'default',explore_cta:'Get to know',book_cta:'Book Now',contribution_headline:true,invite_tile:true,banner_style:'classic',latest_build:0,minimum_build:0,maintenance_mode:false,maintenance_message:'',...studioDefaults,explore_layout:layoutDefault,announcement_visible:true,...popupDefaults,...scheduleDefaults};
 const colors={default:'#6B2146',burgundy:'#6B2146',teal:'#175E59',slate:'#35465B',gold:'#805019'};
 const styles={glass:'Glossy trophy',classic:'Classic trophy',crown:'Premium award',badge:'Medal badge'};
 export function initAppControl(client){
  const root=document.getElementById('app-control-center');if(!root)return;
  root.hidden=false;
  const q=id=>root.querySelector('#'+id),scope=q('app-config-scope'),target=q('app-config-target'),status=q('app-config-status'),history=q('app-config-history');
- const keys=['top_companions','referral','nearby','ads','contribution_headline','invite_tile','announcement_visible','popup_enabled'];
- const fields=['banner_title','banner_body','banner_color','champion_style','cta_color','explore_cta','book_cta','banner_style',...Object.keys(studioDefaults),'explore_layout',...Object.keys(popupDefaults).filter(k=>k!=='popup_enabled')];
+ const keys=['top_companions','referral','nearby','ads','contribution_headline','invite_tile','announcement_visible','popup_enabled',...scheduleBoolKeys];
+ const fields=['banner_title','banner_body','banner_color','champion_style','cta_color','explore_cta','book_cta','banner_style',...Object.keys(studioDefaults),'explore_layout',...Object.keys(popupDefaults).filter(k=>k!=='popup_enabled'),...scheduleTextKeys];
  const releaseKeys=['latest_build','minimum_build','maintenance_mode','maintenance_message'];
  let published=null;
  function updateScope(){
@@ -48,9 +75,10 @@ export function initAppControl(client){
  const cols='id,target_user,config,created_at';
  let rows=[],loaded=false,loadedTarget=null,busy=false;
  function audience(){if(scope.value==='all')return null;const value=target.value.trim();if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value))throw Error('Enter the selected account user UUID.');return value.toLowerCase();}
- function setForm(c){c={...defaults,...c};for(const k of keys)q('app-config-'+k).checked=c[k];for(const k of fields)q('app-config-'+k).value=c[k];for(const k of releaseKeys){const el=q('app-config-'+k);if(k==='maintenance_mode')el.checked=c[k];else el.value=c[k];}preview();}
+ function setForm(c){c={...defaults,...c};for(const k of keys)q('app-config-'+k).checked=c[k];for(const k of fields)q('app-config-'+k).value=c[k];for(const k of scheduleTimeKeys)q('app-config-'+k).value=formatScheduleIST(c[k]);for(const k of releaseKeys){const el=q('app-config-'+k);if(k==='maintenance_mode')el.checked=c[k];else el.value=c[k];}preview();}
  function form(){
   const c=Object.fromEntries([...keys.map(k=>[k,q('app-config-'+k).checked]),...fields.map(k=>[k,q('app-config-'+k).value.trim()])]);
+  for(const k of scheduleTimeKeys)c[k]=parseScheduleIST(q('app-config-'+k).value);
   if(scope.value==='all')for(const k of releaseKeys){const el=q('app-config-'+k);c[k]=k==='maintenance_mode'?el.checked:k.endsWith('_build')?Number(el.value):el.value.trim();}
   return c;
  }
@@ -83,6 +111,16 @@ export function initAppControl(client){
   const previewRoot=q('app-config-preview-layout');
   for(const id of order)previewRoot.append(q('app-config-preview-'+previewIds[id]));
   renderLayoutEditor(c);
+  const schedulePreview=q('app-config-schedule-preview'),scheduleState=q('app-config-schedule-state');
+  const now=Date.now()/1000;
+  try{
+   validateScheduleConfig(c);
+   scheduleState.textContent=!c.schedule_enabled?'Disabled draft':now<c.schedule_start?'Scheduled draft · future window':now<c.schedule_end?'Active window if published':'Expired window';
+  }catch(e){scheduleState.textContent=e.message;}
+  schedulePreview.style.background=c.schedule_theme==='new_year'?'#EEF3FC':c.schedule_theme==='christmas'?'#FFF6E5':'#FDF6F9';
+  q('app-config-schedule-preview-title').textContent=c.schedule_title||'Campaign preview';
+  q('app-config-schedule-preview-body').textContent=c.schedule_body||'No campaign message';
+  q('app-config-schedule-preview-details').textContent=[c.schedule_theme==='none'?'Baseline theme':c.schedule_theme==='christmas'?'Christmas':'New Year',c.schedule_banner?'Announcement':null,c.schedule_popup?'Popup':null,formatScheduleIST(c.schedule_start).replace('T',' '),formatScheduleIST(c.schedule_end).replace('T',' ')].filter(Boolean).join(' · ')+' (IST)';
   const accents={classic:'#6B2146',rose:'#8B3158',winter:'#35465B',gold:'#805019'};
   q('app-config-preview-popup-status').textContent=(c.popup_enabled?'Enabled draft':'Disabled draft')+' · '+c.popup_frequency;
   q('app-config-preview-popup-icon').textContent=({info:'Information',gift:'Gift',sparkles:'Sparkles',tree:'Tree'}[c.popup_icon]||'Information');
@@ -115,7 +153,7 @@ export function initAppControl(client){
    const el=q(id);el.textContent=c[k]||defaults[k];el.style.background=colors[c.cta_color]||colors.default;
   }
  }
- for(const k of [...keys,...fields]){q('app-config-'+k).addEventListener('input',preview);q('app-config-'+k).addEventListener('change',preview);}
+ for(const k of [...keys,...fields,...scheduleTimeKeys]){q('app-config-'+k).addEventListener('input',preview);q('app-config-'+k).addEventListener('change',preview);}
  function validate(c){
   if(c===null)return true;
   for(const k of ['explore_cta','book_cta'])if(k in c&&(typeof c[k]!=='string'||!c[k].trim()||c[k].length>22||/[\x00-\x1f\x7f]/.test(c[k])))throw Error('Button labels must contain 1–22 characters without line breaks.');
@@ -132,6 +170,7 @@ export function initAppControl(client){
   if('banner_style' in c&&!['classic','festive'].includes(c.banner_style))throw Error('Invalid banner style.');
   for(const [key,allowed] of Object.entries(studioOptions))if(key in c&&!allowed.includes(c[key]))throw Error('Invalid Design Studio option: '+key);
   validatePopupConfig(c);
+  validateScheduleConfig(c);
   if('explore_layout' in c&&!validExploreLayout(c.explore_layout))throw Error('Invalid Explore layout. Each section must occur once, with search before profiles.');
   if((c.banner_title||'').length>100||(c.banner_body||'').length>400)throw Error('Announcement is too long.');
   return true;
@@ -162,6 +201,15 @@ export function initAppControl(client){
  }
  q('app-config-apply-preset').addEventListener('click',()=>applyDesignPreset(studioPresets[q('app-config-festival-preset').value]||{}));
  q('app-config-reset-design').addEventListener('click',()=>applyDesignPreset({}));
+ q('app-config-reset-schedule').addEventListener('click',()=>{
+  if(!loaded||busy){status.textContent='Load an audience first.';return;}
+  setForm({...form(),...scheduleDefaults});
+  status.textContent='Schedule cleared in draft. Publish to apply.';
+ });
+ q('app-config-stop-schedule').addEventListener('click',()=>{
+  if(!loaded||busy||!published||published.schedule_enabled!==true){status.textContent='No enabled published schedule for the loaded audience.';return;}
+  void publish({...published,schedule_enabled:false});
+ });
  q('app-config-reset-popup-splash').addEventListener('click',()=>{
   if(!loaded||busy){status.textContent='Load an audience first.';return;}
   setForm({...form(),...popupDefaults});

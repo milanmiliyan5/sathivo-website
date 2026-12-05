@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="admin-dashboard.css?v=20261126-deletion-1">
   <script defer src="assets/vendor/supabase-2.116.0.js"></script>
-  <script type="module" src="js/admin-page.js?v=20261205-popup-splash-1"></script>
+  <script type="module" src="js/admin-page.js?v=20261205-scheduler-1"></script>
 <link rel="stylesheet" href="official-support.css?v=20261126-1"><script type="module" src="js/admin-referrals.js?v=1"></script></head>
 <body class="admin-body">
   <div class="admin-app">
@@ -171,6 +171,23 @@
               <input type="hidden" id="app-config-explore_layout" value="ASQRI">
               <div class="founder-controls" style="flex-wrap:wrap"><label><input type="checkbox" id="app-config-announcement_visible" checked> Show announcement</label><button type="button" class="admin-btn" id="app-config-reset-layout">Reset layout draft</button></div>
               <div id="app-config-layout-editor" style="display:grid;gap:6px;max-width:620px" aria-label="Explore section order"></div>
+              <h4>Automatic Scheduler</h4>
+              <p class="panel-note">Schedule one presentation campaign per audience. All times are Indian Standard Time (IST). Compatible Android apps use the existing config sync and a local foreground timer. The baseline settings remain intact and return automatically at the end. No booking, safety, update or maintenance settings are scheduled.</p>
+              <div style="display:grid;gap:8px;max-width:620px">
+               <label><input type="checkbox" id="app-config-schedule_enabled"> Enable scheduled campaign</label>
+               <label>Start (IST) <input type="datetime-local" id="app-config-schedule_start" min="2020-01-01T00:00" max="2099-12-31T23:59"></label>
+               <label>End (IST) <input type="datetime-local" id="app-config-schedule_end" min="2020-01-01T00:00" max="2099-12-31T23:59"></label>
+               <label>Festival theme <select id="app-config-schedule_theme"><option value="none">Keep baseline theme</option><option value="christmas">Christmas · Rose &amp; Gold</option><option value="new_year">New Year · Winter &amp; Gold</option></select></label>
+               <label><input type="checkbox" id="app-config-schedule_banner"> Show scheduled announcement</label>
+               <label><input type="checkbox" id="app-config-schedule_popup"> Show scheduled popup (once per campaign/device)</label>
+               <label>Campaign title <input id="app-config-schedule_title" maxlength="80"></label>
+               <label>Campaign message <textarea id="app-config-schedule_body" maxlength="320" rows="3"></textarea></label>
+              </div>
+              <div id="app-config-schedule-preview" style="max-width:360px;margin:12px 0;padding:14px;border:1px solid #e5cdd9;border-radius:16px;color:#39152a;background:#fdf6f9;overflow-wrap:anywhere">
+               <small id="app-config-schedule-state" role="status"></small><strong id="app-config-schedule-preview-title" style="display:block;margin-top:8px"></strong><p id="app-config-schedule-preview-body"></p><small id="app-config-schedule-preview-details"></small>
+              </div>
+              <p class="panel-note">A campaign can last from 1 minute to 31 days. Publish the draft to arm it; until then nothing changes. Clear the draft and publish, or stop the published schedule to cancel. An offline device uses its cached schedule and device time; cancellation syncs on reconnect. Splash updates on the next cold start.</p>
+              <div class="founder-controls"><button type="button" class="admin-btn" id="app-config-reset-schedule">Clear schedule draft</button><button type="button" class="admin-btn" id="app-config-stop-schedule">Stop published schedule</button></div>
               <h4>Dynamic Popup Manager</h4>
               <p class="panel-note">Optional signed-in Explore announcements only. Existing booking, safety, onboarding and feedback popups are unchanged. A new campaign ID lets eligible users see a new message. The app checks for a safe moment after 25 seconds; it may skip the popup if another flow is active. No arbitrary links or remote artwork.</p>
               <div style="display:grid;gap:8px;max-width:620px">
