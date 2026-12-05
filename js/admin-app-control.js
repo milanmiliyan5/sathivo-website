@@ -1,5 +1,18 @@
 // Versioned Android-only configuration. No server authorization is delegated to UI flags.
 const studioOptions={"theme_preset":["original","rose","teal","winter"],"background_style":["solid","gradient"],"card_style":["original","soft","compact","gold"],"button_shape":["original","soft","pill"],"type_style":["original","compact","large"],"nav_style":["original","outline","filled"],"nav_color":["default","burgundy","teal","slate","gold"]}; 
+const layoutDefault='ASQRI';
+const layoutNames={A:'Announcement',S:'Community Support',Q:'Search & filters',R:'Companion profiles',I:'Invite a friend'};
+export function validExploreLayout(value){
+ return typeof value==='string'&&/^[ASQRI]{5}$/.test(value)&&new Set(value).size===5&&value.indexOf('Q')<value.indexOf('R');
+}
+export function moveExploreSection(value,index,delta){
+ if(!validExploreLayout(value)||!Number.isInteger(index)||![1,-1].includes(delta))return null;
+ const list=value.split(''),next=index+delta;
+ if(index<0||index>=list.length||next<0||next>=list.length)return null;
+ [list[index],list[next]]=[list[next],list[index]];
+ const candidate=list.join('');
+ return validExploreLayout(candidate)?candidate:null;
+}
 const studioDefaults=Object.fromEntries(Object.entries(studioOptions).map(([k,v])=>[k,v[0]]));
 const visualKeys=[...Object.keys(studioDefaults),'champion_style','cta_color','explore_cta','book_cta','banner_color','banner_style'];
 const studioPresets={
@@ -7,15 +20,15 @@ const studioPresets={
  new_year:{theme_preset:'winter',background_style:'gradient',card_style:'gold',button_shape:'pill',nav_color:'slate',cta_color:'slate',banner_style:'festive'},
  original:{},
 };
-const defaults={top_companions:true,referral:true,nearby:true,ads:true,banner_title:'',banner_body:'',banner_color:'burgundy',champion_style:'glass',cta_color:'default',explore_cta:'Get to know',book_cta:'Book Now',contribution_headline:true,invite_tile:true,banner_style:'classic',latest_build:0,minimum_build:0,maintenance_mode:false,maintenance_message:'',...studioDefaults};
+const defaults={top_companions:true,referral:true,nearby:true,ads:true,banner_title:'',banner_body:'',banner_color:'burgundy',champion_style:'glass',cta_color:'default',explore_cta:'Get to know',book_cta:'Book Now',contribution_headline:true,invite_tile:true,banner_style:'classic',latest_build:0,minimum_build:0,maintenance_mode:false,maintenance_message:'',...studioDefaults,explore_layout:layoutDefault,announcement_visible:true};
 const colors={default:'#6B2146',burgundy:'#6B2146',teal:'#175E59',slate:'#35465B',gold:'#805019'};
 const styles={glass:'Glossy trophy',classic:'Classic trophy',crown:'Premium award',badge:'Medal badge'};
 export function initAppControl(client){
  const root=document.getElementById('app-control-center');if(!root)return;
  root.hidden=false;
  const q=id=>root.querySelector('#'+id),scope=q('app-config-scope'),target=q('app-config-target'),status=q('app-config-status'),history=q('app-config-history');
- const keys=['top_companions','referral','nearby','ads','contribution_headline','invite_tile'];
- const fields=['banner_title','banner_body','banner_color','champion_style','cta_color','explore_cta','book_cta','banner_style',...Object.keys(studioDefaults)];
+ const keys=['top_companions','referral','nearby','ads','contribution_headline','invite_tile','announcement_visible'];
+ const fields=['banner_title','banner_body','banner_color','champion_style','cta_color','explore_cta','book_cta','banner_style',...Object.keys(studioDefaults),'explore_layout'];
  const releaseKeys=['latest_build','minimum_build','maintenance_mode','maintenance_message'];
  let published=null;
  function updateScope(){
@@ -31,8 +44,35 @@ export function initAppControl(client){
   if(scope.value==='all')for(const k of releaseKeys){const el=q('app-config-'+k);c[k]=k==='maintenance_mode'?el.checked:k.endsWith('_build')?Number(el.value):el.value.trim();}
   return c;
  }
+ function renderLayoutEditor(c){
+  const order=validExploreLayout(c.explore_layout)?c.explore_layout:layoutDefault;
+  const editor=q('app-config-layout-editor'),active=document.activeElement;
+  const focusKey=editor.contains(active)?active.dataset.layoutFocus:null;
+  editor.replaceChildren();
+  const flags={A:c.announcement_visible,S:c.contribution_headline,I:c.invite_tile};
+  for(const [index,id] of Array.from(order).entries()){
+   const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:8px;border:1px solid var(--border,#e5cdd9);border-radius:10px;padding:8px';
+   const label=document.createElement('span');label.style.flex='1';label.textContent=(index+1)+'. '+layoutNames[id]+(flags[id]===false?' (hidden)':'');
+   row.append(label);
+   for(const [delta,word,arrow] of [[-1,'up','↑'],[1,'down','↓']]){
+    const button=document.createElement('button');button.type='button';button.className='admin-btn';button.textContent=arrow;
+    button.setAttribute('aria-label','Move '+layoutNames[id]+' '+word);button.dataset.layoutFocus=id+word;
+    const moved=moveExploreSection(order,index,delta);
+    button.disabled=!moved||busy||!loaded;
+    button.addEventListener('click',()=>{if(!loaded||busy||!moved)return;q('app-config-explore_layout').value=moved;preview();status.textContent='Layout draft updated. Review before publishing.';});
+    row.append(button);
+   }
+   editor.append(row);
+  }
+  if(focusKey){for(const el of editor.querySelectorAll('button'))if(el.dataset.layoutFocus===focusKey&&!el.disabled){el.focus();break;}}
+ }
  function preview(){
-  const c=form(),show=Boolean(c.banner_title||c.banner_body),banner=q('app-config-preview-banner');
+  const c=form(),show=c.announcement_visible&&Boolean(c.banner_title||c.banner_body),banner=q('app-config-preview-banner');
+  const order=validExploreLayout(c.explore_layout)?c.explore_layout:layoutDefault;
+  const previewIds={A:'banner',S:'support',Q:'search',R:'results',I:'invite'};
+  const previewRoot=q('app-config-preview-layout');
+  for(const id of order)previewRoot.append(q('app-config-preview-'+previewIds[id]));
+  renderLayoutEditor(c);
   const palettes={original:['#FDF6F9','#F5E2EB'],rose:['#FFEEF5','#F9E1EC'],teal:['#EAF6F3','#DCEEE7'],winter:['#EEF3FC','#E0EAF9']};
   const bg=palettes[c.theme_preset]||palettes.original;
   q('app-config-preview').style.background=c.background_style==='gradient'?'linear-gradient(135deg,'+bg.join(',')+')':bg[0];
@@ -69,11 +109,12 @@ export function initAppControl(client){
   if('banner_color' in c&&!['burgundy','slate','teal'].includes(c.banner_color))throw Error('Invalid banner color.');
   if('banner_style' in c&&!['classic','festive'].includes(c.banner_style))throw Error('Invalid banner style.');
   for(const [key,allowed] of Object.entries(studioOptions))if(key in c&&!allowed.includes(c[key]))throw Error('Invalid Design Studio option: '+key);
+  if('explore_layout' in c&&!validExploreLayout(c.explore_layout))throw Error('Invalid Explore layout. Each section must occur once, with search before profiles.');
   if((c.banner_title||'').length>100||(c.banner_body||'').length>400)throw Error('Announcement is too long.');
   return true;
  }
- function lock(v){busy=v;for(const el of root.querySelectorAll('button'))el.disabled=v;scope.disabled=v;target.disabled=v;q('app-config-import').disabled=v;updateScope();}
- function invalidate(){loaded=false;published=null;history.replaceChildren();target.hidden=scope.value==='all';status.textContent='Load this audience before publishing.';updateScope();}
+ function lock(v){busy=v;for(const el of root.querySelectorAll('button'))el.disabled=v;scope.disabled=v;target.disabled=v;q('app-config-import').disabled=v;updateScope();renderLayoutEditor(form());}
+ function invalidate(){loaded=false;published=null;history.replaceChildren();target.hidden=scope.value==='all';status.textContent='Load this audience before publishing.';updateScope();renderLayoutEditor(form());}
  async function load(){if(busy)return;lock(true);loaded=false;try{
    const a=audience();let query=client.from('app_config_versions').select(cols).order('id',{ascending:false}).limit(20);
    query=a?query.eq('target_user',a):query.is('target_user',null);
@@ -98,6 +139,11 @@ export function initAppControl(client){
  }
  q('app-config-apply-preset').addEventListener('click',()=>applyDesignPreset(studioPresets[q('app-config-festival-preset').value]||{}));
  q('app-config-reset-design').addEventListener('click',()=>applyDesignPreset({}));
+ q('app-config-reset-layout').addEventListener('click',()=>{
+  if(!loaded||busy){status.textContent='Load an audience first.';return;}
+  q('app-config-explore_layout').value=layoutDefault;preview();
+  status.textContent='Original layout loaded in draft. Visibility and other settings unchanged.';
+ });
  q('app-config-load').addEventListener('click',load);
  q('app-config-publish').addEventListener('click',()=>publish(form()));
  q('app-config-restore').addEventListener('click',()=>{const row=rows.find(r=>String(r.id)===history.value);if(row)void publish(row.config);});

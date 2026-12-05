@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="admin-dashboard.css?v=20261126-deletion-1">
   <script defer src="assets/vendor/supabase-2.116.0.js"></script>
-  <script type="module" src="js/admin-page.js?v=20261205-design-studio-1"></script>
+  <script type="module" src="js/admin-page.js?v=20261205-layout-1"></script>
 <link rel="stylesheet" href="official-support.css?v=20261126-1"><script type="module" src="js/admin-referrals.js?v=1"></script></head>
 <body class="admin-body">
   <div class="admin-app">
@@ -166,6 +166,11 @@
  <label>Navigation selected color <select id="app-config-nav_color"><option value="default">Original</option><option value="burgundy">Burgundy</option><option value="teal">Teal</option><option value="slate">Slate</option><option value="gold">Deep gold</option></select></label>
               </div>
               <p class="panel-note">Presets and reset edit the draft only. They do not change feature switches, announcement text, version requirements or maintenance settings. Publish after reviewing.</p>
+              <h4>Dynamic Layout Control</h4>
+              <p class="panel-note">Arrange Explore sections with the up and down arrows. Search must stay before companion profiles. Header, bottom navigation, ad placement and safety footer cannot be moved. Saved companions stay unchanged. Hiding an announcement preserves its text.</p>
+              <input type="hidden" id="app-config-explore_layout" value="ASQRI">
+              <div class="founder-controls" style="flex-wrap:wrap"><label><input type="checkbox" id="app-config-announcement_visible" checked> Show announcement</label><button type="button" class="admin-btn" id="app-config-reset-layout">Reset layout draft</button></div>
+              <div id="app-config-layout-editor" style="display:grid;gap:6px;max-width:620px" aria-label="Explore section order"></div>
               <h4>Server-driven design</h4>
               <p class="panel-note">Works on compatible Android versions. Existing design is the default; preview and publish to a test account first.</p>
               <div class="founder-controls">
@@ -181,11 +186,16 @@
               <div id="app-config-preview" style="max-width:360px;margin:12px 0;padding:14px;border:1px solid #e5cdd9;border-radius:16px;background:#fdf6f9;color:#39152a">
                <p style="margin:0 0 8px;font-size:12px;color:#705464">Illustrative preview · no changes published</p>
                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><strong>Sathivo</strong><span id="app-config-preview-champion" aria-label="Champion icon style"></span></div>
+               <div id="app-config-preview-layout" style="display:flex;flex-direction:column">
                <div id="app-config-preview-banner" hidden style="border-radius:12px;padding:10px;color:white;margin-bottom:10px;overflow-wrap:anywhere"><strong id="app-config-preview-title"></strong><div id="app-config-preview-body"></div></div>
                <div id="app-config-preview-support" style="font-size:12px;margin:8px 0">Community Support</div>
+               <div id="app-config-preview-search" style="padding:10px;margin-bottom:8px;border:1px solid #e5cdd9;border-radius:12px;background:#fff;color:#705464;font-size:12px">Search city or town · Filters</div>
+               <div id="app-config-preview-results" style="margin-bottom:8px">
                <div id="app-config-preview-card" style="border:1px solid #e5cdd9;padding:12px;margin-bottom:8px;background:#fff;color:#39152a"><strong id="app-config-preview-profile-name" style="display:block">Companion preview</strong><span style="font-size:12px">Coffee · Conversation</span></div>
                <div style="display:grid;gap:7px"><span id="app-config-preview-explore" style="text-align:center;border-radius:10px;padding:8px;color:white;overflow-wrap:anywhere"></span><span id="app-config-preview-book" style="text-align:center;border-radius:10px;padding:8px;color:white;overflow-wrap:anywhere"></span></div>
+               </div>
                <div id="app-config-preview-invite" style="font-size:12px;margin:8px 0">Invite a friend</div>
+               </div>
                <div id="app-config-preview-nav" style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:12px;font-size:11px;text-align:center;background:#fff;border-radius:16px;padding:5px"><span id="app-config-preview-active-tab" style="border-radius:12px;padding:8px 2px;color:white">Explore</span><span style="padding:8px 2px">Requests</span><span style="padding:8px 2px">Chats</span><span style="padding:8px 2px">Account</span></div><small id="app-config-preview-nav-style"></small>
               </div>
               <h4>App announcement card</h4><div style="display:grid;gap:8px;max-width:620px"><label>Title <input id="app-config-banner_title" maxlength="100" style="width:100%"></label><label>Message <textarea id="app-config-banner_body" maxlength="400" rows="3" style="width:100%"></textarea></label><label>Color <select id="app-config-banner_color"><option value="burgundy">Sathivo burgundy</option><option value="slate">Slate</option><option value="teal">Teal</option></select></label><label>Banner style <select id="app-config-banner_style"><option value="classic">Classic</option><option value="festive">Festive / special occasion</option></select></label></div>
