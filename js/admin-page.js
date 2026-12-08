@@ -1,4 +1,5 @@
 import {initAppControl} from './admin-app-control.js?v=20261205-final-audit-1';
+import {initAdControls} from './admin-ad-controls.js?v=1';
 import {initDeletions,refreshDeletions} from './admin-deletions.js?v=20261126-1';
 import {initOfficialInbox,refreshOfficialInbox} from './admin-official-inbox.js?v=20261126-1';
 import {updateSidebarBadges,sidebarBadgeSections,sidebarReadAcknowledgements,safeBadgeCount} from './admin-sidebar-badges.js?v=20261122-manual-refresh-1';
@@ -537,7 +538,7 @@ async function init(){
     $('admin-email').textContent=user.email||a.data.role||'Authorized admin';
     $('refresh-dashboard').addEventListener('click',()=>void refreshAll());
     initFeaturePush();
-    if(a.data.role==='owner'){founder=initFounder(client);initAppControl(client);$('visual-founder-link').hidden=false;initDeletions();initOfficialInbox(client);}
+    if(a.data.role==='owner'){founder=initFounder(client);initAppControl(client);initAdControls(client);$('visual-founder-link').hidden=false;initDeletions();initOfficialInbox(client);}
     $('admin-content').hidden=false;
     setStatus('Loading admin data…');
     await refreshAll({includeHistory:false});startPresence();

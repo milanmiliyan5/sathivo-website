@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="admin-dashboard.css?v=20261126-deletion-1">
   <script defer src="assets/vendor/supabase-2.116.0.js"></script>
-  <script type="module" src="js/admin-page.js?v=20261205-final-audit-1"></script>
+  <script type="module" src="js/admin-page.js?v=20261208-ad-controls-1"></script>
 <link rel="stylesheet" href="official-support.css?v=20261126-1"><script type="module" src="js/admin-referrals.js?v=1"></script></head>
 <body class="admin-body">
   <div class="admin-app">
@@ -141,6 +141,16 @@
                <label><input type="checkbox" id="app-config-nearby"> Nearby Discovery</label>
                <label><input type="checkbox" id="app-config-ads"> Existing ad placements</label>
               </div>
+              <section id="founder-ad-controls" hidden style="border:1px solid var(--border,#d9cdd4);border-radius:14px;padding:16px;margin:16px 0">
+               <h4>Advertisement Control</h4>
+               <p class="panel-note">Global Android controls. Real ad delivery remains locked in the app. Compatible test builds use Google sample ads only. Existing ad placements switch above must also be enabled.</p>
+               <p id="ad-control-status" role="status">Load settings to begin.</p>
+               <label><input type="checkbox" id="ad-control-master_enabled" disabled> Master Ads ON/OFF</label>
+               <h5>Banner ads</h5><div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))"><label><input type="checkbox" id="ad-control-explore" disabled> Explore banner</label><label><input type="checkbox" id="ad-control-requests" disabled> Requests banner</label><label><input type="checkbox" id="ad-control-account" disabled> Account banner</label><label><input type="checkbox" id="ad-control-rankings" disabled> Top Companions banner</label></div>
+               <h5>Full-screen ads</h5><div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))"><label><input type="checkbox" id="ad-control-profile_back" disabled> Profile Back</label><label><input type="checkbox" id="ad-control-chat_open" disabled> Chat Open</label><label><input type="checkbox" id="ad-control-request_sent" disabled> Booking Successful</label><label><input type="checkbox" id="ad-control-profile_saved" disabled> Profile Update</label><label><input type="checkbox" id="ad-control-booking_completed" disabled> Booking Completed</label></div>
+               <div class="founder-controls" style="margin-top:12px;flex-wrap:wrap"><button type="button" class="admin-btn" id="ad-control-load">Load / refresh</button><button type="button" class="admin-btn" id="ad-control-save" disabled>Save ad settings</button><button type="button" class="admin-btn" id="ad-control-stop">Emergency: All ads OFF</button></div>
+               <p class="panel-note">Compatible foreground apps check approximately every 60 seconds. Offline or failed checks disable ads. An already-open full-screen ad may finish normally.</p>
+              </section>
               <h4>App version &amp; emergency controls</h4>
               <p class="panel-note">Global operational policy applies to compatible Android installs only. Zero disables a version requirement. Confirm a signed release is available to the intended Google Play track before setting a minimum build.</p>
               <div id="app-config-release-controls" style="display:grid;gap:8px;max-width:620px">
