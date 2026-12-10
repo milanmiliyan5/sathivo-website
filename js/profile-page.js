@@ -1,3 +1,4 @@
+import {bioContainsRestrictedContent,bioModerationMessage} from './bio-moderation.js?v=20261210-1';
 import {createProfileScrollReset} from './profile-scroll.js?v=20261125-profile-scroll-1';
 import {profileSectionCompletion,savedProfileTicks,nextProfileStage,stageAfterSave,availableProfileTabs,profileDraftChanged} from './profile-section-completion.js?v=20261125-persistent-ticks-1';
 import {experienceCategoryGroups,experienceCategories,experienceLabel,experienceSafetyNote,experienceVisual} from './experience-categories.js?v=20261123-pastels-1';
@@ -54,11 +55,18 @@ function setSaveFeedback(state){
  button.setAttribute('aria-busy',String(state==='saving'));
  if(state==='saved')saveFeedbackTimer=setTimeout(()=>setSaveFeedback('idle'),1400);
 }
+function syncBioModeration(){
+ const field=$('bio'),warning=$('bio-moderation-error');
+ const blocked=isCompanionKind()&&bioContainsRestrictedContent(field.value);
+ if(warning){warning.hidden=!blocked;warning.textContent=blocked?bioModerationMessage:'';}
+ field.setAttribute('aria-invalid',String(blocked));
+ $('save-profile').disabled=profileSaving||(profileTab==='personal'&&blocked);
+}
 function setProfileSaving(value){
  profileSaving=value;
  document.body.toggleAttribute('data-profile-saving',value);
  if(value){setSaveFeedback('saving');$('save-profile').disabled=true;}
- else $('save-profile').disabled=false;
+ else syncBioModeration();
 }
 function markSafetySaved(p){
  for(const [name,prefix] of [['adult_confirmed','adult'],['boundaries_accepted','boundaries']]){
@@ -84,6 +92,7 @@ function showProfileTab(name,{record=false,focus=false,resetScroll=false}={}){
  if(record&&changed)history.replaceState({...history.state,sathivoProfileTab:name},'',location.href);
  if(focus)$('profile-tab-'+name)?.focus({preventScroll:true});
  if(resetScroll)profileScroll.reset();
+ syncBioModeration();
 }
 function revealProfileControl(control){
  profileScroll.cancel();
@@ -258,6 +267,7 @@ function syncModeUI(){
  syncSafetyPlacement();
  $('profile-customer-companion-note').hidden=companion;
  syncSummaryPhoto();
+ syncBioModeration();
  $('profile-kind-hint').textContent=companion?'Manage public visibility in Privacy.':'Your customer profile stays private.';
  publishing?.syncMode();
  updateCompleteness();
@@ -317,7 +327,7 @@ function showSystemInfo(p){
  const joined=p?.joined_at||user?.created_at;
  $('joined-date').textContent=joined?'Member since '+new Intl.DateTimeFormat('en-IN',{month:'short',year:'numeric'}).format(new Date(joined)):'';
 }
-form.addEventListener('input',e=>{if(e.target.name==='profile_kind_choice')return;if(!profileSaving)setSaveFeedback('idle');dirty=true;updateCompleteness();});
+form.addEventListener('input',e=>{if(e.target.name==='profile_kind_choice')return;if(!profileSaving)setSaveFeedback('idle');dirty=true;updateCompleteness();syncBioModeration();});
 form.addEventListener('change',e=>{if(e.target.name==='profile_kind_choice')return;if(e.target.id==='profile_kind')syncModeUI();else{if(e.target.id==='gender')publishing?.syncMode();updateCompleteness();}});
 window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
 async function showPhoto(path) {
@@ -342,6 +352,7 @@ form.addEventListener('submit',async event=>{
  if(section!=='personal'&&!done.personal){fail('Save your Personal details first.','personal');return;}
  if(section==='privacy'&&!done.companion){fail('Save your Companion details first.','companion');return;}
  if(section==='personal'){
+  if(companion&&bioContainsRestrictedContent(draft.bio)){fail(bioModerationMessage,'personal',$('bio'));return;}
   if(draft.display_name.trim().length<2||draft.languages.trim().length<2){fail('Enter your name and languages (at least 2 characters).','personal');return;}
   resolveLocationId();draft.location_id=Number($('location_id').value);
   if(draft.city_name.trim().length<2||draft.city_name.trim().length>80||!locations.some(r=>r.id===draft.location_id&&r.state===$('state').value&&r.district===$('district').value)){fail('Choose your state and district and enter your city or town.','personal',$('city_name'));return;}
@@ -430,7 +441,7 @@ form.addEventListener('submit',async event=>{
   await publishing.recover();
   if(error.message?.includes('Visibility changed in another session'))showProfileTab('privacy',{record:true});
   const publicationFailed=privateSaved&&section==='privacy'&&publishing.selection().published;
-  message((publicationFailed?'Publication not confirmed. ':privateSaved?'Saved details. ':'')+(error.message||'Could not save. Please try again.')+(publicationFailed?' Review Privacy and save again.':''),true);updateCompleteness();
+  message((publicationFailed?'Publication not confirmed. ':privateSaved?'Saved details. ':'')+((error.message||'').includes('SATHIVO_BIO_RESTRICTED')?bioModerationMessage:(error.message||'Could not save. Please try again.'))+(publicationFailed?' Review Privacy and save again.':''),true);updateCompleteness();
  }finally{
   $('fields').disabled=false;publishing.setBusy(false);
   setProfileSaving(false);updateSectionTicks();setSaveFeedback(saveSucceeded?'saved':'idle');
@@ -499,7 +510,7 @@ async function init(){
     }
     if(isCompanionKind()&&avatarPath)await showPhoto(avatarPath);updateCompleteness();
     publishing.syncMode();updateSectionTicks();
-    $('fields').disabled=false;profileLoaded=true;
+    $('fields').disabled=false;profileLoaded=true;syncBioModeration();
     if(kindEnhanced&&(!p||new URLSearchParams(location.search).get('setup')==='1')){
       showProfileTab('personal',{record:false,resetScroll:true});openKindPicker();
       if(new URLSearchParams(location.search).get('setup')==='1'){const url=new URL(location.href);url.searchParams.delete('setup');history.replaceState(history.state,'',url.href);}
