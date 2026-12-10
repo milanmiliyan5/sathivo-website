@@ -1,8 +1,8 @@
 export const adsConfig={
   enabled:false,
-  testMode:true,
+  testMode:false,
   provider:'adsense',
   publisherId:'ca-pub-9377266871455870',
   slots:{'home-mid':''},
-  note:'Enable reviewed homepage units only after AdSense approval and valid unit IDs.'
+  note:'Ad-free product hold. Do not re-enable without explicit eligibility and release review.'
 };
