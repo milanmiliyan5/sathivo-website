@@ -9,7 +9,7 @@ test('manual and automatic profile tabs replace a single history entry',async()=
  const source=js.slice(js.indexOf('function showProfileTab('),js.indexOf('function revealProfileControl('));
  const stack=[{url:'account.html#account',state:null},{url:'profile.html',state:{sathivoProfileTab:'personal'}}];
  const history={get state(){return stack.at(-1).state;},replaceState(state,_title,url){stack[stack.length-1]={url,state};},pushState(){assert.fail('Profile tab created a Back entry');}};
- const context=vm.createContext({history,location:{href:'profile.html'},profileTab:'personal',savedSectionProfile:{},availableProfileTabs:()=>['personal','companion','privacy'],$:()=>({value:'companion',focus(){}}),profileScroll:{cancel(){},reset(){}},document:{querySelectorAll:()=>[]}});
+ const context=vm.createContext({history,location:{href:'profile.html'},profileTab:'personal',savedSectionProfile:{},availableProfileTabs:()=>['personal','companion','privacy'],$:()=>({value:'companion',focus(){}}),profileScroll:{cancel(){},reset(){}},syncBioModeration(){},document:{querySelectorAll:()=>[]}});
  vm.runInContext(source,context);
  for(const tab of ['companion','privacy','personal','privacy','companion'])vm.runInContext('showProfileTab('+JSON.stringify(tab)+',{record:true,focus:true,resetScroll:true})',context);
  assert.equal(stack.length,2);
