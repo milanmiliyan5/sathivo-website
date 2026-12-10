@@ -1,6 +1,6 @@
 export const adsConfig={
   enabled:false,
-  testMode:false,
+  testMode:true,
   provider:'adsense',
   publisherId:'ca-pub-9377266871455870',
   slots:{'home-mid':''},
