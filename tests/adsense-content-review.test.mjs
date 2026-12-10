@@ -28,7 +28,7 @@ test('Android coming-soon teaser has no download links and guide links remain',a
  assert.match(html,/<nav id="navigation"/);
  assert.match(html,/href="guides\.html">Guides<\/a>/);
  assert.match(html,/href="how-it-works\.html">How it works<\/a>/);
- assert.match(html,/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js/);
+ assert.doesNotMatch(html,/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js/);
  assert.match(await read('js/ads-config.js'),/enabled:false/);
 });
 test('Contact Us has real support form wired to existing handler, not an invented email address',async()=>{
