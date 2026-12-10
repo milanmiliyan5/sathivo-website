@@ -1,4 +1,7 @@
-export const bioModerationMessage="Your bio contains prohibited content. Sathivo allows strictly platonic companionship only. Please edit your bio.";
-const safe=new RegExp("(^|[^a-z0-9])(non[ -]+sexual|no[ -]+sex|no[ -]+dating|not[ -]+dating)(?=$|[^a-z0-9])",'gi');
-const restricted=new RegExp("(^|[^a-z0-9])(s[ ._-]*[e3€][ ._-]*x|sexual|sexy|escort|hook[ -]?up|dating|sugar[ -]+(daddy|baby)|(rental|rented|rent|temporary)[ -]+(boyfriend|girlfriend)|(boyfriend|girlfriend)[ -]+experience|romantic[ -]+(dating|moments|services?|conversations?)|happy[ -]+ending|adult[ -]+services?)(?=$|[^a-z0-9])",'i');
-export const bioContainsRestrictedContent=value=>restricted.test(String(value??'').toLowerCase().replace(safe,' '));
+export const bioModerationMessage="Please update your bio. Sathivo allows strictly platonic companionship, not sexual or paid romantic services.";
+const safe=new RegExp("(^|[^a-z0-9])(non[ -]+sexual|no[ -]+(sexual[ -]+services?|sex|dating|romantic[ -]+services?|escort[ -]+services?|hookups?)|not[ -]+(dating|offering[ -]+sexual[ -]+services?)|(same|opposite)[ -]+sex|sex[ -]+education)(?=$|[^a-z0-9])",'gi');
+const explicit=new RegExp("(^|[^a-z0-9])(s[ ._-]*[e3€][ ._-]*x|sexual|escort[ -]+(services?|for[ -]+hire)|hook[ -]?ups?|sugar[ -]+(daddy|baby)|happy[ -]+ending|adult[ -]+services?|boobs[ -]+sucking)(?=$|[^a-z0-9])",'i');
+const correction=new RegExp("(^|[^a-z0-9])((rental|rented|rent|temporary|paid)[ -]+(boyfriend|girlfriend)|(boyfriend|girlfriend)[ -]+(experience|for[ -]+hire)|romantic[ -]+(dating|services?)|(paid|casual)[ -]+dating|dating[ -]+(with[ -]+me|services?|for[ -]+hire)|escort[ -]+booking)(?=$|[^a-z0-9])",'i');
+const review=new RegExp("(^|[^a-z0-9])(dating|boyfriend|girlfriend|escort|sexy|massage|overnight|private[ -]+(room|companionship)|hotel|romantic[ -]+(moments|conversations?))(?=$|[^a-z0-9])",'i');
+export function classifyBio(value){const n=String(value??'').toLowerCase().replace(safe,' ');return explicit.test(n)?'block':correction.test(n)?'correction':review.test(n)?'review':'allow';}
+export const bioContainsRestrictedContent=value=>['block','correction'].includes(classifyBio(value));
