@@ -1,0 +1,4 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {bioContainsRestrictedContent} from '../js/bio-moderation.js';
+test('Restricted and benign bio examples',()=>{for(const [bio,blocked] of [["Sex",true],["I offer sex services",true],["S3x",true],["S€x",true],["s.e.x",true],["sexual services",true],["escort service",true],["Dating",true],["Rental boyfriend",true],["Boyfriend experience",true],["Romantic moments",true],["Non-sexual companionship",false],["No sex, strictly platonic",false],["Not dating, only coffee",false],["I love music and travelling",false],["Essex and Sussex",false],["Non-sexual companionship but sex available",true],["Friendly coffee companion",false],["My boyfriend likes music",false],["",false]])assert.equal(bioContainsRestrictedContent(bio),blocked,bio);});
