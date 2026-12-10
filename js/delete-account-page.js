@@ -19,9 +19,13 @@ async function submit(event){
   try{
     const login=await client.auth.signInWithPassword({email:user.email,password});
     if(login.error)throw Error('Password confirmation failed.');
+    if(login.data.user?.id!==user.id)throw Error('Account changed. Reload and confirm the correct account.');
+    const identity=await client.auth.getUser();
+    if(identity.error||identity.data.user?.id!==user.id)throw Error('Account changed. Reload and confirm the correct account.');
     status('Deleting your account and associated data…');
-    const {error}=await client.functions.invoke('delete-my-account',{body:{confirmation:'DELETE',reason:$('delete-reason').value,feedback:$('delete-feedback').value.trim().slice(0,500)}});
+    const {data,error}=await client.functions.invoke('delete-my-account',{body:{confirmation:'DELETE',reason:$('delete-reason').value,feedback:$('delete-feedback').value.trim().slice(0,500)}});
     if(error)throw error;
+    if(data?.ok!==true)throw Error('Deletion was not confirmed. Contact Support before retrying.');
     try{await client.auth.signOut({scope:'local'})}catch{}
     try{localStorage.removeItem('sathivo.auth.v1')}catch{}
     form.hidden=true;status('Your Sathivo account has been permanently deleted.','success');
