@@ -1,3 +1,5 @@
+import {avatarAsset} from './avatar-utils.js?v=20261121-avatars-1';
+import {photoReviewKind} from './photo-review.js?v=20261210-1';
 import {classifyBio} from './bio-moderation.js?v=20261210-2';
 import {initAppControl} from './admin-app-control.js?v=20261205-final-audit-1';
 import {initAdControls} from './admin-ad-controls.js?v=1';
@@ -314,11 +316,37 @@ function renderReports(){
   $('report-count').textContent=rows.length+' of '+reports.length+' report'+(reports.length===1?'':'s')+' shown.';
 }
 
+function photoReviewControl(r){
+ const host=node('div',undefined,'primary-cell'),kind=photoReviewKind(r);
+ const label={builtin:'Built-in avatar',uploaded:'Uploaded photo',unavailable:'Photo unavailable',private:'Not publicly visible'}[kind];
+ host.append(node('small',label));
+ if(!['builtin','uploaded'].includes(kind))return host;
+ const button=node('button','Review photo','admin-btn');button.type='button';
+ async function open(){
+  if(button.disabled)return;
+  button.disabled=true;button.textContent='Loading…';
+  try{
+   let src=kind==='builtin'?avatarAsset(r.photo_path):null;
+   if(kind==='uploaded'){
+    const {data,error}=await client.storage.from('listing-photos').createSignedUrl(r.photo_path,60);
+    if(error||!data?.signedUrl)throw Error('Photo unavailable');
+    src=data.signedUrl;
+   }
+   if(!host.isConnected)return;
+   if(!src)throw Error('Photo unavailable');
+   const img=node('img');img.alt='Profile photo for manual review';img.referrerPolicy='no-referrer';img.decoding='async';img.style.width='180px';img.style.maxWidth='100%';img.style.height='180px';img.style.objectFit='contain';
+   img.onerror=()=>{img.remove();button.disabled=false;button.textContent='Retry photo';button.onclick=open;};
+   img.src=src;host.append(img);button.textContent='Close photo';button.disabled=false;
+   button.onclick=()=>{img.remove();button.textContent='Review photo';button.onclick=open;};
+  }catch{if(host.isConnected){button.disabled=false;button.textContent='Retry photo';button.onclick=open;}}
+ }
+ button.onclick=open;host.append(button);return host;
+}
 function listingRow(r){
   const tr=node('tr'),companion=node('div',undefined,'primary-cell');
   companion.append(node('strong',r.display_name||'Unnamed companion'),node('small',String(r.bio||'No bio').slice(0,90)));
   const severity=classifyBio(r.bio),labels={allow:'No flag',review:'Context review',correction:'Bio correction',block:'Explicit content'};
-  companion.append(node('small',labels[severity]));
+  companion.append(node('small',labels[severity]),photoReviewControl(r));
   const actions=node('div',undefined,'action-group'),next=r.moderation_status==='active'?'suspended':'active';
   const b=node('button',r.moderation_status==='active'?'Suspend':'Restore','admin-btn'+(r.moderation_status==='active'?' danger':''));
   b.type='button';b.onclick=()=>void setListing(r.user_id,next);if(next==='active'&&['block','correction'].includes(severity)){b.disabled=true;b.title='Refresh after the user corrects their bio.';}actions.append(b);
@@ -327,7 +355,7 @@ function listingRow(r){
 }
 function renderListings(){
   const q=$('listing-search').value.trim().toLowerCase(),status=value('listing-status-filter');
-  const rows=listings.filter(r=>(!q||includesAny([r.display_name,r.bio,r.user_id,r.moderation_status],q))&&(status==='all'||(status==='bio-review'?classifyBio(r.bio)==='review':status==='bio-correction'?['block','correction'].includes(classifyBio(r.bio)):r.moderation_status===status)));
+  const rows=listings.filter(r=>(!q||includesAny([r.display_name,r.bio,r.user_id,r.moderation_status],q))&&(status==='all'||(status==='photo-uploaded'?photoReviewKind(r)==='uploaded':status==='photo-unavailable'?photoReviewKind(r)==='unavailable':status==='bio-review'?classifyBio(r.bio)==='review':status==='bio-correction'?['block','correction'].includes(classifyBio(r.bio)):r.moderation_status===status)));
   renderTablePage('listings',rows,listingRow,5,'No matching companion listings.');
   $('listing-count').textContent=rows.length+' of '+listings.length+' listing'+(listings.length===1?'':'s')+' shown.';
 }
@@ -366,7 +394,7 @@ function fetchRegisteredUsers(){
 async function fetchAllListings(){
   const rows=[];const size=250;
   for(let offset=0;offset<25000;offset+=size){
-    const result=await client.from('companion_listings').select('user_id,display_name,bio,published,moderation_status,moderation_note').order('user_id').range(offset,offset+size-1);
+    const result=await client.from('companion_listings').select('user_id,display_name,bio,published,moderation_status,moderation_note,photo_path').order('user_id').range(offset,offset+size-1);
     if(result.error)return result;
     rows.push(...(result.data||[]));
     if((result.data||[]).length<size)return {data:rows.sort((a,b)=>String(a.display_name||'').localeCompare(String(b.display_name||''))),error:null};
