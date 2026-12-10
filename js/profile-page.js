@@ -1,4 +1,4 @@
-import {bioContainsRestrictedContent,bioModerationMessage} from './bio-moderation.js?v=20261210-1';
+import {bioContainsRestrictedContent,bioModerationMessage} from './bio-moderation.js?v=20261210-2';
 import {createProfileScrollReset} from './profile-scroll.js?v=20261125-profile-scroll-1';
 import {profileSectionCompletion,savedProfileTicks,nextProfileStage,stageAfterSave,availableProfileTabs,profileDraftChanged} from './profile-section-completion.js?v=20261125-persistent-ticks-1';
 import {experienceCategoryGroups,experienceCategories,experienceLabel,experienceSafetyNote,experienceVisual} from './experience-categories.js?v=20261123-pastels-1';
