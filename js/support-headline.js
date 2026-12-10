@@ -1,36 +1,47 @@
 const shell=document.getElementById('support-headline');
 const endpoint='https://ujutlzjsgbqtlisecpnh.supabase.co/functions/v1/sathivo-contribution-recognition';
 if(shell){
- const track=shell.querySelector('.support-headline-track'),pause=shell.querySelector('.support-headline-pause'),viewport=shell.querySelector('.support-headline-window');
- let generation=0,controller=null,timer=null,expiry=null,lastKey='',lastGood=0,checkedAt=0,failures=0,group=null;
+ const track=shell.querySelector('.support-headline-track'),pause=shell.querySelector('.support-headline-pause');
+ let generation=0,controller=null,timer=null,expiry=null,lastKey='',lastGood=0,checkedAt=0,failures=0,group=null,rotation=null,currentIndex=0;
  const RETRY=[2000,5000,15000,30000,60000,300000],POLL=300000,STALE=POLL+15000;
  const signalKey='sathivo.support-headline.changed.v1';
  const readSignal=()=>{try{return localStorage.getItem(signalKey)||'';}catch{return '';}};
  let seenSignal=readSignal();
+ function stopRotation(){clearTimeout(rotation);rotation=null;}
+ function showCurrent(index){
+  if(!group||!group.children.length)return;
+  currentIndex=index%group.children.length;
+  Array.from(group.children).forEach((item,i)=>{
+   item.classList.toggle('is-current',i===currentIndex);
+   item.setAttribute('aria-hidden',String(i!==currentIndex));
+  });
+ }
+ function startRotation(){
+  stopRotation();
+  if(document.hidden||!group||group.children.length<2||shell.classList.contains('is-paused'))return;
+  rotation=setTimeout(()=>{rotation=null;showCurrent(currentIndex+1);startRotation();},3000);
+ }
  function setPaused(paused){
   shell.classList.toggle('is-paused',paused);
   pause.setAttribute('aria-pressed',String(paused));
   pause.setAttribute('aria-label',paused?'Resume contribution headline':'Pause contribution headline');
   pause.title=paused?'Resume headline':'Pause headline';
+  if(paused)stopRotation();else startRotation();
  }
  pause.addEventListener('click',()=>setPaused(!shell.classList.contains('is-paused')));
  function fallback(){
-  lastKey='';lastGood=0;group=null;
+  stopRotation();lastKey='';lastGood=0;group=null;currentIndex=0;
   shell.classList.add('is-fallback');shell.hidden=false;pause.hidden=true;
   track.replaceChildren();
   const message=document.createElement('span');message.className='support-headline-fallback';
   message.textContent='Help Sathivo grow with your support.';
   track.append(message);
  }
- function resize(){
-  if(!group)return;
-  const width=group.getBoundingClientRect().width;
-  shell.style.setProperty('--support-duration',Math.max(12,width/30)+'s');
- }
  function set(items){
   const key=JSON.stringify(items);
   lastGood=Date.now();
-  if(key===lastKey&&group)return;
+  if(key===lastKey&&group){if(!rotation)startRotation();return;}
+  stopRotation();
   lastKey=key;
   group=document.createElement('span');group.className='support-headline-set';
   for(const item of items){
@@ -39,10 +50,8 @@ if(shell){
    const amount=document.createElement('strong');amount.className='support-headline-amount';amount.textContent='₹'+(item.amount_paise/100).toLocaleString('en-IN');
    span.append(name,amount);group.append(span);
   }
-  const copy=group.cloneNode(true);copy.setAttribute('aria-hidden','true');
-  track.style.animation='none';track.replaceChildren(group,copy);shell.hidden=false;pause.hidden=false;shell.classList.remove('is-fallback');
-  void track.offsetWidth;track.style.animation='';
-  resize();
+  track.replaceChildren(group);shell.hidden=false;pause.hidden=false;shell.classList.remove('is-fallback');
+  showCurrent(0);startRotation();
  }
  function schedule(delay){
   clearTimeout(timer);timer=null;
@@ -80,7 +89,7 @@ if(shell){
   }finally{clearTimeout(timeout);if(controller===current)controller=null;}
  }
  function suspend(){
-  clearTimeout(timer);timer=null;clearTimeout(expiry);expiry=null;
+  stopRotation();clearTimeout(timer);timer=null;clearTimeout(expiry);expiry=null;
   if(controller){generation++;controller.abort();controller=null;}
  }
  function resume(){
@@ -88,6 +97,7 @@ if(shell){
   if(readSignal()!==seenSignal){refresh();return;}
   if(controller)return;
   armExpiry();
+  if(!rotation)startRotation();
   const remaining=checkedAt?POLL-(Date.now()-checkedAt):0;
   if(!failures&&remaining>0){schedule(remaining);return;}
   void load();
@@ -104,7 +114,6 @@ if(shell){
  window.addEventListener('pageshow',event=>{if(event.persisted)resume();});
  window.addEventListener('pagehide',suspend);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else resume();});
- if(typeof ResizeObserver==='function')new ResizeObserver(resize).observe(viewport);
  // Never store contributor identities in persistent browser storage. Keep the
  // strip visible with honest, neutral copy while the live feed is unavailable.
  fallback();resume();

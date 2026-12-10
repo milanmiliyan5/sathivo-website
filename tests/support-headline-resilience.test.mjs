@@ -21,7 +21,7 @@ function fixture(responses,{hidden=false}={}){
  shell.querySelector=s=>({'.support-headline-track':track,'.support-headline-pause':pause,'.support-headline-window':viewport})[s];
  const document=new El(),window=new El();document.getElementById=()=>shell;document.createElement=()=>new El();document.hidden=hidden;
  const timers=new Map();let next=0,calls=0;
- vm.runInNewContext(script,{document,window,AbortController,Date,fetch:async()=>{calls++;const r=responses.shift();if(r instanceof Error)throw r;return {ok:true,json:async()=>({items:r})};},setTimeout:(fn,delay)=>{timers.set(++next,{fn,delay});return next;},clearTimeout:id=>timers.delete(id)});
+ vm.runInNewContext(script,{document,window,AbortController,Date,fetch:async()=>{calls++;const r=responses.shift();if(r instanceof Error)throw r;return {ok:true,json:async()=>({items:r})};},setTimeout:(fn,delay)=>{const id=++next;timers.set(id,{fn:()=>{timers.delete(id);fn();},delay});return id;},clearTimeout:id=>timers.delete(id)});
  return {shell,track,pause,document,window,timers,calls:()=>calls};
 }
 const item=name=>[{name,amount_paise:5000}];
@@ -64,4 +64,23 @@ test('consent invalidation in a hidden tab waits for visibility',async()=>{
  assert.equal(f.calls(),1);assert.ok(f.shell.classList.contains('is-fallback'));
  f.document.hidden=false;f.document.events.visibilitychange();await flush();
  assert.equal(f.calls(),2);assert.equal(f.track.children[0].children[0].children[0].textContent,'New');
+});
+
+test('spotlight rotates real names every three seconds and pause stops rotation',async()=>{
+ const f=fixture([[{name:'First',amount_paise:1000},{name:'Second',amount_paise:2500}]]);await flush();
+ const entries=f.track.children[0].children;
+ assert.equal(entries.length,2);assert.ok(entries[0].classList.contains('is-current'));
+ assert.equal(entries[1].attrs['aria-hidden'],'true');
+ const tick=[...f.timers.values()].find(t=>t.delay===3000);assert.ok(tick);tick.fn();
+ assert.ok(entries[1].classList.contains('is-current'));assert.equal(entries[0].attrs['aria-hidden'],'true');
+ f.pause.events.click();assert.ok(f.shell.classList.contains('is-paused'));
+ assert.ok(![...f.timers.values()].some(t=>t.delay===3000));
+ f.pause.events.click();assert.ok([...f.timers.values()].some(t=>t.delay===3000));
+ f.document.hidden=true;f.document.events.visibilitychange();assert.equal(f.timers.size,0);
+});
+test('spotlight retains contribution link, consent copy and responsive reduced-motion styles',()=>{
+ assert.match(html,/Supporter spotlight/);assert.match(html,/Support Now/);assert.match(html,/Featured with permission/);
+ assert.doesNotMatch(html,/Your name could be here/i);
+ assert.match(css,/overflow-wrap:anywhere/);assert.match(css,/@media\(max-width:640px\)/);
+ assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
 });
