@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import {bioContainsRestrictedContent,bioModerationMessage} from '../js/bio-moderation.js';
 import {readFileSync} from 'node:fs';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const js=read('js/profile-page.js'),html=read('profile.html');
 test('save feedback is immediate, resets on error, and briefly acknowledges success',()=>{
- const nodes={'save-profile':{dataset:{},setAttribute(k,v){this[k]=v;}}};
+ const nodes={'save-profile':{dataset:{},setAttribute(k,v){this[k]=v;}},bio:{value:'Friendly coffee companion',setAttribute(k,v){this[k]=v;}},'bio-moderation-error':{}};
  let timeout;
- const ctx=vm.createContext({$:id=>nodes[id],document:{body:{toggleAttribute(k,v){this[k]=v;}}},clearTimeout(){timeout=null;},setTimeout(fn){timeout=fn;return 1;}});
+ const ctx=vm.createContext({$:id=>nodes[id],isCompanionKind:()=>true,profileTab:'personal',bioContainsRestrictedContent,bioModerationMessage,document:{body:{toggleAttribute(k,v){this[k]=v;}}},clearTimeout(){timeout=null;},setTimeout(fn){timeout=fn;return 1;}});
  const helpers=js.slice(js.indexOf('let profileSaving=false'),js.indexOf('function markSafetySaved'));
  vm.runInContext(helpers+'\nsetProfileSaving(true);',ctx);
  assert.equal(nodes['save-profile'].textContent,'Saving…');
@@ -21,6 +22,8 @@ test('save feedback is immediate, resets on error, and briefly acknowledges succ
  assert.equal(nodes['save-profile'].textContent,'Saved successfully');
  timeout();
  assert.equal(nodes['save-profile'].textContent,'Save');
+ nodes.bio.value='Sex';vm.runInContext('syncBioModeration()',ctx);assert.equal(nodes['save-profile'].disabled,true);assert.equal(nodes['bio-moderation-error'].hidden,false);
+ nodes.bio.value='Coffee date';vm.runInContext('syncBioModeration()',ctx);assert.equal(nodes['save-profile'].disabled,false);assert.equal(nodes['bio-moderation-error'].hidden,true);
 });
 test('save retains draft locks and privacy checks but removes transient fading',()=>{
  assert.match(js,/if\(!user\|\|!profileLoaded\|\|profileSaving\|\|\$\('fields'\)\.disabled\)return/);
