@@ -69,9 +69,19 @@ const studioPresets={
  new_year:{theme_preset:'winter',background_style:'gradient',card_style:'gold',button_shape:'pill',nav_color:'slate',cta_color:'slate',banner_style:'festive'},
  original:{},
 };
-const defaults={top_companions:true,referral:true,nearby:true,ads:true,banner_title:'',banner_body:'',banner_color:'burgundy',champion_style:'glass',cta_color:'default',explore_cta:'Get to know',book_cta:'Book Now',contribution_headline:true,invite_tile:true,banner_style:'classic',latest_build:0,minimum_build:0,maintenance_mode:false,maintenance_message:'',...studioDefaults,explore_layout:layoutDefault,announcement_visible:true,...popupDefaults,...scheduleDefaults,...rolloutDefaults};
+const defaults={top_companions:true,referral:true,nearby:true,ads:false,banner_title:'',banner_body:'',banner_color:'burgundy',champion_style:'glass',cta_color:'default',explore_cta:'Get to know',book_cta:'Book Now',contribution_headline:true,invite_tile:true,banner_style:'classic',latest_build:0,minimum_build:0,maintenance_mode:false,maintenance_message:'',...studioDefaults,explore_layout:layoutDefault,announcement_visible:true,...popupDefaults,...scheduleDefaults,...rolloutDefaults};
 const colors={default:'#6B2146',burgundy:'#6B2146',teal:'#175E59',slate:'#35465B',gold:'#805019'};
 const styles={glass:'Glossy trophy',classic:'Classic trophy',crown:'Premium award',badge:'Medal badge'};
+// Release hold: no founder draft, imported backup or history restore may enable ads.
+export function protectPublishedConfig(config){return config===null?null:{...config,ads:false};}
+export function changedConfigKeys(before,after){
+ if(after===null)return ['Clear selected-account override'];
+ const base={...defaults,...(before||{})},next={...defaults,...after};
+ return Object.keys(defaults).filter(key=>!Object.is(base[key],next[key]));
+}
+export function pauseVisualCampaigns(config){
+ return protectPublishedConfig({...config,popup_enabled:false,schedule_enabled:false,rollout_enabled:false,rollout_percent:0});
+}
 export function initAppControl(client){
  const root=document.getElementById('app-control-center');if(!root)return;
  root.hidden=false;
@@ -83,6 +93,11 @@ export function initAppControl(client){
  function updateScope(){
   for(const k of releaseKeys)q('app-config-'+k).disabled=scope.value!=='all'||busy;
   q('app-config-emergency-reset').disabled=scope.value!=='all'||busy||!loaded;
+  q('app-config-pause-campaigns').disabled=scope.value!=='all'||busy||!loaded||!published;
+  q('app-config-discard-draft').disabled=busy||!loaded;
+  q('app-config-publish').disabled=busy||!loaded;
+  q('app-config-restore').disabled=busy||!loaded||!rows.length;
+  q('app-config-ads').disabled=true;
   for(const k of rolloutKeys)q('app-config-'+k).disabled=scope.value!=='all'||busy;
   for(const id of ['publish-rollout','stop-rollout','reset-rollout'])q('app-config-'+id).disabled=scope.value!=='all'||busy||!loaded;
   for(const button of q('app-config-rollout-stages').querySelectorAll('button'))button.disabled=scope.value!=='all'||busy||!loaded;
@@ -90,7 +105,7 @@ export function initAppControl(client){
  const cols='id,target_user,config,created_at';
  let rows=[],loaded=false,loadedTarget=null,busy=false;
  function audience(){if(scope.value==='all')return null;const value=target.value.trim();if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value))throw Error('Enter the selected account user UUID.');return value.toLowerCase();}
- function setForm(c){c={...defaults,...c};for(const k of keys)q('app-config-'+k).checked=c[k];for(const k of fields)q('app-config-'+k).value=c[k];for(const k of scheduleTimeKeys)q('app-config-'+k).value=formatScheduleIST(c[k]);for(const k of rolloutKeys){const el=q('app-config-'+k);if(k==='rollout_enabled')el.checked=c[k];else el.value=c[k];}for(const k of releaseKeys){const el=q('app-config-'+k);if(k==='maintenance_mode')el.checked=c[k];else el.value=c[k];}preview();}
+ function setForm(c){c=protectPublishedConfig({...defaults,...c});for(const k of keys)q('app-config-'+k).checked=c[k];for(const k of fields)q('app-config-'+k).value=c[k];for(const k of scheduleTimeKeys)q('app-config-'+k).value=formatScheduleIST(c[k]);for(const k of rolloutKeys){const el=q('app-config-'+k);if(k==='rollout_enabled')el.checked=c[k];else el.value=c[k];}for(const k of releaseKeys){const el=q('app-config-'+k);if(k==='maintenance_mode')el.checked=c[k];else el.value=c[k];}preview();}
  function form(){
   const c=Object.fromEntries([...keys.map(k=>[k,q('app-config-'+k).checked]),...fields.map(k=>[k,q('app-config-'+k).value.trim()])]);
   for(const k of scheduleTimeKeys)c[k]=parseScheduleIST(q('app-config-'+k).value);
@@ -201,8 +216,14 @@ export function initAppControl(client){
   return true;
  }
  function lock(v){busy=v;for(const el of root.querySelectorAll('button'))el.disabled=v;scope.disabled=v;target.disabled=v;q('app-config-import').disabled=v;updateScope();renderLayoutEditor(form());}
- function invalidate(){loaded=false;published=null;loadedGlobalVersion=null;history.replaceChildren();target.hidden=scope.value==='all';status.textContent='Load this audience before publishing.';updateScope();renderLayoutEditor(form());}
- async function load(){if(busy)return;lock(true);loaded=false;try{
+ function renderPublishedSummary(){
+  const summary=q('app-config-published-summary');
+  if(!loaded){summary.textContent='Load a configuration to view published settings.';return;}
+  const c={...defaults,...published};
+  summary.textContent=['Published '+(rows[0]?'v'+rows[0].id:'inherited/default'),'Maintenance: '+(c.maintenance_mode?'ON':'OFF'),'Minimum build: '+(c.minimum_build||'none'),'Popup: '+(c.popup_enabled?'ON':'OFF'),'Schedule: '+(c.schedule_enabled?'ON':'OFF'),'Rollout: '+(c.rollout_enabled?c.rollout_percent+'%':'OFF'),'Legacy ads flag: '+(c.ads?'ON (release hold applies)':'OFF')].join(' · ');
+ }
+ function invalidate(){loaded=false;published=null;loadedGlobalVersion=null;history.replaceChildren();renderPublishedSummary();target.hidden=scope.value==='all';status.textContent='Load this audience before publishing.';updateScope();renderLayoutEditor(form());}
+ async function load(){if(busy)return;lock(true);loaded=false;renderPublishedSummary();try{
    const a=audience();let query=client.from('app_config_versions').select(cols).order('id',{ascending:false}).limit(20);
    query=a?query.eq('target_user',a):query.is('target_user',null);
    const {data,error}=await query;if(error)throw error;rows=data||[];
@@ -210,13 +231,16 @@ export function initAppControl(client){
    if(!config&&a){const g=await client.from('app_config_versions').select('id,config').is('target_user',null).order('id',{ascending:false}).limit(1).maybeSingle();if(g.error)throw g.error;config=g.data?.config;loadedGlobalVersion=g.data?.id??null;}
    setForm(config);published=config?structuredClone(config):null;loadedTarget=a;loaded=true;history.replaceChildren();
    for(const row of rows){const opt=document.createElement('option');opt.value=String(row.id);opt.textContent='Version '+row.id+' · '+new Date(row.created_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+(row.config===null?' · inherit global':'');history.append(opt);}
-   status.textContent='Loaded '+(a?'selected account':'all users')+' · '+(rows[0]?'version '+rows[0].id:'no override');
+   status.textContent='Loaded '+(a?'selected account':'all users')+' · '+(rows[0]?'version '+rows[0].id:'no override');renderPublishedSummary();
  }catch(e){status.textContent=e.message||'Could not load configuration.';}finally{lock(false);}}
  async function publish(config){if(busy||!loaded)return;let a;try{a=audience();if(a!==loadedTarget)throw Error('Load the selected audience first.');}catch(e){status.textContent=e.message;return;}
+ config=protectPublishedConfig(config);
  try{validate(config);}catch(e){status.textContent=e.message;return;}
  if(a&&config!==null){config={...config};for(const k of [...releaseKeys,...rolloutKeys])delete config[k];}
  if(!a&&config?.minimum_build>0&&!window.confirm('Confirm a compatible signed build is available on Google Play. This may require eligible users to update. Continue?'))return;
- if(!window.confirm('Publish to '+(a?'this selected account':'ALL compatible Android users')+'?'))return;
+ const changes=changedConfigKeys(published,config);
+ const summary=changes.length?changes.map(k=>k.replaceAll('_',' ')).join(', '):'No effective setting changes';
+ if(!window.confirm('Publish to '+(a?'this selected account':'ALL compatible Android users')+'?\n\nChanged settings: '+summary+'\n\nAdvertisements stay OFF. Membership remains unavailable.'))return;
  lock(true);try{
   const latest=async targetUser=>{
    let query=client.from('app_config_versions').select('id').order('id',{ascending:false}).limit(1);
@@ -224,7 +248,7 @@ export function initAppControl(client){
    const result=await query.maybeSingle();if(result.error)throw result.error;return result.data?.id??null;
   };
   if(await latest(a)!==(rows[0]?.id??null)||(a&&loadedGlobalVersion!==null&&await latest(null)!==loadedGlobalVersion)){
-   loaded=false;throw Error('Configuration changed in another session. Reload the audience and review before publishing.');
+   loaded=false;renderPublishedSummary();throw Error('Configuration changed in another session. Reload the audience and review before publishing.');
   }
   const {error}=await client.from('app_config_versions').insert({target_user:a,config});if(error)throw error;status.textContent='Published.';}catch(e){status.textContent=e.message||'Publish failed.';lock(false);return;}lock(false);await load();}
  scope.addEventListener('change',invalidate);target.addEventListener('input',invalidate);
@@ -292,6 +316,13 @@ export function initAppControl(client){
    validate(data.config);setForm(data.config);
    status.textContent='Backup loaded for preview only. Review before publishing.';
   }catch(e){status.textContent=e.message||'Could not load backup.';}
+ });
+ q('app-config-discard-draft').addEventListener('click',()=>{
+  if(!loaded||busy)return;setForm(published);status.textContent='Draft discarded. Published configuration unchanged.';
+ });
+ q('app-config-pause-campaigns').addEventListener('click',()=>{
+  if(!loaded||busy||loadedTarget!==null||!published)return;
+  void publish(pauseVisualCampaigns(published));
  });
  q('app-config-emergency-reset').addEventListener('click',()=>{
   if(!loaded||loadedTarget!==null||!published)return;
