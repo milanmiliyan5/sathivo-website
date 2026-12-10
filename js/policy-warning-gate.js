@@ -1,5 +1,6 @@
 // Account-specific mandatory policy warning. Server-side triggers enforce the lock.
 import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
+import './profile-safety-popup.js?v=20261210-1';
 let client,dialog,checking=false,shownFor=null;
 const $=(selector,root=document)=>root.querySelector(selector);
 const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
