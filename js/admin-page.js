@@ -1,3 +1,4 @@
+import {classifyBio} from './bio-moderation.js?v=20261210-2';
 import {initAppControl} from './admin-app-control.js?v=20261205-final-audit-1';
 import {initAdControls} from './admin-ad-controls.js?v=1';
 import {initDeletions,refreshDeletions} from './admin-deletions.js?v=20261126-1';
@@ -316,15 +317,17 @@ function renderReports(){
 function listingRow(r){
   const tr=node('tr'),companion=node('div',undefined,'primary-cell');
   companion.append(node('strong',r.display_name||'Unnamed companion'),node('small',String(r.bio||'No bio').slice(0,90)));
+  const severity=classifyBio(r.bio),labels={allow:'No flag',review:'Context review',correction:'Bio correction',block:'Explicit content'};
+  companion.append(node('small',labels[severity]));
   const actions=node('div',undefined,'action-group'),next=r.moderation_status==='active'?'suspended':'active';
   const b=node('button',r.moderation_status==='active'?'Suspend':'Restore','admin-btn'+(r.moderation_status==='active'?' danger':''));
-  b.type='button';b.onclick=()=>void setListing(r.user_id,next);actions.append(b);
-  tr.append(td('Companion',companion),td('Bio',String(r.bio||'—').slice(0,120)),td('Published',r.published?'Yes':'No'),td('Status',pill(r.moderation_status)),td('Action',actions));
+  b.type='button';b.onclick=()=>void setListing(r.user_id,next);if(next==='active'&&['block','correction'].includes(severity)){b.disabled=true;b.title='Refresh after the user corrects their bio.';}actions.append(b);
+  tr.append(td('Companion',companion),td('Bio',String(r.bio||'—')),td('Published',r.published?'Yes':'No'),td('Status',pill(r.moderation_status)),td('Action',actions));
   return tr;
 }
 function renderListings(){
   const q=$('listing-search').value.trim().toLowerCase(),status=value('listing-status-filter');
-  const rows=listings.filter(r=>(!q||includesAny([r.display_name,r.bio,r.user_id,r.moderation_status],q))&&(status==='all'||r.moderation_status===status));
+  const rows=listings.filter(r=>(!q||includesAny([r.display_name,r.bio,r.user_id,r.moderation_status],q))&&(status==='all'||(status==='bio-review'?classifyBio(r.bio)==='review':status==='bio-correction'?['block','correction'].includes(classifyBio(r.bio)):r.moderation_status===status)));
   renderTablePage('listings',rows,listingRow,5,'No matching companion listings.');
   $('listing-count').textContent=rows.length+' of '+listings.length+' listing'+(listings.length===1?'':'s')+' shown.';
 }
@@ -360,10 +363,20 @@ function fetchRegisteredUsers(){
   if(!accountRequest)accountRequest=Promise.resolve().then(()=>client.functions.invoke('admin-users-list')).catch(error=>({data:null,error})).finally(()=>{accountRequest=null});
   return accountRequest;
 }
+async function fetchAllListings(){
+  const rows=[];const size=250;
+  for(let offset=0;offset<25000;offset+=size){
+    const result=await client.from('companion_listings').select('user_id,display_name,bio,published,moderation_status,moderation_note').order('user_id').range(offset,offset+size-1);
+    if(result.error)return result;
+    rows.push(...(result.data||[]));
+    if((result.data||[]).length<size)return {data:rows.sort((a,b)=>String(a.display_name||'').localeCompare(String(b.display_name||''))),error:null};
+  }
+  return {data:null,error:new Error('Listing snapshot exceeds moderation scan limit. Contact support.')};
+}
 async function load(){
   const [rr,ll,pp,ss,bb,warnings]=await Promise.all([
     client.from('user_reports').select('id,reporter_id,reported_user_id,booking_id,reason,details,status,created_at').order('created_at',{ascending:false}).limit(250),
-    client.from('companion_listings').select('user_id,display_name,bio,published,moderation_status,moderation_note').order('display_name').limit(500),
+    fetchAllListings(),
     fetchRegisteredUsers(),
     client.from('support_requests').select('id,email,category,subject,message,status,rating,feedback_type,created_at').order('created_at',{ascending:false}).limit(500),
     client.from('booking_requests').select('id,customer_id,companion_id,category,meeting_mode,requested_for,duration_minutes,status,created_at,customer_display_name,companion_display_name,listed_hourly_rate,offered_hourly_rate,agreed_hourly_rate,cancel_reason,cancel_note,cancelled_by,cancelled_at').order('created_at',{ascending:false}).limit(500),
