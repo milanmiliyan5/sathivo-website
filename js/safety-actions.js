@@ -21,13 +21,13 @@ const openDialog=(dialog,resolve)=>{
  dialog.addEventListener('close',()=>{dialog.remove();resolve(dialog.returnValue==='submitted')},{once:true});
  dialog.showModal();
 };
-export function openSafetyReport({client,reporterId,reportedUserId,bookingId=null}){
+export function openSafetyReport({client,reporterId,reportedUserId,bookingId=null,messageId=null}){
  return new Promise(resolve=>{
   if(!client||!reporterId||!reportedUserId||reporterId===reportedUserId){resolve(false);return;}
   const dialog=make('dialog',undefined,'sathivo-safety-dialog');
   const form=make('form',undefined,'sathivo-safety-form');
   form.noValidate=true;
-  const heading=make('h2','Report a safety concern');
+  const heading=make('h2',messageId?'Report message':'Report a safety concern');
   heading.id='safety-report-heading';
   dialog.setAttribute('aria-labelledby',heading.id);
   const intro=make('p','Choose a reason and tell our team what happened. Your report goes to Sathivo admins for review. The other person will not see your report details.');
@@ -37,6 +37,7 @@ export function openSafetyReport({client,reporterId,reportedUserId,bookingId=nul
   const blank=make('option','Select a reason');blank.value='';select.append(blank);
   reasons.forEach(([value,title])=>{const opt=make('option',title);opt.value=value;select.append(opt)});
   label.append(select);
+  const messageNotice=make('p','Only the selected text message will be linked to this report. Sathivo admins may review it.','sathivo-safety-fineprint');messageNotice.hidden=!messageId;
   const childNote=make('p','Do not attach or forward suspected illegal imagery.','sathivo-safety-fineprint');
   childNote.hidden=true;
   select.addEventListener('change',()=>{childNote.hidden=!['underage','child-safety'].includes(select.value);});
@@ -50,7 +51,7 @@ export function openSafetyReport({client,reporterId,reportedUserId,bookingId=nul
   const cancel=make('button','Not now','button button-outline');cancel.type='button';
   const submit=make('button','Submit report','button button-primary');submit.type='submit';
   actions.append(cancel,submit);
-  form.append(heading,intro,label,childNote,detailsLabel,note,message,actions);
+  form.append(heading,intro,messageNotice,label,childNote,detailsLabel,note,message,actions);
   dialog.append(form);
   cancel.onclick=()=>dialog.close('cancelled');
   form.addEventListener('submit',async event=>{
@@ -61,6 +62,7 @@ export function openSafetyReport({client,reporterId,reportedUserId,bookingId=nul
    try{
     const entry={reporter_id:reporterId,reported_user_id:reportedUserId,reason:select.value,details:details.value.trim()};
     if(bookingId)entry.booking_id=bookingId;
+    if(messageId)entry.reported_message_id=messageId;
     const {error}=await client.from('user_reports').insert(entry);
     if(error)throw error;
     dialog.close('submitted');
