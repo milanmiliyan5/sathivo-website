@@ -303,7 +303,7 @@ const urgentChildReport=r=>childSafetyReport(r)&&['open','reviewed'].includes(r.
 function reportRow(r){
   const tr=node('tr'),details=node('div',undefined,'primary-cell');
   details.append(node('strong',String(r.details||'No extra details.').slice(0,100)),node('small',r.booking_id?'Booking '+String(r.booking_id).slice(0,8):'No booking linked'));
-  if(childSafetyReport(r)){
+  {
     const disclosure=node('details'),summary=node('summary','Review full report');
     disclosure.append(summary,node('p',String(r.details||'No extra details.')),node('small','Reported member: '+r.reported_user_id),node('small','Reporter: '+r.reporter_id));
     details.append(disclosure);
