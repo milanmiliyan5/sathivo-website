@@ -11,7 +11,7 @@ test('Delete for me and Delete for everyone appear only in a message-specific di
  assert.match(html,/<dialog id="message-delete-dialog"/);
  assert.match(html,/id="message-delete-everyone"[^>]*hidden/);
  assert.match(html,/Other people may already have seen or saved it/);
- assert.match(js,/selectedDeleteMessage=\{id:r\.id,isMine:r\.sender_id===user\.id,isRedacted:Boolean\(r\.deleted_for_everyone_at\)\}/);
+ assert.match(js,/selectedDeleteMessage=\{id:r\.id,isMine:r\.sender_id===user\.id,isRedacted:Boolean\(r\.deleted_for_everyone_at\),canReport:/);
  assert.match(js,/\$\('message-delete-everyone'\)\.hidden=!selectedDeleteMessage\.isMine\|\|selectedDeleteMessage\.isRedacted/);
  assert.match(js,/scope==='everyone'[\s\S]*?if\(!selected\.isMine\|\|selected\.isRedacted\)return/);
  assert.match(js,/client\.functions\.invoke\('delete-chat-message'/);
