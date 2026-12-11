@@ -298,22 +298,29 @@ function renderFeedback(){
   metric('metric-feedback',all.filter(r=>['open','reviewed'].includes(r.status)).length);
 }
 
+const childSafetyReport=r=>['underage','child-safety'].includes(r.reason);
+const urgentChildReport=r=>childSafetyReport(r)&&['open','reviewed'].includes(r.status);
 function reportRow(r){
   const tr=node('tr'),details=node('div',undefined,'primary-cell');
   details.append(node('strong',String(r.details||'No extra details.').slice(0,100)),node('small',r.booking_id?'Booking '+String(r.booking_id).slice(0,8):'No booking linked'));
+  if(childSafetyReport(r)){
+    const disclosure=node('details'),summary=node('summary','Review full report');
+    disclosure.append(summary,node('p',String(r.details||'No extra details.')),node('small','Reported member: '+r.reported_user_id),node('small','Reporter: '+r.reporter_id));
+    details.append(disclosure);
+  }
   const warning=policyWarnings.find(w=>w.source_report_id===r.id);
   if(warning)details.append(node('small',warning.acknowledged_at?'⚑ Policy warning: Acknowledged '+fmtDateTime(warning.acknowledged_at):'⚠ Policy warning: Pending acknowledgment'));
 
   const actions=node('div',undefined,'action-group');
   for(const s of ['reviewed','actioned','dismissed']){const b=node('button',s,'admin-btn');b.type='button';b.onclick=()=>void setReport(r.id,s);actions.append(b)}
-  tr.append(td('Reason',r.reason||'—'),td('Details',details),td('Date',fmtDateTime(r.created_at)),td('Status',pill(r.status)),td('Action',actions));
+  tr.append(td('Reason',childSafetyReport(r)?(urgentChildReport(r)?'Priority · ':'')+(r.reason==='underage'?'Suspected underage user':'Child safety concern'):r.reason||'—'),td('Details',details),td('Date',fmtDateTime(r.created_at)),td('Status',pill(r.status)),td('Action',actions));
   return tr;
 }
 function renderReports(){
   const q=$('report-search').value.trim().toLowerCase(),status=value('report-status-filter');
-  const rows=reports.filter(r=>(!q||includesAny([r.reason,r.details,r.status,r.booking_id,r.reporter_id,r.reported_user_id],q))&&(status==='all'||r.status===status));
+  const rows=reports.filter(r=>(!q||includesAny([r.reason,r.details,r.status,r.booking_id,r.reporter_id,r.reported_user_id],q))&&(status==='all'||(status==='child-priority'?urgentChildReport(r):r.status===status))).sort((a,b)=>Number(urgentChildReport(b))-Number(urgentChildReport(a))||new Date(b.created_at)-new Date(a.created_at));
   renderTablePage('reports',rows,reportRow,5,'No matching reports.');
-  $('report-count').textContent=rows.length+' of '+reports.length+' report'+(reports.length===1?'':'s')+' shown.';
+  $('report-count').textContent=rows.length+' of '+reports.length+' report'+(reports.length===1?'':'s')+' shown. · '+reports.filter(urgentChildReport).length+' child safety priority';
 }
 
 function photoReviewControl(r){
@@ -440,9 +447,18 @@ async function fetchAllListings(){
   }
   return {data:null,error:new Error('Listing snapshot exceeds moderation scan limit. Contact support.')};
 }
+async function fetchReportSnapshot(){
+  const fields='id,reporter_id,reported_user_id,booking_id,reason,details,status,created_at';
+  const [recent,priority]=await Promise.all([
+    client.from('user_reports').select(fields).order('created_at',{ascending:false}).limit(250),
+    client.from('user_reports').select(fields).in('reason',['underage','child-safety']).in('status',['open','reviewed']).order('created_at',{ascending:true}).limit(250)
+  ]);
+  if(recent.error||priority.error)return {error:recent.error||priority.error};
+  return {data:[...new Map([...priority.data,...recent.data].map(r=>[r.id,r])).values()],error:null};
+}
 async function load(){
   const [rr,ll,pp,ss,bb,warnings]=await Promise.all([
-    client.from('user_reports').select('id,reporter_id,reported_user_id,booking_id,reason,details,status,created_at').order('created_at',{ascending:false}).limit(250),
+    fetchReportSnapshot(),
     fetchAllListings(),
     fetchRegisteredUsers(),
     client.from('support_requests').select('id,email,category,subject,message,status,rating,feedback_type,created_at').order('created_at',{ascending:false}).limit(500),
