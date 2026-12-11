@@ -750,16 +750,41 @@ async function detail(){
    if(target){const submitted=await openSafetyReport({client,reporterId:currentUser.id,reportedUserId:target});
     if(submitted)safetyFeedback.textContent='Report submitted privately to Sathivo for review.';}
    }catch{ safetyFeedback.textContent='Could not open report. Please try again.';}finally{reportBtn.disabled=false;}};
-  blockBtn.onclick=async()=>{safetyFeedback.textContent='';blockBtn.disabled=true;try{
-   const target=await targetForSafety();
-   if(target&&await confirmSafetyBlock()){
-    const {error}=await client.from('user_blocks').insert({blocker_id:currentUser.id,blocked_id:target});
-    if(error&&error.code!=='23505')throw error;
-    blockBtn.textContent='User blocked';blockBtn.disabled=true;
-    safetyFeedback.textContent='This user is blocked. Any existing booking is not automatically cancelled.';
-    return;
-   }
-   }catch{ safetyFeedback.textContent='Could not block this user. Please try again.';}finally{if(blockBtn.textContent!=='User blocked')blockBtn.disabled=false;}};
+  let profileBlockBusy=false;
+  async function ownBlockState(target,uid){
+   const {data,error}=await client.from('user_blocks').select('blocker_id').eq('blocker_id',uid).eq('blocked_id',target).maybeSingle();
+   if(error)throw error;
+   return !!data;
+  }
+  async function refreshProfileBlock(){
+   if(profileBlockBusy||!currentUser||!blockBtn.isConnected)return;
+   const uid=currentUser.id;
+   try{
+    const target=await targetForSafety();
+    if(!target)return;
+    const blocked=await ownBlockState(target,uid);
+    if(currentUser?.id===uid&&!profileBlockBusy)blockBtn.textContent=blocked?'Unblock User':'Block User';
+   }catch{/* Clicking the action rechecks authoritative state. */}
+  }
+  blockBtn.onclick=async()=>{
+   if(profileBlockBusy)return;
+   profileBlockBusy=true;safetyFeedback.textContent='';blockBtn.disabled=true;
+   try{
+    const uid=currentUser?.id,target=await targetForSafety();
+    if(!target||!uid||currentUser?.id!==uid)return;
+    const unblock=await ownBlockState(target,uid);
+    if(unblock?!window.confirm('Unblock this user?'):!await confirmSafetyBlock())return;
+    if(currentUser?.id!==uid)throw Error('Account changed');
+    const result=unblock
+     ?await client.from('user_blocks').delete().eq('blocker_id',uid).eq('blocked_id',target)
+     :await client.from('user_blocks').insert({blocker_id:uid,blocked_id:target});
+    if(result.error&&(unblock||result.error.code!=='23505'))throw result.error;
+    const blocked=await ownBlockState(target,uid);
+    blockBtn.textContent=blocked?'Unblock User':'Block User';
+    safetyFeedback.textContent=blocked?'This user is blocked. Existing bookings are not automatically cancelled.':'User unblocked.';
+   }catch{safetyFeedback.textContent='Could not update block status. Please try again.';}
+   finally{profileBlockBusy=false;blockBtn.disabled=false;}
+  };
   if(!own)safetyActions.append(reportBtn,blockBtn);
    if(access==='checking')reportBtn.disabled=blockBtn.disabled=true;
   safetyControls.append(safetyHeading,safetyActions,safetyFeedback);
@@ -784,6 +809,7 @@ async function detail(){
      syncFavoriteButtons(r.public_id);
      if(!reportBtn.isConnected)safetyActions.append(reportBtn,blockBtn);
      reportBtn.disabled=blockBtn.disabled=settledAccess==='checking'||settledAccess==='unavailable';
+      if(settledAccess==='other')void refreshProfileBlock();
     }
     const nextAction=profileBookingAction(r,settledAccess);
     bookingAction.replaceWith(nextAction);bookingAction=nextAction;
