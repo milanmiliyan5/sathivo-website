@@ -10,7 +10,7 @@ import {checkPaymentSafety,paymentSafetyEligible} from './payment-safety-popup.j
 
 const $=id=>document.getElementById(id);
 let client,user,booking,otherId,messageChannel,bookingChannel,presenceChannel;
-let blockedByMe=false,blockedByOther=false;
+let blockedByMe=false,blockedByOther=false,blockBusy=false,blockReady=false;
 let mediaViewer=null,viewerImage=null,viewerBlobUrl=null,viewerIsOnce=false,viewerMessageId=null,viewerReportButton=null,viewerClosing=false,viewerOpening=false;
 let selectedPhotoFile=null,selectedPhotoPreviewUrl=null;
 let mySafetyId='STV-PRIVATE',sessionUnreadBoundary=null,otherOnline=false,lastOtherActive=null;
@@ -387,8 +387,9 @@ async function completeFromChat(){
 }
 function syncComposer(){
  syncCompletion();
- const open=booking?.status==='accepted'&&!blockedByMe&&!blockedByOther;$('message-form').hidden=!open;
- if(blockedByMe)$('status').textContent='You have blocked this user. Messaging is disabled.';
+ const open=blockReady&&booking?.status==='accepted'&&!blockedByMe&&!blockedByOther;$('message-form').hidden=!open;
+ if(!blockReady)$('status').textContent='Checking messaging access…';
+ else if(blockedByMe)$('status').textContent='You have blocked this user. Messaging is disabled.';
  else if(blockedByOther)$('status').textContent='Messaging is unavailable because one participant has blocked the other.';
  else if(open)$('status').textContent='';
  else if(booking?.status==='pending')$('status').textContent='Chat and photo sharing will open after the companion accepts this request.';
@@ -478,7 +479,33 @@ async function sendStagedPhoto(){
  clearPhotoDraft();$('message').value='';fitComposer();void sendMessagePush(client,booking.id,msg.data.id);return true;
 }
 async function report(){const sent=await openSafetyReport({client,reporterId:user.id,reportedUserId:otherId,bookingId:booking.id});if(sent)$('status').textContent='Report submitted privately to Sathivo for review.';}
-async function block(){if(blockedByMe)return;if(!await confirmSafetyBlock())return;const {error}=await client.from('user_blocks').insert({blocker_id:user.id,blocked_id:otherId});if(error&&error.code!=='23505'){$('status').textContent='Could not block this user. Please try again.';return}blockedByMe=true;$('block-user').disabled=true;$('block-user').textContent='User blocked';syncComposer();}
+async function refreshBlockState(){
+ const {data,error}=await client.from('user_blocks').select('blocker_id').or('and(blocker_id.eq.'+user.id+',blocked_id.eq.'+otherId+'),and(blocker_id.eq.'+otherId+',blocked_id.eq.'+user.id+')');
+ if(error){blockReady=false;syncComposer();throw error;}
+ blockedByMe=(data||[]).some(b=>b.blocker_id===user.id);
+ blockedByOther=(data||[]).some(b=>b.blocker_id===otherId);
+ blockReady=true;completionReady=true;
+ $('block-user').textContent=blockedByMe?'Unblock User':'Block User';
+ if(blockedByMe||blockedByOther){stopTyping();clearPhotoDraft();}
+ syncComposer();
+}
+async function block(){
+ if(blockBusy)return;
+ blockBusy=true;const button=$('block-user');button.disabled=true;
+ try{
+  await refreshBlockState();
+  const unblock=blockedByMe;
+  if(!unblock&&!await confirmSafetyBlock())return;
+  if(unblock&&!window.confirm('Unblock this user? Messaging may become available again.'))return;
+  const result=unblock
+   ?await client.from('user_blocks').delete().eq('blocker_id',user.id).eq('blocked_id',otherId)
+   :await client.from('user_blocks').insert({blocker_id:user.id,blocked_id:otherId});
+  if(result.error&&(unblock||result.error.code!=='23505'))throw result.error;
+  await refreshBlockState();
+  if(unblock&&!blockedByMe&&!blockedByOther)$('status').textContent='User unblocked.';
+ }catch{$('status').textContent='Could not update block status. Please try again.';}
+ finally{blockBusy=false;button.disabled=false;}
+}
 function protectPrivateMedia(){
  document.addEventListener('contextmenu',e=>{if(e.target.closest?.('.messages,.secure-media-viewer'))e.preventDefault()});document.addEventListener('dragstart',e=>{if(e.target.closest?.('.messages,.secure-media-viewer'))e.preventDefault()});
  document.addEventListener('keydown',e=>{if(e.key==='PrintScreen'&&mediaViewer&&!mediaViewer.hidden)closeViewer();if(e.key==='Escape'&&mediaViewer&&!mediaViewer.hidden)closeViewer()});
@@ -494,7 +521,8 @@ async function init(){try{
  const desktopLayout=window.matchMedia('(min-width: 961px)');
  if(desktopLayout.matches)void loadDesktopInbox();
  desktopLayout.addEventListener('change',event=>{if(event.matches)void loadDesktopInbox()});
- const blockState=await client.from('user_blocks').select('blocker_id').or('and(blocker_id.eq.'+user.id+',blocked_id.eq.'+otherId+'),and(blocker_id.eq.'+otherId+',blocked_id.eq.'+user.id+')');if(!blockState.error){blockedByMe=(blockState.data||[]).some(b=>b.blocker_id===user.id);blockedByOther=(blockState.data||[]).some(b=>b.blocker_id===otherId);if(blockedByMe){$('block-user').disabled=true;$('block-user').textContent='User blocked'}if(blockedByMe||blockedByOther)syncComposer();completionReady=true;syncCompletion()}applySafetyWatermark();
+ try{await refreshBlockState();}catch{$('status').textContent='Could not check messaging access. Reconnect or refresh.';}
+ applySafetyWatermark();
  const safetyMenu=$('chat-safety-menu');
  const safetyActions=$('safety-actions');
  const safetySummary=safetyMenu.querySelector('summary');
@@ -558,7 +586,7 @@ async function init(){try{
  // The SDK reconnects channels automatically; reconcile the history after every successful join.
  messageChannel=client.channel('booking-messages:'+booking.id).on('postgres_changes',{event:'*',schema:'public',table:'booking_messages',filter:'booking_id=eq.'+booking.id},scheduleMessageRefresh).subscribe(status=>{if(chatDisposed)return;messageReady=status==='SUBSCRIBED';if(messageReady)scheduleMessageRefresh();});
  bookingChannel=client.channel('booking-status:'+booking.id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'booking_requests',filter:'id=eq.'+booking.id},()=>void loadBooking().catch(()=>{})).subscribe(status=>{if(chatDisposed)return;bookingReady=status==='SUBSCRIBED';if(bookingReady)void loadBooking().catch(()=>{});});
- const recoverChat=()=>{if(chatDisposed||document.hidden||navigator.onLine===false)return;scheduleMessageRefresh();void loadBooking().catch(()=>{});};
+ const recoverChat=()=>{if(chatDisposed||document.hidden||navigator.onLine===false)return;scheduleMessageRefresh();void loadBooking().catch(()=>{});if(!blockBusy)void refreshBlockState().catch(()=>{});};
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopTyping();else recoverChat();});
  window.addEventListener('online',recoverChat);
  window.addEventListener('offline',()=>{stopTyping();otherOnline=false;presenceText();});
@@ -594,7 +622,7 @@ async function init(){try{
  window.visualViewport?.addEventListener('scroll',syncChatKeyboard,{passive:true});
  window.addEventListener('resize',syncChatKeyboard,{passive:true});
  fitComposer();
- $('message-form').onsubmit=async e=>{e.preventDefault();if(chatDisposed||booking.status!=='accepted'||blockedByMe||blockedByOther)return;const b=$('send-message');if(b.disabled)return;b.disabled=true;stopTyping();try{if(selectedPhotoFile){if(await sendStagedPhoto())scheduleMessageRefresh();return}const body=$('message').value.trim();if(!body)return;const {data,error}=await client.from('booking_messages').insert({booking_id:booking.id,sender_id:user.id,message_type:'text',body}).select('id').single();if(error){$('status').textContent=error.message;return}if(isStandaloneHeart({message_type:'text',body})&&!heartSeenMessageIds.has(data.id)){heartSeenMessageIds.add(data.id);floatHeartMessage({id:data.id,sender_id:user.id,message_type:'text',body})}$('message').value='';fitComposer();scheduleMessageRefresh();void sendMessagePush(client,booking.id,data.id)}finally{b.disabled=false}};
+ $('message-form').onsubmit=async e=>{e.preventDefault();if(chatDisposed||!blockReady||booking.status!=='accepted'||blockedByMe||blockedByOther)return;const b=$('send-message');if(b.disabled)return;b.disabled=true;stopTyping();try{if(selectedPhotoFile){if(await sendStagedPhoto())scheduleMessageRefresh();return}const body=$('message').value.trim();if(!body)return;const {data,error}=await client.from('booking_messages').insert({booking_id:booking.id,sender_id:user.id,message_type:'text',body}).select('id').single();if(error){$('status').textContent=error.message;return}if(isStandaloneHeart({message_type:'text',body})&&!heartSeenMessageIds.has(data.id)){heartSeenMessageIds.add(data.id);floatHeartMessage({id:data.id,sender_id:user.id,message_type:'text',body})}$('message').value='';fitComposer();scheduleMessageRefresh();void sendMessagePush(client,booking.id,data.id)}finally{b.disabled=false}};
  $('photo-input').onchange=e=>{const file=e.target.files?.[0];if(file)stagePhoto(file)};$('remove-photo').onclick=()=>clearPhotoDraft();$('report-user').onclick=()=>void report();$('block-user').onclick=()=>void block();
  }catch(e){$('status').textContent=e.message||'Could not load chat.'}}
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
