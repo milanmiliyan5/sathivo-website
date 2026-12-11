@@ -9,5 +9,7 @@ test('account deletion requires same authenticated account and explicit server s
  assert.ok(js.includes('data?.ok!==true'));
  assert.ok(js.indexOf('data?.ok!==true')<js.indexOf('client.auth.signOut'));
  assert.ok(html.includes('account.html#forgot'));
- assert.ok(html.includes('verified account deletion request'));
+ assert.match(html, /<label for="delete-method">Verify your identity<\/label>/);
+ assert.match(html, /id="delete-word"[^>]*pattern="DELETE"[^>]*required/);
+ assert.match(html, /id="delete-understand"[^>]*required/);
 });
