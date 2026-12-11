@@ -306,6 +306,24 @@ function reportRow(r){
   {
     const disclosure=node('details'),summary=node('summary','Review full report');
     disclosure.append(summary,node('p',String(r.details||'No extra details.')),node('small','Reported member: '+r.reported_user_id),node('small','Reporter: '+r.reporter_id));
+    if(r.reported_message_id){
+      const preview=node('div'),button=node('button','Review reported message','admin-btn');
+      button.type='button';preview.setAttribute('role','status');
+      button.onclick=async()=>{
+        if(button.disabled)return;
+        button.disabled=true;preview.textContent='Loading selected message…';
+        try{
+          const {data,error}=await client.from('booking_messages').select('id,body,created_at,deleted_for_everyone_at').eq('id',r.reported_message_id).eq('booking_id',r.booking_id).eq('sender_id',r.reported_user_id).eq('message_type','text').maybeSingle();
+          if(error)throw error;
+          preview.replaceChildren();
+          if(!data||data.deleted_for_everyone_at){preview.textContent='Reported message is no longer available.';return;}
+          const quote=node('p',data.body);quote.style.whiteSpace='pre-wrap';quote.style.overflowWrap='anywhere';
+          preview.append(quote,node('small',fmtDateTime(data.created_at)));
+        }catch{preview.textContent='Could not load the reported message. Please retry.';}
+        finally{button.disabled=false;}
+      };
+      disclosure.append(button,preview);
+    }
     details.append(disclosure);
   }
   const warning=policyWarnings.find(w=>w.source_report_id===r.id);
@@ -448,7 +466,7 @@ async function fetchAllListings(){
   return {data:null,error:new Error('Listing snapshot exceeds moderation scan limit. Contact support.')};
 }
 async function fetchReportSnapshot(){
-  const fields='id,reporter_id,reported_user_id,booking_id,reason,details,status,created_at';
+  const fields='id,reporter_id,reported_user_id,booking_id,reported_message_id,reason,details,status,created_at';
   const [recent,priority]=await Promise.all([
     client.from('user_reports').select(fields).order('created_at',{ascending:false}).limit(250),
     client.from('user_reports').select(fields).in('reason',['underage','child-safety']).in('status',['open','reviewed']).order('created_at',{ascending:true}).limit(250)
