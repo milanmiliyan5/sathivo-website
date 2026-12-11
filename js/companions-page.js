@@ -3,7 +3,7 @@ import {experienceCategoryGroups,experienceLabel,experienceSafetyNote,experience
 import {getSathivoClient,getSathivoPublicClient} from './supabase-client.js?v=20261025-polish-1';
 import {sendBookingPush} from './push-events.js?v=20261004-1';
 import {avatarAsset} from './avatar-utils.js?v=20261121-avatars-1';
-import {openSafetyReport,confirmSafetyBlock} from './safety-actions.js?v=20261018-1';
+import {openSafetyReport,confirmSafetyBlock} from './safety-actions.js?v=20261211-child-safety-1';
 import {districtsByState,statesAndUTs,popularIndianCities} from './india-districts.js?v=20261015-1';
 
 const $=id=>document.getElementById(id),directory=!!$('filters');
