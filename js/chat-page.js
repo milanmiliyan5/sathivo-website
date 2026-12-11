@@ -6,7 +6,7 @@ import {confirmCompletion,completionState,completionLabel,submitCompletion} from
 import {compressImageFile} from './image-compress.js?v=20261126-safari-photo-1';
 import {openSafetyReport,confirmSafetyBlock} from './safety-actions.js?v=20261211-message-report-1';
 
-import {checkPaymentSafety,paymentSafetyEligible} from './payment-safety-popup.js?v=20261127-1';
+import {checkPaymentSafety,paymentSafetyEligible} from './payment-safety-popup.js?v=20261211-payment-safety-2';
 
 const $=id=>document.getElementById(id);
 let client,user,booking,otherId,messageChannel,bookingChannel,presenceChannel;
