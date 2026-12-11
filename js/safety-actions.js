@@ -6,6 +6,8 @@ const reasons=[
  ['scam','Scam or payment fraud'],
  ['spam','Spam or unwanted contact'],
  ['safety','Personal safety concern'],
+ ['underage','Suspected underage user'],
+ ['child-safety','Child safety concern'],
  ['other','Other safety concern']
 ];
 const make=(tag,text,cls)=>{
@@ -35,6 +37,9 @@ export function openSafetyReport({client,reporterId,reportedUserId,bookingId=nul
   const blank=make('option','Select a reason');blank.value='';select.append(blank);
   reasons.forEach(([value,title])=>{const opt=make('option',title);opt.value=value;select.append(opt)});
   label.append(select);
+  const childNote=make('p','Do not attach or forward suspected illegal imagery.','sathivo-safety-fineprint');
+  childNote.hidden=true;
+  select.addEventListener('change',()=>{childNote.hidden=!['underage','child-safety'].includes(select.value);});
   const detailsLabel=make('label','Tell us more (optional)');
   const details=make('textarea');details.rows=4;details.maxLength=1500;details.name='details';details.placeholder='Describe what happened. Do not include passwords, OTPs or card details.';
   detailsLabel.append(details);
@@ -45,7 +50,7 @@ export function openSafetyReport({client,reporterId,reportedUserId,bookingId=nul
   const cancel=make('button','Not now','button button-outline');cancel.type='button';
   const submit=make('button','Submit report','button button-primary');submit.type='submit';
   actions.append(cancel,submit);
-  form.append(heading,intro,label,detailsLabel,note,message,actions);
+  form.append(heading,intro,label,childNote,detailsLabel,note,message,actions);
   dialog.append(form);
   cancel.onclick=()=>dialog.close('cancelled');
   form.addEventListener('submit',async event=>{
