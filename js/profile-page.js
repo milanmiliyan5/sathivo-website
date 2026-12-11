@@ -1,4 +1,4 @@
-import {requestNewProfileAge} from './age-screening.js?v=20261211-1';
+import {requestNewProfileAge} from './age-screening.js?v=20261211-2';
 import {bioContainsRestrictedContent,bioModerationMessage} from './bio-moderation.js?v=20261210-2';
 import {createProfileScrollReset} from './profile-scroll.js?v=20261125-profile-scroll-1';
 import {profileSectionCompletion,savedProfileTicks,nextProfileStage,stageAfterSave,availableProfileTabs,profileDraftChanged} from './profile-section-completion.js?v=20261125-persistent-ticks-1';
