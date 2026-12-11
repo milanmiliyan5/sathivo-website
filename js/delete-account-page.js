@@ -1,15 +1,57 @@
 import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
 const $=id=>document.getElementById(id);
-let client,user,busy=false,codeSent=false,nextCodeAt=0;
-function updateMethod(){const code=$('delete-method').value==='code';$('delete-password-panel').hidden=code;$('delete-password').disabled=code;$('delete-code-panel').hidden=!code;$('delete-code').disabled=!code;$('delete-code').required=code;}
-async function sendCode(){if(busy||Date.now()<nextCodeAt)return;busy=true;$('delete-send-code').disabled=true;$('delete-method').disabled=true;try{const identity=await client.auth.getUser();if(identity.error||identity.data.user?.id!==user.id)throw Error('Account changed. Reload this page.');const {error}=await client.auth.resetPasswordForEmail(user.email);if(error)throw error;codeSent=true;nextCodeAt=Date.now()+60000;status('Check your email for the recovery verification code. Enter it below to continue.');}catch{status('Could not send a code. Please try again later or contact Support.','error');}finally{busy=false;$('delete-method').disabled=false;$('delete-send-code').disabled=false;}}
+let client,user,busy=false,codeSent=false,nextCodeAt=0,sendingCode=false,codeTimer=null,codeNotice,codeCountdown;
+function initCodeFeedback(){
+  const button=$('delete-send-code');
+  codeNotice=document.createElement('p');
+  codeNotice.id='delete-code-notice';codeNotice.className='delete-code-notice';codeNotice.hidden=true;
+  codeNotice.setAttribute('role','status');codeNotice.setAttribute('aria-live','polite');codeNotice.setAttribute('aria-atomic','true');
+  codeCountdown=document.createElement('p');
+  codeCountdown.id='delete-code-countdown';codeCountdown.className='delete-code-countdown';codeCountdown.hidden=true;
+  button.after(codeNotice,codeCountdown);
+}
+function codeMessage(message,tone='info'){
+  codeNotice.dataset.tone=tone;codeNotice.hidden=!message;codeNotice.textContent=message;
+}
+function refreshCodeButton(){
+  const button=$('delete-send-code'),seconds=Math.max(0,Math.ceil((nextCodeAt-Date.now())/1000));
+  button.disabled=busy||seconds>0;
+  button.dataset.state=sendingCode?'sending':seconds>0?'sent':'idle';
+  button.textContent=sendingCode?'Sending code…':seconds>0?'Code sent':codeSent?'Resend code':'Send verification code';
+  button.setAttribute('aria-busy',String(sendingCode));
+  codeCountdown.hidden=seconds===0||sendingCode;
+  codeCountdown.textContent=seconds>0?'Resend code in '+seconds+'s':'';
+  if(seconds===0&&codeTimer!==null){clearInterval(codeTimer);codeTimer=null;}
+}
+function updateMethod(){const code=$('delete-method').value==='code';$('delete-password-panel').hidden=code;$('delete-password').disabled=code;$('delete-code-panel').hidden=!code;$('delete-code').disabled=!code;$('delete-code').required=code;refreshCodeButton();}
+async function sendCode(){
+  if(busy||Date.now()<nextCodeAt||$('delete-method').value!=='code')return;
+  busy=true;sendingCode=true;$('delete-method').disabled=true;
+  codeMessage('');refreshCodeButton();
+  try{
+    const identity=await client.auth.getUser();
+    if(identity.error||identity.data.user?.id!==user.id)throw Error('Account changed. Reload this page.');
+    const {error}=await client.auth.resetPasswordForEmail(user.email);
+    if(error)throw error;
+    codeSent=true;nextCodeAt=Date.now()+60000;
+    codeMessage('Verification code sent. Please check your email inbox.','success');
+    $('delete-code').value='';
+    $('delete-code').focus({preventScroll:true});
+    if(codeTimer!==null)clearInterval(codeTimer);
+    codeTimer=setInterval(refreshCodeButton,250);
+  }catch{
+    codeMessage('Could not send a code. Please try again.','error');
+  }finally{
+    busy=false;sendingCode=false;$('delete-method').disabled=false;refreshCodeButton();
+  }
+}
 function status(message,tone='info'){const n=$('delete-status');n.textContent=message;n.dataset.tone=tone}
 async function init(){
   
   client=await getSathivoClient();
   const res=await client.auth.getUser();user=res.data.user||null;
   if(!user?.email){$('delete-signed-out').hidden=false;status('Sign in to delete your Sathivo account.');return}
-  $('delete-email').textContent=user.email;$('delete-form').hidden=false;const providers=user.app_metadata?.providers??[];if(user.app_metadata?.provider==='google'||providers.includes('google'))$('delete-method').value='code';updateMethod();$('delete-method').addEventListener('change',updateMethod);$('delete-send-code').addEventListener('click',sendCode);status('Verify your identity and confirm deletion below.');
+  $('delete-email').textContent=user.email;$('delete-form').hidden=false;const providers=user.app_metadata?.providers??[];if(user.app_metadata?.provider==='google'||providers.includes('google'))$('delete-method').value='code';initCodeFeedback();updateMethod();$('delete-method').addEventListener('change',updateMethod);$('delete-send-code').addEventListener('click',sendCode);status('Verify your identity and confirm deletion below.');
   $('delete-form').addEventListener('submit',submit);
 }
 async function submit(event){
@@ -32,7 +74,8 @@ async function submit(event){
     if(data?.ok!==true)throw Error('Deletion was not confirmed. Contact Support before retrying.');
     try{await client.auth.signOut({scope:'local'})}catch{}
     try{localStorage.removeItem('sathivo.auth.v1')}catch{}
+    if(codeTimer!==null){clearInterval(codeTimer);codeTimer=null;}
     form.hidden=true;status('Your Sathivo account has been permanently deleted.','success');
-  }catch(error){status(error?.message||'Could not delete the account. Please try again or contact support.','error');button.disabled=false}finally{busy=false;$('delete-method').disabled=false;$('delete-send-code').disabled=false;$('delete-code').value='';$('delete-password').value='';}
+  }catch(error){status(error?.message||'Could not delete the account. Please try again or contact support.','error');button.disabled=false}finally{busy=false;$('delete-method').disabled=false;refreshCodeButton();$('delete-code').value='';$('delete-password').value='';}
 }
 void init();
