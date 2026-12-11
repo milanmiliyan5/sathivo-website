@@ -1,3 +1,4 @@
+import { hasFreshDeletionAuth } from "./fresh-auth.mjs";
 import { createClient } from "npm:@supabase/supabase-js@2.116.0";
 
 const allowedOrigins = new Set([
@@ -52,6 +53,24 @@ async function removeBookingMedia(admin, bookingId) {
   }
 }
 
+// Only notify the authenticated account owner after a successful deletion.
+async function sendDeletionConfirmation(email:string,userId:string):Promise<boolean>{
+  try{
+    const apiKey=Deno.env.get("RESEND_API_KEY");
+    if(!apiKey){console.warn("account_deletion_email_not_configured");return false;}
+    const from=Deno.env.get("SATHIVO_DELETION_EMAIL_FROM")||"Sathivo <no-reply@auth.sathivo.co>";
+    const response=await fetch("https://api.resend.com/emails",{
+      method:"POST",
+      headers:{"Authorization":"Bearer "+apiKey,"Content-Type":"application/json","Idempotency-Key":"account-deletion/"+userId},
+      body:JSON.stringify({from,to:[email],reply_to:"support@sathivo.co",subject:"Your Sathivo account has been deleted",text:"Hello,\n\nYour Sathivo account has been permanently deleted.\n\nIf you did not request this or need assistance, please contact support@sathivo.co.\n\nThank you,\nTeam Sathivo"}),
+      signal:AbortSignal.timeout(8000),
+    });
+    if(!response.ok){console.warn("account_deletion_email_rejected",response.status);return false;}
+    console.info("account_deletion_email_accepted");
+    return true;
+  }catch{console.warn("account_deletion_email_unavailable");return false;}
+}
+
 Deno.serve(async (req) => {
   const origin=req.headers.get("origin")??"";
   if(origin && !originAllowed(origin)){
@@ -73,6 +92,13 @@ Deno.serve(async (req) => {
     const { data: userData, error: userError } = await userClient.auth.getUser(token);
     const user = userData.user;
     if (userError || !user?.email) return Response.json({ error: "Invalid session" }, { status: 401, headers: corsHeaders(req) });
+
+    // The existing getUser(token) check identifies the session owner.
+    // getClaims also verifies the token before inspecting authentication timestamps.
+    const {data: verified, error: claimsError} = await userClient.auth.getClaims(token);
+    if (claimsError || !hasFreshDeletionAuth(verified?.claims,user.id,Math.floor(Date.now()/1000))) {
+      return Response.json({error:"Verify your password or email code again before deleting your account."},{status:403,headers:corsHeaders(req)});
+    }
 
     const body = await req.json();
     const confirmation = String(body?.confirmation ?? "").trim();
@@ -128,7 +154,8 @@ Deno.serve(async (req) => {
     } catch { console.warn("account_deletion_analytics_failed"); }
 
 
-    return Response.json({ ok: true }, { headers: { ...corsHeaders(req), "Content-Type": "application/json" } });
+    const confirmationEmailAccepted=await sendDeletionConfirmation(user.email,user.id);
+    return Response.json({ ok: true, confirmationEmailAccepted }, { headers: { ...corsHeaders(req), "Content-Type": "application/json" } });
   } catch (error) {
     console.error("account_delete_failed");
     return Response.json({ error: "Could not delete the account. Please try again or contact support." }, { status: 500, headers: corsHeaders(req) });
