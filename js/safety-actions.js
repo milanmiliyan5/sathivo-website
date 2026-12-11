@@ -56,6 +56,7 @@ export function openSafetyReport({client,reporterId,reportedUserId,bookingId=nul
   form.addEventListener('submit',async event=>{
    event.preventDefault();
    if(!select.value){message.textContent='Please select a reason.';select.focus();return;}
+   if(submit.disabled)return;
    submit.disabled=true;cancel.disabled=true;submit.textContent='Submitting…';message.textContent='';
    try{
     const entry={reporter_id:reporterId,reported_user_id:reportedUserId,reason:select.value,details:details.value.trim()};
@@ -64,8 +65,9 @@ export function openSafetyReport({client,reporterId,reportedUserId,bookingId=nul
     if(error)throw error;
     dialog.close('submitted');
    }catch(error){
-    message.textContent='Could not send your report. Please try again or contact Sathivo Support.';
-    console.warn('Sathivo safety report error:',error);
+    if(error?.code==='23505'&&String(error.message).includes('Duplicate report submitted recently')){
+     message.textContent='This report was already submitted. You can report a different incident if needed.';
+    }else message.textContent='Could not send your report. Please try again or contact Sathivo Support.';
    }finally{submit.disabled=false;cancel.disabled=false;submit.textContent='Submit report';}
   });
   openDialog(dialog,resolve);
