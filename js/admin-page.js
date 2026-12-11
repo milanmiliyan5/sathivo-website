@@ -340,6 +340,22 @@ function reportRow(r){
 
   const actions=node('div',undefined,'action-group');
   for(const s of ['reviewed','actioned','dismissed']){const b=node('button',s,'admin-btn');b.type='button';b.onclick=()=>void setReport(r.id,s);actions.append(b)}
+  if(founder&&!warning&&r.status==='reviewed'&&r.booking_id&&['sexual-content','harassment'].includes(r.reason)){
+    const issue=node('button','Issue Policy Warning','admin-btn danger');issue.type='button';
+    issue.onclick=async()=>{
+      if(issue.disabled)return;
+      if(!confirm('Confirm that you reviewed the booking conversation and verified a platonic-boundary or harassment violation. Issue a mandatory policy warning to the reported member? This marks the report Actioned.'))return;
+      issue.disabled=true;
+      try{
+        const {data,error}=await client.rpc('issue_reviewed_policy_warning',{p_report_id:r.id,p_confirmed:true});
+        if(error||!data)throw error||Error('Warning not confirmed.');
+        policyWarnings.push({source_report_id:r.id,acknowledged_at:null});
+        r.status='actioned';renderReports();renderRecentActivity();
+        setStatus('Policy warning issued. Refresh to see current acknowledgement and audit history.');
+      }catch(e){setStatus(e.message||'Could not issue warning. Refresh and retry.');issue.disabled=false;}
+    };
+    actions.append(issue);
+  }
   tr.append(td('Reason',childSafetyReport(r)?(urgentChildReport(r)?'Priority · ':'')+(r.reason==='underage'?'Suspected underage user':'Child safety concern'):r.reason||'—'),td('Details',details),td('Date',fmtDateTime(r.created_at)),td('Status',pill(r.status)),td('Action',actions));
   return tr;
 }
