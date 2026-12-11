@@ -146,12 +146,21 @@ async function setReport(id,status){
   }
 }
 async function setListing(userId,status){
-  const note=status==='suspended'?(prompt('Moderation note (optional)')||''):null;
-  const {error}=await client.from('companion_listings').update({moderation_status:status,moderation_note:note}).eq('user_id',userId);
-  setStatus(error?error.message:'Listing updated.');
-  if(!error){
+  const current=listings.find(r=>r.user_id===userId);
+  if(!current)return;
+  let note=null;
+  if(status==='suspended'){
+    const input=prompt('Reason for hiding the public listing of '+(current.display_name||'this member')+' (5–500 characters). This does not restrict account messaging.');
+    if(input===null)return;
+    note=input.trim();
+    if(note.length<5||note.length>500){setStatus('Enter a moderation reason of 5–500 characters.');return;}
+    if(!confirm('Suspend the public listing of '+(current.display_name||'this member')+'? Account access is managed separately.'))return;
+  }
+  const {data,error}=await client.from('companion_listings').update({moderation_status:status,moderation_note:note}).eq('user_id',userId).eq('moderation_status',current.moderation_status).select('moderation_status,moderation_note').maybeSingle();
+  setStatus(error?error.message:!data?'Could not confirm listing change. Refresh and retry.':'Listing updated.');
+  if(!error&&data){
     const row=listings.find(r=>r.user_id===userId);
-    if(row){row.moderation_status=status;row.moderation_note=note;}
+    if(row){row.moderation_status=data.moderation_status;row.moderation_note=data.moderation_note;}
     renderListings();
     setStatus('Listing status saved. Use Refresh for updated dashboard totals.');
   }
@@ -373,7 +382,7 @@ function listingRow(r){
   const severity=classifyBio(r.bio),labels={allow:'No flag',review:'Context review',correction:'Bio correction',block:'Explicit content'};
   companion.append(node('small',labels[severity]),photoReviewControl(r));
   const actions=node('div',undefined,'action-group'),next=r.moderation_status==='active'?'suspended':'active';
-  const b=node('button',r.moderation_status==='active'?'Suspend':'Restore','admin-btn'+(r.moderation_status==='active'?' danger':''));
+  const b=node('button',r.moderation_status==='active'?'Suspend Listing':'Restore Listing','admin-btn'+(r.moderation_status==='active'?' danger':''));
   b.type='button';b.onclick=()=>{if(next==='active'&&!confirm('Restore only after reviewing the corrected bio and resolving the original moderation reason. If a photo concern remains unresolved, do not restore. Continue?'))return;void setListing(r.user_id,next);};if(next==='active'&&['block','correction'].includes(severity)){b.disabled=true;b.title='Refresh after the user corrects their bio.';}actions.append(b);
   tr.append(td('Companion',companion),td('Bio',String(r.bio||'—')),td('Published',r.published?'Yes':'No'),td('Status',pill(r.moderation_status)),td('Action',actions));
   return tr;
