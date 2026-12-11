@@ -36,21 +36,28 @@ function serverKey() {
   return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 }
 
-async function removeBookingMedia(admin, bookingId) {
-  const bucket = admin.storage.from("booking-chat-photos");
-  const { data: folders, error: folderError } = await bucket.list(bookingId, { limit: 1000 });
-  if (folderError) throw folderError;
-  for (const folder of folders ?? []) {
-    if (!folder.name) continue;
-    const prefix = bookingId + "/" + folder.name;
-    const { data: files, error: fileError } = await bucket.list(prefix, { limit: 1000 });
-    if (fileError) throw fileError;
-    const paths = (files ?? []).filter((item) => item.name).map((item) => prefix + "/" + item.name);
-    if (paths.length) {
-      const { error: removeError } = await bucket.remove(paths);
-      if (removeError) throw removeError;
+async function removePrefix(admin,bucketName,prefix) {
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(prefix))throw Error("Invalid cleanup prefix");
+  const bucket=admin.storage.from(bucketName),paths=new Set(),folders=[prefix];
+  while(folders.length){
+    const folder=folders.pop();
+    for(let offset=0;;offset+=100){
+      const {data,error}=await bucket.list(folder,{limit:100,offset,sortBy:{column:"name",order:"asc"}});
+      if(error)throw error;
+      for(const item of data??[]){
+        if(!item.name||item.name.includes("/")||item.name==="."||item.name==="..")throw Error("Unexpected storage name");
+        const path=folder+"/"+item.name;
+        if(item.id)paths.add(path);else folders.push(path);
+      }
+      if((data??[]).length<100)break;
     }
   }
+  const files=[...paths];
+  for(let i=0;i<files.length;i+=100){
+    const {error}=await bucket.remove(files.slice(i,i+100));
+    if(error)throw error;
+  }
+  return files.length;
 }
 
 // Only notify the authenticated account owner after a successful deletion.
@@ -124,20 +131,15 @@ Deno.serve(async (req) => {
     const created = Date.parse(user.created_at);
     const ageDays = Number.isFinite(created) ? Math.max(0,Math.floor((Date.now()-created)/86400000)) : null;
 
-    const { data: bookings, error: bookingError } = await admin
-      .from("booking_requests")
-      .select("id")
-      .or("customer_id.eq." + user.id + ",companion_id.eq." + user.id);
-    if (bookingError) throw bookingError;
-
-    for (const booking of bookings ?? []) {
-      await removeBookingMedia(admin, booking.id);
+    const bookingIds:string[]=[];
+    for(let offset=0;;offset+=500){
+      const {data:bookings,error:bookingError}=await admin.from("booking_requests").select("id").or("customer_id.eq."+user.id+",companion_id.eq."+user.id).order("id").range(offset,offset+499);
+      if(bookingError)throw bookingError;
+      bookingIds.push(...(bookings??[]).map(b=>b.id));
+      if((bookings??[]).length<500)break;
     }
-
-    for (const bucketName of ["profile-photos", "listing-photos"]) {
-      const { error } = await admin.storage.from(bucketName).remove([user.id + "/avatar.webp"]);
-      if (error) throw error;
-    }
+    for(const bookingId of bookingIds)await removePrefix(admin,"booking-chat-photos",bookingId);
+    for(const bucketName of ["profile-photos","listing-photos"])await removePrefix(admin,bucketName,user.id);
 
     await admin.from("support_requests").delete().eq("user_id", user.id);
     await admin.from("support_requests").delete().eq("email", user.email.toLowerCase());
