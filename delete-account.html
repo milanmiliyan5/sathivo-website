@@ -64,6 +64,19 @@ body.delete-account-page .delete-help a{color:#702842;text-decoration:underline}
  body.delete-account-page .legal-shell{padding-top:22px}
  body.delete-account-page .legal-panel{padding:16px}
 }
+
+/* Immediate, accessible feedback beside the verification button. */
+#delete-form #delete-send-code{display:flex;align-items:center;justify-content:center;gap:9px;background:#6b2146;color:#fff;font-weight:600;cursor:pointer;box-shadow:none}
+#delete-form #delete-send-code:disabled{cursor:default;opacity:1}
+#delete-form #delete-send-code[data-state="sending"]::before{content:"";width:16px;height:16px;flex:0 0 16px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:delete-code-spin .75s linear infinite}
+#delete-form #delete-send-code[data-state="sent"]{background:#f4eaf0;color:#6b2146;border-color:#dfc7d5}
+#delete-form #delete-send-code[data-state="sent"]::before{content:"";width:12px;height:7px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg) translateY(-2px)}
+#delete-form .delete-code-notice{font-size:.82rem;line-height:1.5;margin:10px 0 0;padding:10px 12px;border-radius:9px;overflow-wrap:anywhere}
+#delete-form .delete-code-notice[data-tone="success"]{background:#eaf6ee;color:#237447}
+#delete-form .delete-code-notice[data-tone="error"]{background:#fff0f1;color:#9a2f4b}
+#delete-form .delete-code-countdown{font-size:.76rem;color:#78616d;text-align:center;margin:6px 0 0;font-variant-numeric:tabular-nums}
+@keyframes delete-code-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#delete-form #delete-send-code[data-state="sending"]::before{animation:none}}
 </style>
 </head><body class="sathivo-2d delete-account-page"><script src="js/launch-splash.js?v=20261125-entry-handoff-1"></script><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="container legal-header"><a class="brand" href="./?view=home"><span class="brand-mark" aria-hidden="true">♡</span>sathivo<span class="brand-period">.co</span></a><div class="legal-top-links"><a href="./?view=home">Home</a><a href="safety.html">Safety</a><a href="support.html">Support</a><a href="account.html">Account</a></div></div></header>
 <main id="main" class="container legal-shell"><div class="legal-hero"><h1>Delete account</h1><p>Your Sathivo account and associated data will be permanently deleted. This cannot be undone.</p></div>
@@ -78,4 +91,4 @@ body.delete-account-page .delete-help a{color:#702842;text-decoration:underline}
 <label class="delete-check"><input id="delete-understand" type="checkbox" required><span>I understand this action cannot be undone.</span></label>
 <button class="button danger-button" type="submit">Permanently delete my account</button></form></section>
 <p class="delete-help">Need help with your account? <a href="support.html">Contact Support</a></p>
-</main><script defer src="assets/vendor/supabase-2.116.0.js"></script><script type="module" src="js/delete-account-page.js?v=20261210-verify-code-1"></script><footer class="legal-footer"><div class="container legal-footer-inner"><div><strong>Sathivo</strong><span>18+ only · Strictly platonic</span></div><div class="legal-footer-links"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="safety.html">Safety & Guidelines</a><a href="support.html">Support</a><a href="delete-account.html">Delete account</a></div></div></footer></body></html>
+</main><script defer src="assets/vendor/supabase-2.116.0.js"></script><script type="module" src="js/delete-account-page.js?v=20261211-otp-feedback-1"></script><footer class="legal-footer"><div class="container legal-footer-inner"><div><strong>Sathivo</strong><span>18+ only · Strictly platonic</span></div><div class="legal-footer-links"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="safety.html">Safety & Guidelines</a><a href="support.html">Support</a><a href="delete-account.html">Delete account</a></div></div></footer></body></html>
