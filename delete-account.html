@@ -1,14 +1,51 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#702842"><meta name="robots" content="noindex,nofollow"><meta name="description" content="Permanently delete your Sathivo account and associated account data."><title>Delete account — Sathivo</title><link rel="icon" href="assets/favicon.svg"><link rel="stylesheet" href="styles.css?v=20261119-brand-co"><link rel="stylesheet" href="legal.css?v=20261005-2"><script type="module" src="js/site-presence.js?v=20261203-visible-1"></script><link rel="stylesheet" href="site-2d.css?v=20261018-alerts-1"><script src="js/site-motion.js?v=20261006-1" defer></script><link rel="stylesheet" href="launch-splash.css?v=20261125-entry-handoff-1"></head><body class="sathivo-2d"><script src="js/launch-splash.js?v=20261125-entry-handoff-1"></script><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="container legal-header"><a class="brand" href="./?view=home"><span class="brand-mark" aria-hidden="true">♡</span>sathivo<span class="brand-period">.co</span></a><div class="legal-top-links"><a href="./?view=home">Home</a><a href="safety.html">Safety</a><a href="support.html">Support</a><a href="account.html">Account</a></div></div></header>
-<main id="main" class="container legal-shell"><div class="legal-hero"><p class="eyebrow">DELETE ACCOUNT</p><h1>Leave when you choose. <em>Your account is yours.</em></h1><p>This action is permanent.</p></div>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#702842"><meta name="robots" content="noindex,nofollow"><meta name="description" content="Permanently delete your Sathivo account and associated account data."><title>Delete account — Sathivo</title><link rel="icon" href="assets/favicon.svg"><link rel="stylesheet" href="styles.css?v=20261119-brand-co"><link rel="stylesheet" href="legal.css?v=20261005-2"><script type="module" src="js/site-presence.js?v=20261203-visible-1"></script><link rel="stylesheet" href="site-2d.css?v=20261018-alerts-1"><script src="js/site-motion.js?v=20261006-1" defer></script><link rel="stylesheet" href="launch-splash.css?v=20261125-entry-handoff-1">
+<style id="delete-account-responsive">
+/* Keep the deletion flow within its own layout; never mask overflowing controls. */
+body.delete-account-page .legal-shell,
+body.delete-account-page .legal-shell *,
+body.delete-account-page .legal-header,
+body.delete-account-page .legal-header * {box-sizing:border-box}
+body.delete-account-page .legal-shell {width:calc(100% - 32px);max-width:760px;min-width:0;overflow-wrap:anywhere}
+body.delete-account-page .legal-panel,
+body.delete-account-page .legal-callout,
+body.delete-account-page .legal-hero {min-width:0;max-width:100%}
+#delete-form {grid-template-columns:minmax(0,1fr);min-width:0;width:100%;gap:10px}
+#delete-form[hidden],#delete-form [hidden] {display:none!important}
+#delete-form > *,#delete-form fieldset > *,#delete-form > div > * {min-width:0;max-width:100%}
+#delete-form fieldset {min-inline-size:0;width:100%;margin:0 0 6px;padding:14px;border:1px solid #e3cfd8;border-radius:12px}
+#delete-form legend {max-width:100%;font-size:1rem;font-weight:700;white-space:normal;padding:0 4px;overflow-wrap:anywhere}
+#delete-form fieldset label,#delete-form > div > label {display:block;margin:10px 0 5px}
+#delete-form input:not([type=checkbox]),#delete-form select,#delete-form textarea {display:block;width:100%;min-width:0;max-width:100%}
+#delete-form small {display:block;font-size:.78rem;line-height:1.55;margin-top:8px}
+#delete-form .button {width:100%;max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;justify-self:stretch;text-align:center}
+#delete-form .delete-check input {flex:0 0 18px;padding:0}
+#delete-form .delete-check span {min-width:0}
+body.delete-account-page .legal-header {min-width:0;max-width:100%;flex-wrap:wrap}
+body.delete-account-page .legal-top-links {min-width:0;flex-wrap:wrap}
+@media(max-width:480px){
+ body.delete-account-page .legal-shell {width:calc(100% - 24px);padding-top:24px}
+ body.delete-account-page .legal-panel {padding:16px}
+ body.delete-account-page .legal-header {width:calc(100% - 24px);gap:6px;min-height:60px}
+ body.delete-account-page .legal-header .brand {font-size:1.3rem}
+ body.delete-account-page .legal-top-links {gap:2px}
+ body.delete-account-page .legal-top-links a:nth-child(-n+2) {display:none}
+ body.delete-account-page .legal-top-links a {padding:6px!important}
+ body.delete-account-page .legal-hero h1 {font-size:clamp(1.8rem,8vw,2.4rem);padding-right:22px}
+ #delete-form input:not([type=checkbox]),#delete-form select,#delete-form textarea {font-size:16px}
+ #delete-form fieldset {padding:12px}
+}
+</style>
+</head><body class="sathivo-2d delete-account-page"><script src="js/launch-splash.js?v=20261125-entry-handoff-1"></script><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="container legal-header"><a class="brand" href="./?view=home"><span class="brand-mark" aria-hidden="true">♡</span>sathivo<span class="brand-period">.co</span></a><div class="legal-top-links"><a href="./?view=home">Home</a><a href="safety.html">Safety</a><a href="support.html">Support</a><a href="account.html">Account</a></div></div></header>
+<main id="main" class="container legal-shell"><div class="legal-hero"><p class="eyebrow">DELETE ACCOUNT</p><h1>Delete your account</h1><p>This action is permanent.</p></div>
 <section class="legal-panel delete-warning"><h2>What deletion removes</h2><p>Deleting your Sathivo account removes your account and associated profile, published listing, bookings, messages, uploaded profile/chat photos, notifications, ratings/reviews, blocks and push-notification subscriptions. Support requests linked to your account/email are also removed by this flow.</p><p>Limited infrastructure logs or backups controlled by service providers may persist for their normal security/backup retention periods, or where retention is required by law.</p></section>
 <section class="legal-panel"><h2>Delete my Sathivo account</h2><p id="delete-status" class="legal-status" role="status" aria-live="polite">Checking your account…</p><div id="delete-signed-out" hidden><p>You must sign in before deleting an account.</p><a class="button button-primary" href="account.html#login">Sign in ↗</a></div>
 <form id="delete-form" class="legal-form" hidden novalidate><p class="delete-account-email">Signed in as <strong id="delete-email"></strong></p>
-<fieldset class="delete-feedback"><legend>Why are you leaving Sathivo? (Optional)</legend><p>Your feedback helps us improve. You can skip this question.</p>
+<fieldset class="delete-feedback"><legend>Why are you leaving Sathivo? (Optional)</legend><p>You can skip this question.</p>
 <label for="delete-reason">Reason</label><select id="delete-reason"><option value="not_provided">Prefer not to say</option><option value="no_companions">Couldn't find suitable companions</option><option value="no_responses">Didn't receive responses</option><option value="not_interested">Not interested anymore</option><option value="technical">Technical issues</option><option value="privacy_safety">Privacy or safety concerns</option><option value="other">Other reason</option></select>
-<label for="delete-feedback">Tell us more (optional)</label><textarea id="delete-feedback" maxlength="500" rows="3" placeholder="Please do not include names, contact details or private information."></textarea><small>We retain the deletion date, account type, account age and optional reason/feedback for improvement, without storing your account ID, email or name in this record. Please avoid personal details.</small></fieldset>
+<label for="delete-feedback">Tell us more (optional)</label><textarea id="delete-feedback" maxlength="500" rows="3" placeholder="Please do not include names, contact details or private information."></textarea><small>We retain the deletion date, account type, age and optional feedback without your account ID, email or name in this record. Please avoid personal details.</small></fieldset>
 <label for="confirm-email">Type your account email</label><input id="confirm-email" type="email" autocomplete="email" required>
-<label for="delete-method">Verify your identity</label><select id="delete-method"><option value="password">Current password</option><option value="code">Email verification code</option></select><div id="delete-password-panel"><label for="delete-password">Re-enter your password</label><input id="delete-password" type="password" autocomplete="current-password" minlength="1" maxlength="128" required></div><div id="delete-code-panel" hidden><p class="field-hint">A recovery verification code will be sent to your signed-in email. No new password is needed. Sending the code does not delete your account.</p><button class="button" type="button" id="delete-send-code">Send verification code</button><label for="delete-code">Email verification code</label><input id="delete-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" disabled></div><p class="field-hint">If you cannot verify your identity, use <a href="account.html#forgot">password recovery</a> or contact <a href="support.html">Support</a> for a verified account deletion request. Never share a code or password with Support.</p>
+<label for="delete-method">Verify your identity</label><select id="delete-method"><option value="password">Current password</option><option value="code">Email verification code</option></select><div id="delete-password-panel"><label for="delete-password">Re-enter your password</label><input id="delete-password" type="password" autocomplete="current-password" minlength="1" maxlength="128" required></div><div id="delete-code-panel" hidden><p class="field-hint">A recovery verification code will be sent to your signed-in email. No new password is needed. Sending the code does not delete your account.</p><button class="button" type="button" id="delete-send-code">Send verification code</button><label for="delete-code">Email verification code</label><input id="delete-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" disabled></div><p class="field-hint">Need help verifying? Use <a href="account.html#forgot">password recovery</a> or contact <a href="support.html">Support</a>. Never share your password or code.</p>
 <label for="delete-word">Type <strong>DELETE</strong></label><input id="delete-word" autocomplete="off" pattern="DELETE" required placeholder="DELETE">
 <label class="delete-check"><input id="delete-understand" type="checkbox" required><span>I understand that this permanently deletes my Sathivo account and cannot be undone.</span></label>
 <button class="button danger-button" type="submit">Permanently delete my account</button></form></section>
