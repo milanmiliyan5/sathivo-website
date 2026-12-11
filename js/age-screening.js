@@ -7,17 +7,16 @@ export async function requestNewProfileAge(client){
  const make=(tag,text)=>{const el=document.createElement(tag);if(text)el.textContent=text;return el};
  const dialog=make('dialog');dialog.id='age-screening-dialog';dialog.setAttribute('aria-labelledby','age-screening-title');
  Object.assign(dialog.style,{width:'min(380px, calc(100vw - 32px))',maxHeight:'85dvh',boxSizing:'border-box',padding:'20px',border:'1px solid #d4bac7',borderRadius:'16px',background:'Canvas',color:'CanvasText',margin:'auto'});
- const title=make('h2','Age screening');title.id='age-screening-title';
+ const title=make('h2','Date of birth');title.id='age-screening-title';
  const screen=make('form');screen.style.display='grid';screen.style.gap='10px';
- const label=make('label','Date of birth');label.htmlFor='age-screening-date';
- const date=make('input');date.id='age-screening-date';date.type='date';date.required=true;date.autocomplete='bday';date.style.width='100%';date.style.boxSizing='border-box';date.style.minHeight='44px';
+ const date=make('input');date.id='age-screening-date';date.type='date';date.required=true;date.autocomplete='bday';date.setAttribute('aria-label','Date of birth');date.style.width='100%';date.style.boxSizing='border-box';date.style.minHeight='44px';
  const note=make('small','Your date of birth is private.');
  const feedback=make('p');feedback.setAttribute('role','status');feedback.style.margin='0';
  const submit=make('button','Continue');submit.type='submit';submit.className='button button-primary';
  const back=make('a','Back to account');back.href='account.html#account';back.style.textAlign='center';
- screen.append(label,date,note,feedback,submit,back);dialog.append(title,screen);document.body.append(dialog);
+ screen.append(date,note,feedback,submit,back);dialog.append(title,screen);document.body.append(dialog);
  function denied(){
-  title.textContent='Unable to continue';date.value='';for(const el of [label,date,note,submit])el.style.display='none';
+  title.textContent='Unable to continue';date.value='';for(const el of [date,note,submit])el.style.display='none';
   date.disabled=true;submit.disabled=true;feedback.textContent='You cannot continue. Contact support if this is a mistake.';
  }
  dialog.addEventListener('cancel',e=>e.preventDefault());dialog.showModal();
