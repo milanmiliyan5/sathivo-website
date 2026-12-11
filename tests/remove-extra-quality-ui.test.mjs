@@ -17,7 +17,11 @@ test('admin companion listings use the original search, status and moderation UI
  assert.match(script,/const q=\$\('listing-search'\)\.value\.trim\(\)\.toLowerCase\(\),status=value\('listing-status-filter'\)/);
  assert.match(script,/renderTablePage\('listings',rows,listingRow,5,'No matching companion listings\.'\)/);
  assert.match(script,/emptyRow\(columns,emptyMessage\)/);
- assert.match(script,/b\.onclick=\(\)=>void setListing\(r\.user_id,next\)/);
+ assert.match(script,/b\.onclick=\(\)=>\{if\(next==='active'&&!confirm\(/);
+ assert.match(script,/void setListing\(r\.user_id,next\);/);
+ assert.match(script,/function renderModerationOverview\(\)/);
+ assert.match(script,/listingMatchesModerationFilter\(r,status\)/);
+ assert.match(script,/Uploaded photos are not automatically approved/);
 });
 test('profile publishing and public explore no longer show optional bio quality prompts',async()=>{
  const profile=await read('profile.html'),explore=await read('companions.html');
