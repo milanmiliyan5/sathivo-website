@@ -60,3 +60,13 @@ test('detailed activity logs only load after an explicit refresh',async()=>{
  assert.match(module,/if\(auditRequest\)return auditRequest/);
  assert.match(module,/\.limit\(50\)/);
 });
+
+test('listing moderation requires explicit confirmation and a confirmed server row',async()=>{
+ const page=await read('js/admin-page.js');
+ const block=page.split('async function setListing(')[1].split('\n}')[0];
+ assert.ok(block.includes('if(input===null)return;'));
+ assert.ok(block.includes('note.length<5||note.length>500'));
+ assert.ok(block.includes("if(!confirm('Suspend the public listing"));
+ assert.ok(block.includes(".eq('moderation_status',current.moderation_status).select("));
+ assert.ok(block.includes('if(!error&&data)'));
+});
