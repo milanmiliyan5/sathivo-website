@@ -349,13 +349,52 @@ function listingRow(r){
   companion.append(node('small',labels[severity]),photoReviewControl(r));
   const actions=node('div',undefined,'action-group'),next=r.moderation_status==='active'?'suspended':'active';
   const b=node('button',r.moderation_status==='active'?'Suspend':'Restore','admin-btn'+(r.moderation_status==='active'?' danger':''));
-  b.type='button';b.onclick=()=>void setListing(r.user_id,next);if(next==='active'&&['block','correction'].includes(severity)){b.disabled=true;b.title='Refresh after the user corrects their bio.';}actions.append(b);
+  b.type='button';b.onclick=()=>{if(next==='active'&&!confirm('Restore this listing only after manually reviewing the corrected bio and profile photo. Continue?'))return;void setListing(r.user_id,next);};if(next==='active'&&['block','correction'].includes(severity)){b.disabled=true;b.title='Refresh after the user corrects their bio.';}actions.append(b);
   tr.append(td('Companion',companion),td('Bio',String(r.bio||'—')),td('Published',r.published?'Yes':'No'),td('Status',pill(r.moderation_status)),td('Action',actions));
   return tr;
 }
+function listingMatchesModerationFilter(r,status){
+ const severity=classifyBio(r.bio);
+ const activePublic=r.published===true&&r.moderation_status==='active';
+ switch(status){
+  case 'all':return true;
+  case 'public-no-bio-flag':return activePublic&&severity==='allow';
+  case 'public-bio-review':return activePublic&&severity==='review';
+  case 'public-bio-correction':return activePublic&&['block','correction'].includes(severity);
+  case 'restore-review':return r.moderation_status==='suspended'&&r.published===true&&severity==='allow';
+  case 'photo-uploaded':return photoReviewKind(r)==='uploaded';
+  case 'photo-unavailable':return photoReviewKind(r)==='unavailable';
+  case 'bio-review':return severity==='review';
+  case 'bio-correction':return ['block','correction'].includes(severity);
+  default:return r.moderation_status===status;
+ }
+}
+function renderModerationOverview(){
+ const select=$('listing-status-filter'),section=$('listings-section');
+ if(!select||!section)return;
+ const groups=[['public-no-bio-flag','Public · no bio flag'],['public-bio-review','Public · context review'],['public-bio-correction','Public · correction required'],['photo-uploaded','Public · uploaded photos'],['photo-unavailable','Public · photo unavailable'],['suspended','Suspended listings'],['restore-review','Restore candidates']];
+ for(const [key,label] of groups){
+  if(!Array.from(select.options).some(o=>o.value===key)){const o=node('option',label);o.value=key;select.append(o);}
+ }
+ let host=$('moderation-overview');
+ if(!host){
+  host=node('div',undefined,'primary-cell');host.id='moderation-overview';
+  host.style.padding='12px';host.style.marginBottom='12px';
+  section.querySelector('.panel-head').after(host);
+ }
+ const buttons=node('div',undefined,'action-group');buttons.style.flexWrap='wrap';buttons.style.gap='8px';
+ for(const [key,label] of groups){
+  const count=listings.filter(r=>listingMatchesModerationFilter(r,key)).length;
+  const b=node('button',label+' · '+nf.format(count),'admin-btn');b.type='button';
+  b.setAttribute('aria-pressed',String(select.value===key));
+  b.onclick=()=>{select.value=key;$('listing-search').value='';renderListings();};buttons.append(b);
+ }
+ host.replaceChildren(node('strong','Trust & Safety Center'),node('small','Manual refresh snapshot. Flags are review signals, not proof of violations. Uploaded photos are not automatically approved; restore candidates still need manual review.'),buttons);
+}
 function renderListings(){
+  renderModerationOverview();
   const q=$('listing-search').value.trim().toLowerCase(),status=value('listing-status-filter');
-  const rows=listings.filter(r=>(!q||includesAny([r.display_name,r.bio,r.user_id,r.moderation_status],q))&&(status==='all'||(status==='photo-uploaded'?photoReviewKind(r)==='uploaded':status==='photo-unavailable'?photoReviewKind(r)==='unavailable':status==='bio-review'?classifyBio(r.bio)==='review':status==='bio-correction'?['block','correction'].includes(classifyBio(r.bio)):r.moderation_status===status)));
+  const rows=listings.filter(r=>(!q||includesAny([r.display_name,r.bio,r.user_id,r.moderation_status],q))&&listingMatchesModerationFilter(r,status));
   renderTablePage('listings',rows,listingRow,5,'No matching companion listings.');
   $('listing-count').textContent=rows.length+' of '+listings.length+' listing'+(listings.length===1?'':'s')+' shown.';
 }
