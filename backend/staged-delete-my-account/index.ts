@@ -36,21 +36,49 @@ function serverKey() {
   return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 }
 
-async function removeBookingMedia(admin, bookingId) {
-  const bucket = admin.storage.from("booking-chat-photos");
-  const { data: folders, error: folderError } = await bucket.list(bookingId, { limit: 1000 });
-  if (folderError) throw folderError;
-  for (const folder of folders ?? []) {
-    if (!folder.name) continue;
-    const prefix = bookingId + "/" + folder.name;
-    const { data: files, error: fileError } = await bucket.list(prefix, { limit: 1000 });
-    if (fileError) throw fileError;
-    const paths = (files ?? []).filter((item) => item.name).map((item) => prefix + "/" + item.name);
-    if (paths.length) {
-      const { error: removeError } = await bucket.remove(paths);
-      if (removeError) throw removeError;
+// List first, then remove: deleting while paginating can skip objects.
+async function removePrefix(admin, bucketName, prefix) {
+  const bucket=admin.storage.from(bucketName);
+  const paths:string[]=[];
+  const folders=[prefix];
+  while(folders.length){
+    const folder=folders.pop();
+    for(let offset=0;;offset+=100){
+      const {data,error}=await bucket.list(folder,{limit:100,offset,sortBy:{column:"name",order:"asc"}});
+      if(error)throw error;
+      for(const item of data??[]){
+        if(!item.name)continue;
+        const path=folder+"/"+item.name;
+        if(item.id)paths.push(path);else folders.push(path);
+      }
+      if((data??[]).length<100)break;
     }
   }
+  for(let i=0;i<paths.length;i+=100){
+    const {error}=await bucket.remove(paths.slice(i,i+100));
+    if(error)throw error;
+  }
+}
+
+async function removeBookingMedia(admin,bookingId){
+  await removePrefix(admin,"booking-chat-photos",bookingId);
+}
+
+// Email is sent only after deletion succeeds. A mail failure must never
+// change a successful deletion into an apparent failure.
+async function sendDeletionConfirmation(email:string,userId:string){
+  const apiKey=Deno.env.get("RESEND_API_KEY");
+  const from=Deno.env.get("SATHIVO_DELETION_EMAIL_FROM");
+  if(!apiKey||!from)return false;
+  try{
+    const response=await fetch("https://api.resend.com/emails",{
+      method:"POST",
+      headers:{"Authorization":"Bearer "+apiKey,"Content-Type":"application/json","Idempotency-Key":"account-deletion/"+userId},
+      body:JSON.stringify({from,to:[email],subject:"Your Sathivo account has been deleted",text:"Your Sathivo account has been permanently deleted. If you did not request this, please contact support@sathivo.co."}),
+      signal:AbortSignal.timeout(8000),
+    });
+    return response.ok;
+  }catch{return false;}
 }
 
 Deno.serve(async (req) => {
@@ -106,23 +134,23 @@ Deno.serve(async (req) => {
     const created = Date.parse(user.created_at);
     const ageDays = Number.isFinite(created) ? Math.max(0,Math.floor((Date.now()-created)/86400000)) : null;
 
-    const { data: bookings, error: bookingError } = await admin
-      .from("booking_requests")
-      .select("id")
-      .or("customer_id.eq." + user.id + ",companion_id.eq." + user.id);
-    if (bookingError) throw bookingError;
-
-    for (const booking of bookings ?? []) {
-      await removeBookingMedia(admin, booking.id);
+    const bookingIds:string[]=[];
+    for(let offset=0;;offset+=500){
+      const {data:bookings,error:bookingError}=await admin.from("booking_requests").select("id").or("customer_id.eq."+user.id+",companion_id.eq."+user.id).order("id").range(offset,offset+499);
+      if(bookingError) throw bookingError;
+      bookingIds.push(...(bookings??[]).map(b=>b.id));
+      if((bookings??[]).length<500)break;
     }
+    for(const bookingId of bookingIds)await removeBookingMedia(admin,bookingId);
 
     for (const bucketName of ["profile-photos", "listing-photos"]) {
-      const { error } = await admin.storage.from(bucketName).remove([user.id + "/avatar.webp"]);
-      if (error) throw error;
+      await removePrefix(admin,bucketName,user.id);
     }
 
-    await admin.from("support_requests").delete().eq("user_id", user.id);
-    await admin.from("support_requests").delete().eq("email", user.email.toLowerCase());
+    const {error: supportUserError} = await admin.from("support_requests").delete().eq("user_id", user.id);
+    if(supportUserError) throw supportUserError;
+    const {error: supportEmailError} = await admin.from("support_requests").delete().eq("email", user.email.toLowerCase());
+    if(supportEmailError) throw supportEmailError;
 
     const { error: deleteError } = await admin.auth.admin.deleteUser(user.id);
     if (deleteError) throw deleteError;
@@ -136,7 +164,9 @@ Deno.serve(async (req) => {
     } catch { console.warn("account_deletion_analytics_failed"); }
 
 
-    return Response.json({ ok: true }, { headers: { ...corsHeaders(req), "Content-Type": "application/json" } });
+    const confirmationEmailAccepted=await sendDeletionConfirmation(user.email,user.id);
+    if(!confirmationEmailAccepted)console.warn("account_deletion_confirmation_email_unavailable");
+    return Response.json({ ok: true, confirmationEmailAccepted }, { headers: { ...corsHeaders(req), "Content-Type": "application/json" } });
   } catch (error) {
     console.error("account_delete_failed");
     return Response.json({ error: "Could not delete the account. Please try again or contact support." }, { status: 500, headers: corsHeaders(req) });
