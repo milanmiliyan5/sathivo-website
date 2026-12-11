@@ -349,7 +349,7 @@ function listingRow(r){
   companion.append(node('small',labels[severity]),photoReviewControl(r));
   const actions=node('div',undefined,'action-group'),next=r.moderation_status==='active'?'suspended':'active';
   const b=node('button',r.moderation_status==='active'?'Suspend':'Restore','admin-btn'+(r.moderation_status==='active'?' danger':''));
-  b.type='button';b.onclick=()=>{if(next==='active'&&!confirm('Restore this listing only after manually reviewing the corrected bio and profile photo. Continue?'))return;void setListing(r.user_id,next);};if(next==='active'&&['block','correction'].includes(severity)){b.disabled=true;b.title='Refresh after the user corrects their bio.';}actions.append(b);
+  b.type='button';b.onclick=()=>{if(next==='active'&&!confirm('Restore only after reviewing the corrected bio and resolving the original moderation reason. If a photo concern remains unresolved, do not restore. Continue?'))return;void setListing(r.user_id,next);};if(next==='active'&&['block','correction'].includes(severity)){b.disabled=true;b.title='Refresh after the user corrects their bio.';}actions.append(b);
   tr.append(td('Companion',companion),td('Bio',String(r.bio||'—')),td('Published',r.published?'Yes':'No'),td('Status',pill(r.moderation_status)),td('Action',actions));
   return tr;
 }
