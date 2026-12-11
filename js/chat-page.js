@@ -4,7 +4,7 @@ import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
 import {sendMessagePush,sendBookingPush} from './push-events.js?v=20261004-2';
 import {confirmCompletion,completionState,completionLabel,submitCompletion} from './booking-recovery.js?v=20261124-companion-completion-1';
 import {compressImageFile} from './image-compress.js?v=20261126-safari-photo-1';
-import {openSafetyReport,confirmSafetyBlock} from './safety-actions.js?v=20261211-report-guard-1';
+import {openSafetyReport,confirmSafetyBlock} from './safety-actions.js?v=20261211-message-report-1';
 
 import {checkPaymentSafety,paymentSafetyEligible} from './payment-safety-popup.js?v=20261127-1';
 
@@ -197,12 +197,21 @@ async function normalImageFrame(r){
 function openMessageDeleteOptions(r){
  const dialog=$('message-delete-dialog');
  if(!dialog||!user||!r?.id||deleteRequestRunning)return;
- selectedDeleteMessage={id:r.id,isMine:r.sender_id===user.id,isRedacted:Boolean(r.deleted_for_everyone_at)};
+ selectedDeleteMessage={id:r.id,isMine:r.sender_id===user.id,isRedacted:Boolean(r.deleted_for_everyone_at),canReport:r.sender_id===otherId&&r.sender_id!==user.id&&r.message_type==='text'&&!r.deleted_for_everyone_at};
+ $('message-report-selected').hidden=!selectedDeleteMessage.canReport;
+ $('message-delete-title').textContent=selectedDeleteMessage.canReport?'Message options':'Delete message?';
  $('message-delete-everyone').hidden=!selectedDeleteMessage.isMine||selectedDeleteMessage.isRedacted;
  $('message-delete-description').textContent=selectedDeleteMessage.isMine&&!selectedDeleteMessage.isRedacted
   ?'Delete for me hides this message only from you. Delete for everyone removes your text or photo from both chats. Someone may already have seen or saved it.'
   :'Delete for me hides this message only from your chat. The other person may still see it.';
  dialog.showModal();
+}
+async function reportSelectedMessage(){
+ const selected=selectedDeleteMessage;
+ if(!selected?.canReport||deleteRequestRunning||!booking||!user)return;
+ $('message-delete-dialog').close();selectedDeleteMessage=null;
+ const sent=await openSafetyReport({client,reporterId:user.id,reportedUserId:otherId,bookingId:booking.id,messageId:selected.id});
+ if(sent)$('status').textContent='Message reported privately to Sathivo for review.';
 }
 async function deleteSelectedMessage(scope){
  const selected=selectedDeleteMessage,dialog=$('message-delete-dialog');
@@ -212,7 +221,7 @@ async function deleteSelectedMessage(scope){
   if(!window.confirm('Delete this message for everyone? The text or photo will be removed from this chat for both people. This cannot be undone.'))return;
  }
  deleteRequestRunning=true;
- const buttons=['message-delete-me','message-delete-everyone','message-delete-cancel'].map($);
+ const buttons=['message-delete-me','message-delete-everyone','message-delete-cancel','message-report-selected'].map($);
  for(const button of buttons)if(button)button.disabled=true;
  try{
   const {data,error}=await client.functions.invoke('delete-chat-message',{
@@ -595,6 +604,7 @@ async function init(){try{
  try{await loadMessages(true);}catch{if(!chatDisposed)$('status').textContent='Could not load messages. Reconnecting…';}
  $('chat-complete-booking').onclick=()=>void completeFromChat();
  const deleteDialog=$('message-delete-dialog');
+ $('message-report-selected').onclick=()=>void reportSelectedMessage();
  $('message-delete-me').onclick=()=>void deleteSelectedMessage('me');
  $('message-delete-everyone').onclick=()=>void deleteSelectedMessage('everyone');
  $('message-delete-cancel').onclick=()=>{deleteDialog.close();selectedDeleteMessage=null};
