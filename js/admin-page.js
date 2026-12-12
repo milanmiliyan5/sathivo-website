@@ -244,10 +244,29 @@ function bookingRow(b){
     td('Price',(()=>{const x=node('div',undefined,'primary-cell');if(b.listed_hourly_rate)x.append(node('strong','Listed ₹'+Number(b.listed_hourly_rate).toLocaleString('en-IN')+'/hr'));if(b.offered_hourly_rate)x.append(node('small','Offer ₹'+Number(b.offered_hourly_rate).toLocaleString('en-IN')+'/hr'));if(b.agreed_hourly_rate)x.append(node('small','Agreed ₹'+Number(b.agreed_hourly_rate).toLocaleString('en-IN')+'/hr'));if(!x.childNodes.length)x.append(node('span','Legacy booking'));return x})()),
     td('Mode',b.meeting_mode==='in-person'?'In person':'Online'),
     td('Requested For',fmtDateTime(b.requested_for)),
-    td('Status',(()=>{const x=node('div',undefined,'primary-cell');x.append(pill(b.status));if(b.status==='completed'){const reopen=node('button','Reopen booking','admin-btn');reopen.type='button';reopen.onclick=()=>void adminReopen(b,reopen);x.append(reopen);}if(b.status==='cancelled'&&b.cancel_reason)x.append(node('small','Reason: '+String(b.cancel_reason).replaceAll('_',' ')+(b.cancel_note?' · '+b.cancel_note:'')));return x})()),
+    td('Status',(()=>{const x=node('div',undefined,'primary-cell');x.append(pill(b.status));if(b.status==='completed'){const reopen=node('button','Reopen booking','admin-btn');reopen.type='button';reopen.onclick=()=>void adminReopen(b,reopen);x.append(reopen);}if(founder&&b.customer_id!==user.id&&b.companion_id!==user.id&&['pending','accepted'].includes(b.status)){const cancel=node('button','Cancel booking','admin-btn danger');cancel.type='button';cancel.onclick=()=>void ownerCancelBooking(b,cancel);x.append(cancel);}if(b.status==='cancelled'&&b.cancel_reason)x.append(node('small','Reason: '+String(b.cancel_reason).replaceAll('_',' ')+(b.cancel_note?' · '+b.cancel_note:'')));return x})()),
     td('Created',fmtDateTime(b.created_at))
   );
   return tr;
+}
+async function ownerCancelBooking(b,button){
+ if(!founder||button.disabled||!['pending','accepted'].includes(b.status))return;
+ const reason=window.prompt('Internal safety cancellation reason (5–300 characters). Visible to owners in the audit log, not to members:');
+ if(reason===null)return;
+ const clean=reason.trim();
+ if(clean.length<5||clean.length>300){window.alert('Enter a reason between 5 and 300 characters.');return;}
+ if(!window.confirm('Cancel this booking between '+(b.customer_display_name||'the customer')+' and '+(b.companion_display_name||'the companion')+'? Both members will receive a neutral in-app notification. Chat records will not be deleted.'))return;
+ button.disabled=true;
+ try{
+  const {data,error}=await client.rpc('owner_cancel_booking',{p_booking_id:b.id,p_reason:clean});
+  if(error)throw error;
+  if(data!=='cancelled')throw new Error('Cancellation could not be confirmed.');
+  b.status='cancelled';b.cancel_reason='safety_concern';b.cancel_note='Cancelled by Sathivo for a safety review. Contact Support for assistance.';
+  renderBookings();
+  setStatus('Booking cancelled. Notifications recorded for both members. Refresh All to reload records and audit history.');
+  window.alert('Booking cancelled successfully.');
+ }catch(e){window.alert(e?.message||'Cancellation failed. Refresh and check the booking status before retrying.');}
+ finally{button.disabled=false;}
 }
 async function adminReopen(b,button){
  const reason=window.prompt('Reason for correcting this completed booking (5–500 characters):');
