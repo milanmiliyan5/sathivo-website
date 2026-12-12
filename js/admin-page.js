@@ -337,17 +337,60 @@ function reportRow(r){
     if(r.reported_message_id){
       const preview=node('div'),button=node('button','Review reported message','admin-btn');
       button.type='button';preview.setAttribute('role','status');
+      let blobUrl=null,expiryTimer=null,revision=0;
+      function clearPhoto(){
+        revision++;
+        if(expiryTimer)clearTimeout(expiryTimer);
+        if(blobUrl)URL.revokeObjectURL(blobUrl);
+        blobUrl=null;expiryTimer=null;
+        preview.replaceChildren();
+      }
+      disclosure.addEventListener('toggle',()=>{if(!disclosure.open)clearPhoto();});
       button.onclick=async()=>{
         if(button.disabled)return;
+        clearPhoto();const generation=revision;
         button.disabled=true;preview.textContent='Loading selected message…';
         try{
-          const {data,error}=await client.from('booking_messages').select('id,body,created_at,deleted_for_everyone_at').eq('id',r.reported_message_id).eq('booking_id',r.booking_id).eq('sender_id',r.reported_user_id).eq('message_type','text').maybeSingle();
+          const {data,error}=await client.from('booking_messages').select('id,body,message_type,view_once,created_at,deleted_for_everyone_at').eq('id',r.reported_message_id).eq('booking_id',r.booking_id).eq('sender_id',r.reported_user_id).maybeSingle();
           if(error)throw error;
+          if(generation!==revision||!disclosure.open||!preview.isConnected)return;
           preview.replaceChildren();
           if(!data||data.deleted_for_everyone_at){preview.textContent='Reported message is no longer available.';return;}
+          if(data.message_type==='image'){
+            preview.append(node('strong','Reported photo'),node('small',fmtDateTime(data.created_at)));
+            if(childSafetyReport(r)){preview.append(node('p','Child-safety concern: do not open, copy or forward suspected illegal imagery. Follow the child-safety escalation procedure.'));return;}
+            if(data.view_once){preview.append(node('p','View Once photo: expiry and recipient-only viewing rules remain unchanged. Review the report details.'));return;}
+            if(!founder||!['open','reviewed'].includes(r.status)){preview.append(node('p','Photo preview is restricted to the owner during active review.'));return;}
+            const photoButton=node('button','Review photo','admin-btn'),media=node('div');
+            photoButton.type='button';preview.append(node('small','Private safety review only. Access authorization is audited.'),photoButton,media);
+            photoButton.onclick=async()=>{
+              if(photoButton.disabled||generation!==revision)return;
+              if(!window.confirm('Open this specific reported photo for an authorized safety review? Do not open or copy suspected illegal imagery. Access is audited.'))return;
+              photoButton.disabled=true;media.textContent='Opening private preview…';
+              try{
+                const {data:grant,error:grantError}=await client.functions.invoke('review-reported-photo',{body:{report_id:r.id}});
+                if(grantError||!grant?.signed_url)throw Error('Unavailable');
+                if(generation!==revision||!disclosure.open||!media.isConnected)return;
+                const response=await fetch(grant.signed_url,{cache:'no-store',credentials:'omit'});
+                if(!response.ok)throw Error('Unavailable');
+                const blob=await response.blob();
+                if(!['image/jpeg','image/png','image/webp'].includes(blob.type)||blob.size>5242880)throw Error('Unavailable');
+                if(generation!==revision||!disclosure.open||!media.isConnected)return;
+                blobUrl=URL.createObjectURL(blob);
+                const image=node('img');image.alt='Reported photo for private safety review';image.draggable=false;image.style.maxWidth='100%';image.style.maxHeight='360px';image.src=blobUrl;
+                const close=node('button','Close preview','admin-btn');close.type='button';
+                const hide=()=>{if(expiryTimer)clearTimeout(expiryTimer);expiryTimer=null;if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=null;media.replaceChildren();photoButton.disabled=false;};
+                close.onclick=hide;image.onerror=hide;
+                media.replaceChildren(image,close);
+                expiryTimer=setTimeout(hide,30000);
+              }catch{if(generation===revision){media.textContent='Photo unavailable or restricted. Review the report details.';photoButton.disabled=false;}}
+            };
+            return;
+          }
+          if(data.message_type!=='text'){preview.textContent='Reported message is unavailable.';return;}
           const quote=node('p',data.body);quote.style.whiteSpace='pre-wrap';quote.style.overflowWrap='anywhere';
           preview.append(quote,node('small',fmtDateTime(data.created_at)));
-        }catch{preview.textContent='Could not load the reported message. Please retry.';}
+        }catch{if(generation===revision)preview.textContent='Could not load the reported message. Please retry.';}
         finally{button.disabled=false;}
       };
       disclosure.append(button,preview);
