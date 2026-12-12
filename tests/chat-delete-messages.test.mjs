@@ -11,7 +11,7 @@ test('Delete for me and Delete for everyone appear only in a message-specific di
  assert.match(html,/<dialog id="message-delete-dialog"/);
  assert.match(html,/id="message-delete-everyone"[^>]*hidden/);
  assert.match(html,/Other people may already have seen or saved it/);
- assert.match(js,/selectedDeleteMessage=\{id:r\.id,isMine:r\.sender_id===user\.id,isRedacted:Boolean\(r\.deleted_for_everyone_at\),canReport:/);
+ assert.match(js,/selectedDeleteMessage=\{id:r\.id,isMine:r\.sender_id===user\.id,isRedacted:Boolean\(r\.deleted_for_everyone_at\),messageType:r\.message_type,canReport:/);
  assert.match(js,/\$\('message-delete-everyone'\)\.hidden=!selectedDeleteMessage\.isMine\|\|selectedDeleteMessage\.isRedacted/);
  assert.match(js,/scope==='everyone'[\s\S]*?if\(!selected\.isMine\|\|selected\.isRedacted\)return/);
  assert.match(js,/client\.functions\.invoke\('delete-chat-message'/);
@@ -68,4 +68,13 @@ test('Private photo deletion queue is never exposed to visitors and is cleaned w
  assert.match(edge,/admin\.storage\.from\("booking-chat-photos"\)\.remove\(\[row\.photo_path\]\)/);
  assert.match(edge,/\.delete\(\)\.eq\("message_id",row\.message_id\)/);
  assert.doesNotMatch(edge,/return json\(req,\{[^\n]*photo_path:/);
+});
+
+test('Photo reports link only the selected received message',async()=>{
+ const page=await read('js/chat-page.js'),safety=await read('js/safety-actions.js');
+ assert.ok(page.includes("r.sender_id===otherId&&r.sender_id!==user.id&&(r.message_type==='text'||r.message_type==='image')&&!r.deleted_for_everyone_at"));
+ assert.ok(page.includes("messageId:viewerMessageId,messageType:'image'"));
+ assert.ok(page.includes("messageId:selected.id,messageType:selected.messageType"));
+ assert.ok(safety.includes("if(messageId)entry.reported_message_id=messageId"));
+ assert.ok(safety.includes("View Once expiry is unchanged."));
 });
