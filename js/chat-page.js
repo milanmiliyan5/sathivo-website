@@ -4,7 +4,7 @@ import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
 import {sendMessagePush,sendBookingPush} from './push-events.js?v=20261004-2';
 import {confirmCompletion,completionState,completionLabel,submitCompletion} from './booking-recovery.js?v=20261124-companion-completion-1';
 import {compressImageFile} from './image-compress.js?v=20261126-safari-photo-1';
-import {openSafetyReport,confirmSafetyBlock} from './safety-actions.js?v=20261211-message-report-1';
+import {openSafetyReport,confirmSafetyBlock} from './safety-actions.js?v=20261212-photo-report-1';
 
 import {checkPaymentSafety,paymentSafetyEligible} from './payment-safety-popup.js?v=20261211-payment-safety-2';
 
@@ -149,8 +149,8 @@ function ensureViewer(){
  mediaViewer.setAttribute('role','dialog');mediaViewer.setAttribute('aria-modal','true');mediaViewer.setAttribute('aria-label','Private photo viewer');
  const top=el('div',undefined,'secure-media-top'),badge=el('span','🔒 Private photo · '+mySafetyId,'secure-media-badge'),close=el('button','Close ✕','secure-media-close');
  close.type='button';close.onclick=()=>closeViewer();
- viewerReportButton=el('button','Report','secure-media-close');viewerReportButton.type='button';viewerReportButton.hidden=true;
- viewerReportButton.onclick=async()=>{if(!viewerIsOnce||!viewerMessageId||viewerReportButton.disabled)return;viewerReportButton.disabled=true;try{const sent=await openSafetyReport({client,reporterId:user.id,reportedUserId:otherId,bookingId:booking.id});if(sent){closeViewer();$('status').textContent='Report submitted privately to Sathivo for review.';}}finally{viewerReportButton.disabled=false}};
+ viewerReportButton=el('button','Report Photo','secure-media-close');viewerReportButton.type='button';viewerReportButton.hidden=true;
+ viewerReportButton.onclick=async()=>{if(!viewerIsOnce||!viewerMessageId||viewerReportButton.disabled)return;viewerReportButton.disabled=true;try{const sent=await openSafetyReport({client,reporterId:user.id,reportedUserId:otherId,bookingId:booking.id,messageId:viewerMessageId,messageType:'image'});if(sent){closeViewer();$('status').textContent='Report submitted privately to Sathivo for review.';}}finally{viewerReportButton.disabled=false}};
  top.append(badge,viewerReportButton,close);
  const stage=el('div',undefined,'secure-media-stage');viewerImage=document.createElement('img');viewerImage.className='secure-media-image';viewerImage.alt='Private shared photo';viewerImage.draggable=false;
  const marks=el('div',undefined,'secure-watermark');for(let i=0;i<12;i++)marks.append(el('span','Sathivo · '+mySafetyId));
@@ -197,8 +197,9 @@ async function normalImageFrame(r){
 function openMessageDeleteOptions(r){
  const dialog=$('message-delete-dialog');
  if(!dialog||!user||!r?.id||deleteRequestRunning)return;
- selectedDeleteMessage={id:r.id,isMine:r.sender_id===user.id,isRedacted:Boolean(r.deleted_for_everyone_at),canReport:r.sender_id===otherId&&r.sender_id!==user.id&&r.message_type==='text'&&!r.deleted_for_everyone_at};
+ selectedDeleteMessage={id:r.id,isMine:r.sender_id===user.id,isRedacted:Boolean(r.deleted_for_everyone_at),messageType:r.message_type,canReport:r.sender_id===otherId&&r.sender_id!==user.id&&(r.message_type==='text'||r.message_type==='image')&&!r.deleted_for_everyone_at};
  $('message-report-selected').hidden=!selectedDeleteMessage.canReport;
+ $('message-report-selected').querySelector('strong').textContent=r.message_type==='image'?'Report Photo':'Report Message';
  $('message-delete-title').textContent=selectedDeleteMessage.canReport?'Message options':'Delete message?';
  $('message-delete-everyone').hidden=!selectedDeleteMessage.isMine||selectedDeleteMessage.isRedacted;
  $('message-delete-description').textContent=selectedDeleteMessage.isMine&&!selectedDeleteMessage.isRedacted
@@ -210,7 +211,7 @@ async function reportSelectedMessage(){
  const selected=selectedDeleteMessage;
  if(!selected?.canReport||deleteRequestRunning||!booking||!user)return;
  $('message-delete-dialog').close();selectedDeleteMessage=null;
- const sent=await openSafetyReport({client,reporterId:user.id,reportedUserId:otherId,bookingId:booking.id,messageId:selected.id});
+ const sent=await openSafetyReport({client,reporterId:user.id,reportedUserId:otherId,bookingId:booking.id,messageId:selected.id,messageType:selected.messageType});
  if(sent)$('status').textContent='Message reported privately to Sathivo for review.';
 }
 async function deleteSelectedMessage(scope){
