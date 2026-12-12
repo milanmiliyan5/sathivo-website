@@ -359,6 +359,21 @@ function reportRow(r){
 
   const actions=node('div',undefined,'action-group');
   for(const s of ['reviewed','actioned','dismissed']){const b=node('button',s,'admin-btn');b.type='button';b.onclick=()=>void setReport(r.id,s);actions.append(b)}
+  if(founder&&r.status==='actioned'&&r.booking_id){
+    const award=node('button','Award 100 safety points','admin-btn');award.type='button';
+    award.onclick=async()=>{
+      if(award.disabled||!window.confirm('Confirm this report was verified and the booking cancelled for safety. Award the reporting member 100 permanent leaderboard bonus points? One award per booking.'))return;
+      award.disabled=true;
+      try{
+        const {data,error}=await client.rpc('award_safety_bonus',{p_report_id:r.id});
+        if(error)throw error;
+        if(data!==0&&data!==100)throw new Error('Could not confirm bonus.');
+        award.textContent=data===100?'100 points awarded':'Already awarded';
+        setStatus(data===100?'100 community safety points awarded.':'Safety bonus already recorded.');
+      }catch(e){award.disabled=false;window.alert(e?.message||'Could not award safety points.');}
+    };
+    actions.append(award);
+  }
   if(founder&&!warning&&r.status==='reviewed'&&r.booking_id&&['sexual-content','harassment'].includes(r.reason)){
     const issue=node('button','Issue Policy Warning','admin-btn danger');issue.type='button';
     issue.onclick=async()=>{
