@@ -21,7 +21,9 @@ test('Admin does not automatically fetch all records every few seconds or on sec
  const page=await read('js/admin-page.js');
  const badges=await read('js/admin-sidebar-badges.js');
  const contributions=await read('js/admin-contributions.js');
- assert.doesNotMatch(page,/startBadgeUpdates|startSidebarBadgePolling|setInterval\s*\(|setTimeout\s*\(/);
+ // Only the explicit, local photo preview expiry is allowed; it never fetches data.
+ assert.equal((page.match(/setTimeout\(hide,30000\)/g)||[]).length,1);
+ assert.doesNotMatch(page.replace('setTimeout(hide,30000)',''),/startBadgeUpdates|startSidebarBadgePolling|setInterval\s*\(|setTimeout\s*\(/);
  assert.doesNotMatch(badges,/setInterval\s*\(|setTimeout\s*\(|visibilitychange|addEventListener\('focus'/);
  assert.doesNotMatch(page,/refreshAll\(false\)/);
  assert.match(page,/async function onSidebarSectionSelected\(section\)/);
@@ -69,4 +71,18 @@ test('listing moderation requires explicit confirmation and a confirmed server r
  assert.ok(block.includes("if(!confirm('Suspend the public listing"));
  assert.ok(block.includes(".eq('moderation_status',current.moderation_status).select("));
  assert.ok(block.includes('if(!error&&data)'));
+});
+
+test('Reported photo preview is explicit, owner-only and short-lived',async()=>{
+ const page=await read('js/admin-page.js'),edge=await read('supabase/functions/review-reported-photo/index.ts');
+ assert.ok(page.includes("if(!founder||!['open','reviewed'].includes(r.status))"));
+ assert.ok(page.includes("if(childSafetyReport(r))"));
+ assert.ok(page.includes("if(data.view_once)"));
+ assert.ok(page.includes("body:{report_id:r.id}"));
+ assert.ok(page.includes("URL.revokeObjectURL(blobUrl)"));
+ assert.ok(page.includes("setTimeout(hide,30000)"));
+ assert.ok(edge.includes("caller.auth.getUser(token)"));
+ assert.ok(edge.includes('caller.rpc("authorize_reported_photo_review"'));
+ assert.ok(edge.includes('createSignedUrl(path,30)'));
+ assert.ok(!edge.includes('body.photo_path'));
 });
