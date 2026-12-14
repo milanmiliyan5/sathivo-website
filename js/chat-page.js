@@ -252,11 +252,38 @@ async function deleteSelectedMessage(scope){
 }
 
 function deliveryLabel(r){if(r.seen_at)return 'Seen';if(r.delivered_at)return 'Delivered';return 'Sent'}
+// Playback is lazy and uses authenticated storage, never a public audio URL.
+function voiceMessageFrame(r){
+ const frame=el('div',undefined,'voice-message-frame');
+ const play=el('button','Play voice message','voice-play');play.type='button';
+ const audio=el('audio',undefined,'voice-playback');audio.controls=true;audio.preload='none';audio.hidden=true;
+ audio.setAttribute('aria-label','Voice message');
+ const duration=Math.max(0,Math.min(60,Math.ceil(Number(r.voice_duration_ms||0)/1000)));
+ const label=el('span',Math.floor(duration/60)+':'+String(duration%60).padStart(2,'0'),'voice-message-duration');
+ const status=el('span',undefined,'voice-play-status');status.setAttribute('role','status');
+ let pending=false;
+ play.onclick=async()=>{
+  if(pending||chatDisposed||!frame.isConnected)return;
+  pending=true;play.disabled=true;status.textContent='Loading…';
+  try{
+   const {data,error}=await client.storage.from('booking-chat-voice').download(r.voice_path);
+   if(error||!data)throw Error('Audio unavailable');
+   if(chatDisposed||!frame.isConnected)return;
+   const url=URL.createObjectURL(data);messageBlobUrls.add(url);
+   audio.src=url;audio.hidden=false;play.hidden=true;status.textContent='';
+   try{await audio.play();}catch{/* Browser may require another tap. Native play remains available. */}
+  }catch{if(frame.isConnected)status.textContent='Voice message unavailable. Try again.';}
+  finally{pending=false;play.disabled=false;}
+ };
+ frame.append(play,label,audio,status);return frame;
+}
 async function messageNode(r){
  const mine=r.sender_id===user.id,n=el('article',undefined,'message'+(mine?' mine':''));
  if(r.deleted_for_everyone_at)n.classList.add('message-deleted');
  n.dataset.messageId=r.id;
- if(r.message_type==='image'&&r.photo_path){
+ if(r.message_type==='voice'&&r.voice_path&&!r.deleted_for_everyone_at){
+  n.append(voiceMessageFrame(r));
+ }else if(r.message_type==='image'&&r.photo_path){
   if(r.view_once){
    n.classList.add('view-once-message');
    const card=el('div',undefined,'view-once-card');card.append(el('span','①','view-once-icon'));
