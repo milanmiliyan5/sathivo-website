@@ -41,7 +41,7 @@ begin
  or exists(select 1 from public.founder_member_restrictions r where r.restricted and r.user_id=p_actor)
  then raise exception 'Messaging unavailable' using errcode='42501'; end if;
  path=p_booking::text||'/'||p_actor::text||'/'||p_id::text||'.wav';
- if not exists(select 1 from storage.objects o where o.bucket_id='booking-chat-voice' and o.name=path) then raise exception 'Audio unavailable' using errcode='22023'; end if;
+ if not exists(select 1 from storage.objects o where o.bucket_id='booking-chat-voice' and o.name=path and o.created_at>now()-interval '1 hour') then raise exception 'Audio unavailable' using errcode='22023'; end if;
  -- Explicit sender/booking guard above is mandatory because service role bypasses RLS.
  insert into public.booking_messages(id,booking_id,sender_id,message_type,body,voice_path,voice_duration_ms)
  values(p_id,p_booking,p_actor,'voice','Voice message — open Sathivo website to listen.',path,p_duration);
