@@ -27,8 +27,8 @@ Deno.serve(async req=>{
  if(origin&&!origins.has(origin))return json(req,403,{error:"Origin not allowed"});
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:headers(req)});
  if(req.method!=="POST")return json(req,405,{error:"Method not allowed"});
- // Keep OFF until database, moderation, deletion, quotas and end-to-end verification are complete.
- if(Deno.env.get("SATHIVO_VOICE_NOTES_ENABLED")!=="true")return json(req,503,{error:"Voice messages are not available"});
+ // Database RPC is authoritative for public/pilot availability; explicit environment false is an emergency kill switch.
+ if(Deno.env.get("SATHIVO_VOICE_NOTES_ENABLED")==="false")return json(req,503,{error:"Voice messages are not available"});
  const bearer=req.headers.get("authorization")??"";
  if(!/^Bearer\s+\S+$/i.test(bearer))return json(req,401,{error:"Sign in required"});
  const booking=req.headers.get("x-booking-id")??"",id=req.headers.get("x-message-id")??"";
