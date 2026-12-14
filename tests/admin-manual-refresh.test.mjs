@@ -21,9 +21,10 @@ test('Admin does not automatically fetch all records every few seconds or on sec
  const page=await read('js/admin-page.js');
  const badges=await read('js/admin-sidebar-badges.js');
  const contributions=await read('js/admin-contributions.js');
- // Only the explicit, local photo preview expiry is allowed; it never fetches data.
+ // Only explicit local photo and voice preview expiry timers are allowed; neither fetches data.
  assert.equal((page.match(/setTimeout\(hide,30000\)/g)||[]).length,1);
- assert.doesNotMatch(page.replace('setTimeout(hide,30000)',''),/startBadgeUpdates|startSidebarBadgePolling|setInterval\s*\(|setTimeout\s*\(/);
+ assert.equal((page.match(/setTimeout\(hide,60000\)/g)||[]).length,1);
+ assert.doesNotMatch(page.replace('setTimeout(hide,30000)','').replace('setTimeout(hide,60000)',''),/startBadgeUpdates|startSidebarBadgePolling|setInterval\s*\(|setTimeout\s*\(/);
  assert.doesNotMatch(badges,/setInterval\s*\(|setTimeout\s*\(|visibilitychange|addEventListener\('focus'/);
  assert.doesNotMatch(page,/refreshAll\(false\)/);
  assert.match(page,/async function onSidebarSectionSelected\(section\)/);

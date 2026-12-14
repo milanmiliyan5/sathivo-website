@@ -72,7 +72,7 @@ test('Private photo deletion queue is never exposed to visitors and is cleaned w
 
 test('Photo reports link only the selected received message',async()=>{
  const page=await read('js/chat-page.js'),safety=await read('js/safety-actions.js');
- assert.ok(page.includes("r.sender_id===otherId&&r.sender_id!==user.id&&(r.message_type==='text'||r.message_type==='image')&&!r.deleted_for_everyone_at"));
+ assert.ok(page.includes("r.sender_id===otherId&&r.sender_id!==user.id&&(['text','image','voice'].includes(r.message_type))&&!r.deleted_for_everyone_at"));
  assert.ok(page.includes("messageId:viewerMessageId,messageType:'image'"));
  assert.ok(page.includes("messageId:selected.id,messageType:selected.messageType"));
  assert.ok(safety.includes("if(messageId)entry.reported_message_id=messageId"));

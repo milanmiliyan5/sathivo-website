@@ -1,3 +1,5 @@
+import {canonicalVoiceWav} from './chat-voice-wav.js?v=20261214-voice-1';
+import {mountVoiceComposer} from './chat-voice-composer.js?v=20261214-voice-1';
 import {showChatAvatars} from './chat-avatars.js?v=20261123-avatar-square-1';
 import {withCurrentBookingNames} from './booking-name-sync.js?v=20261030-1';
 import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
@@ -13,6 +15,10 @@ let client,user,booking,otherId,messageChannel,bookingChannel,presenceChannel;
 let blockedByMe=false,blockedByOther=false,blockBusy=false,blockReady=false;
 let mediaViewer=null,viewerImage=null,viewerBlobUrl=null,viewerIsOnce=false,viewerMessageId=null,viewerReportButton=null,viewerClosing=false,viewerOpening=false;
 let selectedPhotoFile=null,selectedPhotoPreviewUrl=null;
+// Release gate: do not enable until private upload, moderation and deletion are deployed and verified.
+let VOICE_NOTES_ENABLED=false;
+let voiceComposer=null;
+function canSendVoice(){return !chatDisposed&&blockReady&&booking?.status==='accepted'&&!blockedByMe&&!blockedByOther;}
 let mySafetyId='STV-PRIVATE',sessionUnreadBoundary=null,otherOnline=false,lastOtherActive=null;
 let typingTimer=null,typingSent=false,markTimer=null;
 let presenceReady=false,lastTypingSent=0,chatDisposed=false,messageReady=false,bookingReady=false;
@@ -86,6 +92,7 @@ function fitComposer(){
  const floor=window.matchMedia('(max-width: 640px)').matches?44:46;
  box.style.height=floor+'px';
  box.style.height=Math.max(floor,Math.min(126,box.scrollHeight))+'px';
+ voiceComposer?.sync();
 }
 // Play a brief, quiet celebration only for a newly sent standalone heart emoji.
 // Existing messages, captions and mixed-text messages never re-trigger the effect.
@@ -197,13 +204,13 @@ async function normalImageFrame(r){
 function openMessageDeleteOptions(r){
  const dialog=$('message-delete-dialog');
  if(!dialog||!user||!r?.id||deleteRequestRunning)return;
- selectedDeleteMessage={id:r.id,isMine:r.sender_id===user.id,isRedacted:Boolean(r.deleted_for_everyone_at),messageType:r.message_type,canReport:r.sender_id===otherId&&r.sender_id!==user.id&&(r.message_type==='text'||r.message_type==='image')&&!r.deleted_for_everyone_at};
+ selectedDeleteMessage={id:r.id,isMine:r.sender_id===user.id,isRedacted:Boolean(r.deleted_for_everyone_at),messageType:r.message_type,canReport:r.sender_id===otherId&&r.sender_id!==user.id&&(['text','image','voice'].includes(r.message_type))&&!r.deleted_for_everyone_at};
  $('message-report-selected').hidden=!selectedDeleteMessage.canReport;
- $('message-report-selected').querySelector('strong').textContent=r.message_type==='image'?'Report Photo':'Report Message';
+ $('message-report-selected').querySelector('strong').textContent=r.message_type==='image'?'Report Photo':r.message_type==='voice'?'Report Voice Message':'Report Message';
  $('message-delete-title').textContent=selectedDeleteMessage.canReport?'Message options':'Delete message?';
  $('message-delete-everyone').hidden=!selectedDeleteMessage.isMine||selectedDeleteMessage.isRedacted;
  $('message-delete-description').textContent=selectedDeleteMessage.isMine&&!selectedDeleteMessage.isRedacted
-  ?'Delete for me hides this message only from you. Delete for everyone removes your text or photo from both chats. Someone may already have seen or saved it.'
+  ?'Delete for me hides this message only from you. Delete for everyone removes your message from both chats. Reported media may be retained for safety review. Someone may already have seen or saved it.'
   :'Delete for me hides this message only from your chat. The other person may still see it.';
  dialog.showModal();
 }
@@ -219,7 +226,7 @@ async function deleteSelectedMessage(scope){
  if(!selected||deleteRequestRunning||!user||!booking||!['me','everyone'].includes(scope))return;
  if(scope==='everyone'){
   if(!selected.isMine||selected.isRedacted)return;
-  if(!window.confirm('Delete this message for everyone? The text or photo will be removed from this chat for both people. This cannot be undone.'))return;
+  if(!window.confirm('Delete this message for everyone? The message will be removed from this chat for both people. This cannot be undone.'))return;
  }
  deleteRequestRunning=true;
  const buttons=['message-delete-me','message-delete-everyone','message-delete-cancel','message-report-selected'].map($);
@@ -246,11 +253,38 @@ async function deleteSelectedMessage(scope){
 }
 
 function deliveryLabel(r){if(r.seen_at)return 'Seen';if(r.delivered_at)return 'Delivered';return 'Sent'}
+// Playback is lazy and uses authenticated storage, never a public audio URL.
+function voiceMessageFrame(r){
+ const frame=el('div',undefined,'voice-message-frame');
+ const play=el('button','Play voice message','voice-play');play.type='button';
+ const audio=el('audio',undefined,'voice-playback');audio.controls=true;audio.preload='none';audio.hidden=true;
+ audio.setAttribute('aria-label','Voice message');
+ const duration=Math.max(0,Math.min(60,Math.ceil(Number(r.voice_duration_ms||0)/1000)));
+ const label=el('span',Math.floor(duration/60)+':'+String(duration%60).padStart(2,'0'),'voice-message-duration');
+ const status=el('span',undefined,'voice-play-status');status.setAttribute('role','status');
+ let pending=false;
+ play.onclick=async()=>{
+  if(pending||chatDisposed||!frame.isConnected)return;
+  pending=true;play.disabled=true;status.textContent='Loading…';
+  try{
+   const {data,error}=await client.storage.from('booking-chat-voice').download(r.voice_path);
+   if(error||!data)throw Error('Audio unavailable');
+   if(chatDisposed||!frame.isConnected)return;
+   const url=URL.createObjectURL(data);messageBlobUrls.add(url);
+   audio.src=url;audio.hidden=false;play.hidden=true;status.textContent='';
+   try{await audio.play();}catch{/* Browser may require another tap. Native play remains available. */}
+  }catch{if(frame.isConnected)status.textContent='Voice message unavailable. Try again.';}
+  finally{pending=false;play.disabled=false;}
+ };
+ frame.append(play,label,audio,status);return frame;
+}
 async function messageNode(r){
  const mine=r.sender_id===user.id,n=el('article',undefined,'message'+(mine?' mine':''));
  if(r.deleted_for_everyone_at)n.classList.add('message-deleted');
  n.dataset.messageId=r.id;
- if(r.message_type==='image'&&r.photo_path){
+ if(r.message_type==='voice'&&r.voice_path&&!r.deleted_for_everyone_at){
+  n.append(voiceMessageFrame(r));
+ }else if(r.message_type==='image'&&r.photo_path){
   if(r.view_once){
    n.classList.add('view-once-message');
    const card=el('div',undefined,'view-once-card');card.append(el('span','①','view-once-icon'));
@@ -398,6 +432,7 @@ async function completeFromChat(){
 function syncComposer(){
  syncCompletion();
  const open=blockReady&&booking?.status==='accepted'&&!blockedByMe&&!blockedByOther;$('message-form').hidden=!open;
+ if(!open)voiceComposer?.cancel();voiceComposer?.sync();
  if(!blockReady)$('status').textContent='Checking messaging access…';
  else if(blockedByMe)$('status').textContent='You have blocked this user. Messaging is disabled.';
  else if(blockedByOther)$('status').textContent='Messaging is unavailable because one participant has blocked the other.';
@@ -476,6 +511,20 @@ function stagePhoto(file){
  if(file.size>50*1024*1024){clearPhotoDraft();ps.textContent='This photo is extremely large. Please choose one under 50 MB.';return}
  clearPhotoDraft();selectedPhotoFile=file;selectedPhotoPreviewUrl=URL.createObjectURL(file);$('photo-draft-image').src=selectedPhotoPreviewUrl;$('photo-draft').hidden=false;$('message').maxLength=1000;$('message').placeholder='Add a caption…';
  // The preview is sufficient; keep technical file details out of the chat UI.
+}
+// Retain the same message UUID for retries of the same local recording.
+const voiceRequests=new WeakMap();
+async function sendStagedVoice(draft){
+ if(!VOICE_NOTES_ENABLED||!canSendVoice()||!draft?.blob)throw Error('Voice messaging unavailable');
+ let request=voiceRequests.get(draft.blob);
+ if(!request){request={id:crypto.randomUUID(),wav:null};voiceRequests.set(draft.blob,request);}
+ if(!request.wav)request.wav=await canonicalVoiceWav(draft.blob);
+ if(!canSendVoice())throw Error('Messaging unavailable');
+ const {data,error}=await client.functions.invoke('send-booking-voice',{
+  body:request.wav,headers:{'Content-Type':'audio/wav','x-booking-id':booking.id,'x-message-id':request.id}
+ });
+ if(error||!data?.ok||data.id!==request.id)throw Error('Voice message not confirmed');
+ scheduleMessageRefresh();void sendMessagePush(client,booking.id,request.id);
 }
 async function sendStagedPhoto(){
  const file=selectedPhotoFile,ps=$('photo-status');if(!file)return false;if(booking.status!=='accepted'){ps.textContent='Photo sharing opens after the request is accepted.';return false}
@@ -632,10 +681,13 @@ async function init(){try{
  window.visualViewport?.addEventListener('resize',syncChatKeyboard,{passive:true});
  window.visualViewport?.addEventListener('scroll',syncChatKeyboard,{passive:true});
  window.addEventListener('resize',syncChatKeyboard,{passive:true});
+ // Fail closed: server grants capability only to eligible participants in an enabled booking.
+ try{const {data,error}=await client.rpc('booking_voice_available',{p_booking:booking.id});VOICE_NOTES_ENABLED=!error&&data===true;}catch{VOICE_NOTES_ENABLED=false;}
+ voiceComposer=mountVoiceComposer({form:$('message-form'),input:$('message'),attach:$('attach-photo'),send:$('send-message'),hasPhoto:()=>Boolean(selectedPhotoFile),canSend:canSendVoice,enabled:VOICE_NOTES_ENABLED,sendVoice:sendStagedVoice});
  fitComposer();
- $('message-form').onsubmit=async e=>{e.preventDefault();if(chatDisposed||!blockReady||booking.status!=='accepted'||blockedByMe||blockedByOther)return;const b=$('send-message');if(b.disabled)return;b.disabled=true;stopTyping();try{if(selectedPhotoFile){if(await sendStagedPhoto())scheduleMessageRefresh();return}const body=$('message').value.trim();if(!body)return;const {data,error}=await client.from('booking_messages').insert({booking_id:booking.id,sender_id:user.id,message_type:'text',body}).select('id').single();if(error){$('status').textContent=error.message;return}if(isStandaloneHeart({message_type:'text',body})&&!heartSeenMessageIds.has(data.id)){heartSeenMessageIds.add(data.id);floatHeartMessage({id:data.id,sender_id:user.id,message_type:'text',body})}$('message').value='';fitComposer();scheduleMessageRefresh();void sendMessagePush(client,booking.id,data.id)}finally{b.disabled=false}};
- $('photo-input').onchange=e=>{const file=e.target.files?.[0];if(file)stagePhoto(file)};$('remove-photo').onclick=()=>clearPhotoDraft();$('report-user').onclick=()=>void report();$('block-user').onclick=()=>void block();
+ $('message-form').onsubmit=async e=>{e.preventDefault();if(chatDisposed||!blockReady||booking.status!=='accepted'||blockedByMe||blockedByOther||voiceComposer?.active)return;const b=$('send-message');if(b.disabled)return;b.disabled=true;stopTyping();try{if(selectedPhotoFile){if(await sendStagedPhoto())scheduleMessageRefresh();return}const body=$('message').value.trim();if(!body)return;const {data,error}=await client.from('booking_messages').insert({booking_id:booking.id,sender_id:user.id,message_type:'text',body}).select('id').single();if(error){$('status').textContent=error.message;return}if(isStandaloneHeart({message_type:'text',body})&&!heartSeenMessageIds.has(data.id)){heartSeenMessageIds.add(data.id);floatHeartMessage({id:data.id,sender_id:user.id,message_type:'text',body})}$('message').value='';fitComposer();scheduleMessageRefresh();void sendMessagePush(client,booking.id,data.id)}finally{b.disabled=false}};
+ $('photo-input').onchange=e=>{const file=e.target.files?.[0];if(file){stagePhoto(file);voiceComposer?.sync();}};$('remove-photo').onclick=()=>clearPhotoDraft();$('report-user').onclick=()=>void report();$('block-user').onclick=()=>void block();
  }catch(e){$('status').textContent=e.message||'Could not load chat.'}}
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
-window.addEventListener('pagehide',()=>{stopTyping();chatDisposed=true;clearTimeout(messageRefreshTimer);clearInterval(chatRecoveryTimer);lastRows=[];lastContentSignature=null;document.querySelector('.chat-heart-overlay')?.remove();closeViewer();clearPhotoDraft();clearTimeout(typingTimer);clearTimeout(markTimer);for(const url of messageBlobUrls)URL.revokeObjectURL(url);messageBlobUrls.clear();if(messageChannel)void client.removeChannel(messageChannel);if(bookingChannel)void client.removeChannel(bookingChannel);if(presenceChannel)void client.removeChannel(presenceChannel)});
+window.addEventListener('pagehide',()=>{voiceComposer?.dispose();voiceComposer=null;stopTyping();chatDisposed=true;clearTimeout(messageRefreshTimer);clearInterval(chatRecoveryTimer);lastRows=[];lastContentSignature=null;document.querySelector('.chat-heart-overlay')?.remove();closeViewer();clearPhotoDraft();clearTimeout(typingTimer);clearTimeout(markTimer);for(const url of messageBlobUrls)URL.revokeObjectURL(url);messageBlobUrls.clear();if(messageChannel)void client.removeChannel(messageChannel);if(bookingChannel)void client.removeChannel(bookingChannel);if(presenceChannel)void client.removeChannel(presenceChannel)});
 void init();
