@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('unverified feature remains disabled, while current chat submission is preserved',()=>{
  const js=read('js/chat-page.js');
- assert.match(js,/const VOICE_NOTES_ENABLED=false/);
+ assert.match(js,/let VOICE_NOTES_ENABLED=false/);
  assert.match(js,/enabled:VOICE_NOTES_ENABLED/);
  assert.match(js,/voiceComposer\?\.active/);
  assert.match(js,/sendStagedPhoto\(\)/);
