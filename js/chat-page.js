@@ -16,7 +16,7 @@ let blockedByMe=false,blockedByOther=false,blockBusy=false,blockReady=false;
 let mediaViewer=null,viewerImage=null,viewerBlobUrl=null,viewerIsOnce=false,viewerMessageId=null,viewerReportButton=null,viewerClosing=false,viewerOpening=false;
 let selectedPhotoFile=null,selectedPhotoPreviewUrl=null;
 // Release gate: do not enable until private upload, moderation and deletion are deployed and verified.
-const VOICE_NOTES_ENABLED=false;
+let VOICE_NOTES_ENABLED=false;
 let voiceComposer=null;
 function canSendVoice(){return !chatDisposed&&blockReady&&booking?.status==='accepted'&&!blockedByMe&&!blockedByOther;}
 let mySafetyId='STV-PRIVATE',sessionUnreadBoundary=null,otherOnline=false,lastOtherActive=null;
@@ -681,6 +681,8 @@ async function init(){try{
  window.visualViewport?.addEventListener('resize',syncChatKeyboard,{passive:true});
  window.visualViewport?.addEventListener('scroll',syncChatKeyboard,{passive:true});
  window.addEventListener('resize',syncChatKeyboard,{passive:true});
+ // Fail closed: server grants capability only to eligible participants in an enabled booking.
+ try{const {data,error}=await client.rpc('booking_voice_available',{p_booking:booking.id});VOICE_NOTES_ENABLED=!error&&data===true;}catch{VOICE_NOTES_ENABLED=false;}
  voiceComposer=mountVoiceComposer({form:$('message-form'),input:$('message'),attach:$('attach-photo'),send:$('send-message'),hasPhoto:()=>Boolean(selectedPhotoFile),canSend:canSendVoice,enabled:VOICE_NOTES_ENABLED,sendVoice:sendStagedVoice});
  fitComposer();
  $('message-form').onsubmit=async e=>{e.preventDefault();if(chatDisposed||!blockReady||booking.status!=='accepted'||blockedByMe||blockedByOther||voiceComposer?.active)return;const b=$('send-message');if(b.disabled)return;b.disabled=true;stopTyping();try{if(selectedPhotoFile){if(await sendStagedPhoto())scheduleMessageRefresh();return}const body=$('message').value.trim();if(!body)return;const {data,error}=await client.from('booking_messages').insert({booking_id:booking.id,sender_id:user.id,message_type:'text',body}).select('id').single();if(error){$('status').textContent=error.message;return}if(isStandaloneHeart({message_type:'text',body})&&!heartSeenMessageIds.has(data.id)){heartSeenMessageIds.add(data.id);floatHeartMessage({id:data.id,sender_id:user.id,message_type:'text',body})}$('message').value='';fitComposer();scheduleMessageRefresh();void sendMessagePush(client,booking.id,data.id)}finally{b.disabled=false}};
