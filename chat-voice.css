@@ -1,0 +1,11 @@
+/* Scoped to booking chat; normal text and photo layout remains unchanged. */
+body.chat-premium #message-form .voice-mic{flex:0 0 44px;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;padding:0;border-radius:50%}
+body.chat-premium #message-form .voice-draft{display:flex;flex-direction:column;gap:9px;min-width:0;border:1px solid #ead5df;border-radius:14px;padding:12px;background:#fdf6f9;color:#472038}
+body.chat-premium #message-form .voice-draft-line{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px}
+body.chat-premium #message-form .voice-countdown{font-variant-numeric:tabular-nums;color:#a12646;font-weight:700}
+body.chat-premium #message-form .voice-draft-controls{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap}
+body.chat-premium #message-form .voice-action{min-height:40px;padding:8px 14px;border-radius:20px;border:1px solid #dcbacb;background:transparent;color:#6b2146;cursor:pointer}
+body.chat-premium #message-form .voice-preview{width:100%;max-width:100%;height:42px}
+body.chat-premium #message-form .voice-submit{min-height:40px;padding:8px 18px;border-radius:20px}
+body.chat-premium #message-form .voice-hint{margin:0}
+body.chat-premium #message-form .voice-mic[hidden],body.chat-premium #message-form #send-message[hidden],body.chat-premium #message-form .voice-draft[hidden],body.chat-premium #message-form .voice-draft [hidden],body.chat-premium #message-form .voice-hint[hidden]{display:none!important}
