@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {voiceWaveform,voiceTime,WAVEFORM_BARS} from '../js/chat-voice-waveform.js';
+import {encodeVoiceWav} from '../js/chat-voice-wav.js';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+test('real PCM waveform reflects quiet and loud sections, bounded to display height',async()=>{
+ const samples=new Float32Array(16000);
+ samples.fill(.8,8000);
+ const wave=voiceWaveform(await encodeVoiceWav(samples).arrayBuffer());
+ assert.equal(wave.length,WAVEFORM_BARS);
+ assert.ok(wave.slice(0,16).every(v=>v===4));
+ assert.ok(wave.slice(16).every(v=>v===23));
+ assert.equal(voiceWaveform(new ArrayBuffer(44)),null);
+ assert.equal(voiceWaveform(new ArrayBuffer(1920045)),null);
+ assert.equal(voiceTime(8),'0:08');
+ assert.equal(voiceTime(60),'1:00');
+});
+test('compact voice player uses one explicit play/pause control, accessible seeking and lazy private download',()=>{
+ const js=read('js/chat-page.js');
+ assert.match(js,/aria-label','Play voice message'/);
+ assert.match(js,/Pause voice message/);
+ assert.match(js,/seek.type='range'/);
+ assert.match(js,/audio.currentTime=Number\(seek.value\)/);
+ assert.match(js,/storage\.from\('booking-chat-voice'\)\.download\(r.voice_path\)/);
+ assert.match(js,/activeVoiceAudio!==audio\)activeVoiceAudio.pause\(\)/);
+ assert.match(js,/disposeVoicePlayers\(\);/);
+ assert.match(js,/URL.revokeObjectURL\(url\)/);
+ assert.doesNotMatch(js,/el\('button','Play voice message','voice-play'\)/);
+ const css=read('chat-voice.css');
+ assert.match(css,/\.voice-wave-bar\.played/);
+ assert.match(css,/\.voice-message \.delivery-state\.seen/);
+ assert.match(css,/prefers-color-scheme:dark/);
+});
