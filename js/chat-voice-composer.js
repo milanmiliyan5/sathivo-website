@@ -7,7 +7,7 @@ export function mountVoiceComposer({form, input, attach, send, hasPhoto, canSend
   const doc=form.ownerDocument;
   const make=(tag,cls,label)=>{const n=doc.createElement(tag);n.className=cls;if(label)n.textContent=label;return n;};
   const button=(cls,label)=>{const n=make('button',cls,label);n.type='button';return n;};
-  const mic=button('button button-primary voice-mic','');
+  const mic=button('voice-mic','');
   mic.setAttribute('aria-label','Record voice message');mic.title='Record voice message';
   const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg');
   for(const [key,value] of Object.entries({viewBox:'0 0 24 24',width:'22',height:'22',fill:'none',stroke:'currentColor','stroke-width':'1.9','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))svg.setAttribute(key,value);
