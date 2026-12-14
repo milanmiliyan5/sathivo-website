@@ -1,6 +1,6 @@
 import {voiceTime,voiceWaveform,WAVEFORM_BARS} from './chat-voice-waveform.js?v=20261214-voice-2';
 import {canonicalVoiceWav} from './chat-voice-wav.js?v=20261214-voice-1';
-import {mountVoiceComposer} from './chat-voice-composer.js?v=20261214-voice-1';
+import {mountVoiceComposer} from './chat-voice-composer.js?v=20261214-voice-3';
 import {showChatAvatars} from './chat-avatars.js?v=20261123-avatar-square-1';
 import {withCurrentBookingNames} from './booking-name-sync.js?v=20261030-1';
 import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
