@@ -4,9 +4,9 @@ import {createLiveVoiceMeter} from './chat-voice-live-meter.js?v=20261214-voice-
 // Capture is local until the user explicitly presses the send icon.
 export function mountVoiceComposer({form,input,attach,send,hasPhoto,canSend,sendVoice,enabled=false}){
  const noop={sync(){},cancel(){},dispose(){},get active(){return false;}};
- if(!enabled||!form||!input||!attach||!send)return noop;
+ if(!enabled||!form||!input||!attach||!send){if(send)send.hidden=false;return noop;}
  const doc=form.ownerDocument,row=send.closest('.chat-compose-row');
- if(!row)return noop;
+ if(!row){send.hidden=false;return noop;}
  const make=(tag,cls,label)=>{const n=doc.createElement(tag);n.className=cls;if(label)n.textContent=label;return n;};
  const button=(cls,label)=>{const n=make('button',cls);n.type='button';n.setAttribute('aria-label',label);n.title=label;return n;};
  function addIcon(target,paths){
@@ -78,7 +78,7 @@ export function mountVoiceComposer({form,input,attach,send,hasPhoto,canSend,send
    if(sendIntent)void deliver();
   }
  });
- if(!recorder.supported)return noop;
+ if(!recorder.supported){send.hidden=false;return noop;}
  send.after(mic);row.before(panel);form.append(hint);
  mic.onclick=()=>{if(!canSend()||send.disabled||input.value.trim()||hasPhoto())return;message('');meter.prepare();void recorder.start();};
  cancel.onclick=()=>{if(!busy){message('');recorder.cancel();}};

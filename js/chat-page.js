@@ -1,6 +1,6 @@
 import {voiceTime,voiceWaveform,WAVEFORM_BARS} from './chat-voice-waveform.js?v=20261214-voice-2';
 import {canonicalVoiceWav} from './chat-voice-wav.js?v=20261214-voice-1';
-import {mountVoiceComposer} from './chat-voice-composer.js?v=20261214-voice-4';
+import {mountVoiceComposer} from './chat-voice-composer.js?v=20261215-voice-5';
 import {showChatAvatars} from './chat-avatars.js?v=20261123-avatar-square-1';
 import {withCurrentBookingNames} from './booking-name-sync.js?v=20261030-1';
 import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
@@ -18,7 +18,7 @@ let mediaViewer=null,viewerImage=null,viewerBlobUrl=null,viewerIsOnce=false,view
 let selectedPhotoFile=null,selectedPhotoPreviewUrl=null;
 // Release gate: do not enable until private upload, moderation and deletion are deployed and verified.
 let VOICE_NOTES_ENABLED=false;
-let voiceComposer=null;
+let voiceComposer=null,composerReady=false;
 function canSendVoice(){return !chatDisposed&&blockReady&&booking?.status==='accepted'&&!blockedByMe&&!blockedByOther;}
 let mySafetyId='STV-PRIVATE',sessionUnreadBoundary=null,otherOnline=false,lastOtherActive=null;
 let typingTimer=null,typingSent=false,markTimer=null;
@@ -484,7 +484,7 @@ async function completeFromChat(){
 }
 function syncComposer(){
  syncCompletion();
- const open=blockReady&&booking?.status==='accepted'&&!blockedByMe&&!blockedByOther;$('message-form').hidden=!open;
+ const open=blockReady&&booking?.status==='accepted'&&!blockedByMe&&!blockedByOther;$('message-form').hidden=!(open&&composerReady);
  if(!open)voiceComposer?.cancel();voiceComposer?.sync();
  if(!blockReady)$('status').textContent='Checking messaging access…';
  else if(blockedByMe)$('status').textContent='You have blocked this user. Messaging is disabled.';
@@ -630,6 +630,8 @@ async function init(){try{
  const u=await client.auth.getUser();user=u.data.user;if(!user){const next='chat.html?booking='+encodeURIComponent(id);const login=new URL('account.html',location.href);login.searchParams.set('next',next);login.hash='login';location.replace(login.href);return}
  const p=await client.from('member_profiles').select('safety_id').eq('user_id',user.id).maybeSingle();if(p.data?.safety_id)mySafetyId=p.data.safety_id;
  booking={id};await loadBooking();
+ // Resolve the capability alongside the remaining chat setup, without trusting cached permission.
+ const voiceAvailability=(async()=>{try{const {data,error}=await client.rpc('booking_voice_available',{p_booking:booking.id});return !error&&data===true;}catch{return false;}})();
  const desktopLayout=window.matchMedia('(min-width: 961px)');
  if(desktopLayout.matches)void loadDesktopInbox();
  desktopLayout.addEventListener('change',event=>{if(event.matches)void loadDesktopInbox()});
@@ -704,7 +706,7 @@ async function init(){try{
  window.addEventListener('offline',()=>{stopTyping();otherOnline=false;presenceText();});
  // No steady-state polling while both subscriptions are healthy.
  chatRecoveryTimer=setInterval(()=>{if(!messageReady||!bookingReady||messageReadFailed)recoverChat();},30000);
- try{await loadMessages(true);}catch{if(!chatDisposed)$('status').textContent='Could not load messages. Reconnecting…';}
+ const initialMessages=loadMessages(true).catch(()=>{if(!chatDisposed)$('status').textContent='Could not load messages. Reconnecting…';});
  $('chat-complete-booking').onclick=()=>void completeFromChat();
  const deleteDialog=$('message-delete-dialog');
  $('message-report-selected').onclick=()=>void reportSelectedMessage();
@@ -735,11 +737,13 @@ async function init(){try{
  window.visualViewport?.addEventListener('scroll',syncChatKeyboard,{passive:true});
  window.addEventListener('resize',syncChatKeyboard,{passive:true});
  // Fail closed: server grants capability only to eligible participants in an enabled booking.
- try{const {data,error}=await client.rpc('booking_voice_available',{p_booking:booking.id});VOICE_NOTES_ENABLED=!error&&data===true;}catch{VOICE_NOTES_ENABLED=false;}
+ VOICE_NOTES_ENABLED=await voiceAvailability;if(chatDisposed)return;
  voiceComposer=mountVoiceComposer({form:$('message-form'),input:$('message'),attach:$('attach-photo'),send:$('send-message'),hasPhoto:()=>Boolean(selectedPhotoFile),canSend:canSendVoice,enabled:VOICE_NOTES_ENABLED,sendVoice:sendStagedVoice});
- fitComposer();
  $('message-form').onsubmit=async e=>{e.preventDefault();if(chatDisposed||!blockReady||booking.status!=='accepted'||blockedByMe||blockedByOther||voiceComposer?.active)return;const b=$('send-message');if(b.disabled)return;b.disabled=true;stopTyping();try{if(selectedPhotoFile){if(await sendStagedPhoto())scheduleMessageRefresh();return}const body=$('message').value.trim();if(!body)return;const {data,error}=await client.from('booking_messages').insert({booking_id:booking.id,sender_id:user.id,message_type:'text',body}).select('id').single();if(error){$('status').textContent=error.message;return}if(isStandaloneHeart({message_type:'text',body})&&!heartSeenMessageIds.has(data.id)){heartSeenMessageIds.add(data.id);floatHeartMessage({id:data.id,sender_id:user.id,message_type:'text',body})}$('message').value='';fitComposer();scheduleMessageRefresh();void sendMessagePush(client,booking.id,data.id)}finally{b.disabled=false}};
  $('photo-input').onchange=e=>{const file=e.target.files?.[0];if(file){stagePhoto(file);voiceComposer?.sync();}};$('remove-photo').onclick=()=>clearPhotoDraft();$('report-user').onclick=()=>void report();$('block-user').onclick=()=>void block();
+ // Reveal only after the correct action and all submission handlers are installed.
+ composerReady=true;syncComposer();fitComposer();
+ await initialMessages;
  }catch(e){$('status').textContent=e.message||'Could not load chat.'}}
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
 window.addEventListener('pagehide',()=>{disposeVoicePlayers();voiceComposer?.dispose();voiceComposer=null;stopTyping();chatDisposed=true;clearTimeout(messageRefreshTimer);clearInterval(chatRecoveryTimer);lastRows=[];lastContentSignature=null;document.querySelector('.chat-heart-overlay')?.remove();closeViewer();clearPhotoDraft();clearTimeout(typingTimer);clearTimeout(markTimer);for(const url of messageBlobUrls)URL.revokeObjectURL(url);messageBlobUrls.clear();if(messageChannel)void client.removeChannel(messageChannel);if(bookingChannel)void client.removeChannel(bookingChannel);if(presenceChannel)void client.removeChannel(presenceChannel)});

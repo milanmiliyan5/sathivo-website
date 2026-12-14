@@ -102,3 +102,17 @@ body.sathivo-2d.chat-premium .message.voice-message .delivery-state.seen{color:#
  body.sathivo-2d.chat-premium .message.voice-message .delivery-state.seen{color:#64baff}
 }
 @media(prefers-reduced-motion:reduce){body.chat-premium .voice-play.is-loading .voice-play-icon{animation:none}}
+
+/* Identical circular actions across desktop and mobile, including the text/photo fallback. */
+body.sathivo-2d.chat-premium #message-form #send-message{
+ --voice-mic-size:56px;box-sizing:border-box;flex:0 0 var(--voice-mic-size)!important;align-self:center;
+ display:grid;place-items:center;width:var(--voice-mic-size)!important;height:var(--voice-mic-size)!important;
+ min-width:var(--voice-mic-size)!important;max-width:var(--voice-mic-size)!important;
+ min-height:var(--voice-mic-size)!important;max-height:var(--voice-mic-size)!important;
+ aspect-ratio:1;margin:0!important;padding:0!important;border-radius:50%!important;
+ background:#6b2146!important;color:#fff!important;box-shadow:0 2px 8px rgba(107,33,70,.16);
+}
+body.sathivo-2d.chat-premium #message-form #send-message svg{width:24px;height:24px;display:block;margin:0;pointer-events:none}
+body.sathivo-2d.chat-premium #message-form #send-message[hidden]{display:none!important}
+@media(max-width:640px){body.sathivo-2d.chat-premium #message-form #send-message{--voice-mic-size:48px}}
+@media(prefers-color-scheme:dark){body.sathivo-2d.chat-premium #message-form #send-message{background:#8b365f!important;box-shadow:0 2px 6px rgba(0,0,0,.18)}}
