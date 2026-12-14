@@ -31,7 +31,10 @@ test('cleanup is bounded, private and excludes all linked reports',()=>{
  assert.match(sql,/interval '24 hours'/);
  assert.match(schema,/interval '1 hour'/);
  assert.match(sql,/grant execute on function public.booking_voice_cleanup_candidates\(integer\) to service_role/);
- assert.match(edge,/SATHIVO_VOICE_CLEANUP_SECRET/);
- assert.match(edge,/SATHIVO_VOICE_CLEANUP_ENABLED/);
+ assert.match(edge,/x-sathivo-cleanup-ticket/);
+ assert.match(edge,/consume_voice_cleanup_ticket/);
+ assert.match(edge,/if\(authError\|\|!\["dry_run","cleanup"\]\.includes\(mode\)\)return json\(403/);
+ assert.match(edge,/if\(mode==="dry_run"\)return json\(200/);
+ assert.ok(edge.indexOf('consume_voice_cleanup_ticket')<edge.indexOf('booking_voice_cleanup_candidates'));
  assert.match(edge,/storage.from\("booking-chat-voice"\).remove/);
 });
