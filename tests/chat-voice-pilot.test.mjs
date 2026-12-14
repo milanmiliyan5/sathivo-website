@@ -6,8 +6,8 @@ test('voice composer starts disabled and only enables on explicit server capabil
  const js=read('js/chat-page.js');
  assert.match(js,/let VOICE_NOTES_ENABLED=false/);
  assert.match(js,/client\.rpc\('booking_voice_available',\{p_booking:booking\.id\}\)/);
- assert.match(js,/VOICE_NOTES_ENABLED=!error&&data===true/);
- assert.match(js,/catch\{VOICE_NOTES_ENABLED=false;\}/);
+ assert.match(js,/return !error&&data===true;\}catch\{return false;\}/);
+ assert.match(js,/VOICE_NOTES_ENABLED=await voiceAvailability/);
 });
 test('pilot is booking scoped, matches both original participants, expires, and is closed by default',()=>{
  const sql=read('supabase/migrations/20261214174105_stage_booking_specific_voice_pilot_closed.sql');
