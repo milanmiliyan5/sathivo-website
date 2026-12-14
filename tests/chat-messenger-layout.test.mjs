@@ -150,3 +150,16 @@ test('friendship wallpaper is a high-resolution local WebP restricted to the con
  const draft=js.split('function clearPhotoDraft(){')[1].split('// Retain the same message UUID')[0];
  assert.doesNotMatch(draft,/\$\('message'\)\.value\s*=/);
  });
+
+test('photo caption stays seamless despite global 2D input styles',async()=>{
+ const html=await read('chat.html'),css=await read('chat-photo-preview.css'),global=await read('site-2d.css');
+ assert.match(html,/chat-photo-preview\.css\?v=20261215-polish-2/);
+ assert.match(global,/background:#fff!important/);
+ const caption=css.match(/body\.chat-premium #photo-draft #photo-caption\{([^}]+)\}/)?.[1]||'';
+ for(const declaration of ['background:transparent!important','border:0!important','box-shadow:none!important','color:#f7f3f6!important'])assert.ok(caption.includes(declaration),declaration);
+ assert.match(css,/#photo-caption:focus\{[^}]*box-shadow:none!important/);
+ assert.match(css,/\.photo-preview-input\{[^}]*border:0;[^}]*background:#302c30/);
+ assert.match(css,/\.photo-preview-once\{[^}]*width:44px;height:44px/);
+ assert.match(css,/\.photo-preview-send\{width:44px;height:44px/);
+ assert.match(css,/input:checked\+span circle\{stroke-dasharray:none\}/);
+});

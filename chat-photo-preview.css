@@ -14,21 +14,25 @@ body.chat-premium #photo-draft .photo-preview-back,
 body.chat-premium #photo-draft .photo-preview-send{display:grid;place-items:center;border:0;border-radius:50%;padding:0;cursor:pointer;color:#fff;width:48px;height:48px;flex:0 0 48px;background:#6b2146}
 body.chat-premium #photo-draft .photo-preview-back{width:44px;height:44px;flex-basis:44px;background:transparent}
 body.chat-premium #photo-draft button svg{display:block;width:24px;height:24px}
+body.chat-premium #photo-draft .photo-preview-send{width:44px;height:44px;flex-basis:44px;box-shadow:none}
+body.chat-premium #photo-draft .photo-preview-send svg{width:22px;height:22px}
 body.chat-premium #photo-draft .photo-preview-media{display:flex;align-items:center;justify-content:center;min-height:0;min-width:0;padding:0 12px;overflow:hidden}
 body.chat-premium #photo-draft .photo-preview-media img{display:block;width:100%;height:100%;min-height:0;min-width:0;max-width:100%;max-height:100%;object-fit:contain;border:0;border-radius:0;box-shadow:none}
 body.chat-premium #photo-draft .photo-preview-bottom{width:min(100%,720px);margin:0 auto;box-sizing:border-box;padding:12px max(12px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
-body.chat-premium #photo-draft .photo-preview-compose{display:flex;align-items:flex-end;gap:10px}
-body.chat-premium #photo-draft .photo-preview-input{display:flex;align-items:center;gap:6px;min-width:0;flex:1;border:1px solid #514651;border-radius:26px;padding:4px 5px 4px 14px;background:#302a30}
-body.chat-premium #photo-draft #photo-caption{display:block;flex:1;width:0;min-width:0;min-height:38px;max-height:86px;padding:9px 0;margin:0;border:0;outline:0;background:transparent;color:#fff;font:inherit;font-size:16px;line-height:20px;resize:none;box-shadow:none;overflow:auto}
-body.chat-premium #photo-draft #photo-caption::placeholder{color:#c2b7c0;opacity:1}
-body.chat-premium #photo-draft .photo-preview-once{position:relative;display:grid;place-items:center;width:40px;height:40px;flex:0 0 40px;margin:0;padding:0;border:0;cursor:pointer}
+body.chat-premium #photo-draft .photo-preview-compose{display:flex;align-items:center;gap:10px}
+body.chat-premium #photo-draft .photo-preview-input{display:flex;align-items:center;gap:6px;min-width:0;flex:1;border:0;border-radius:24px;padding:3px 5px 3px 15px;background:#302c30;box-sizing:border-box;min-height:46px}
+/* Override the site's shared 2D input skin only inside this photo dialog. */
+body.chat-premium #photo-draft #photo-caption{display:block;flex:1;width:0;min-width:0;min-height:38px;max-height:86px;padding:9px 0;margin:0;box-sizing:border-box;appearance:none;-webkit-appearance:none;border:0!important;border-radius:0!important;outline:0!important;background:transparent!important;color:#f7f3f6!important;-webkit-text-fill-color:#f7f3f6;font:inherit;font-size:16px;line-height:20px;resize:none;box-shadow:none!important;overflow:auto}
+body.chat-premium #photo-draft #photo-caption:focus{border:0!important;background:transparent!important;outline:0!important;box-shadow:none!important}
+body.chat-premium #photo-draft #photo-caption::placeholder{color:#bdb5bc;-webkit-text-fill-color:#bdb5bc;opacity:1}
+body.chat-premium #photo-draft .photo-preview-once{position:relative;display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;margin:0;padding:0;border:0;cursor:pointer}
 body.chat-premium #photo-draft .photo-preview-once input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
-body.chat-premium #photo-draft .photo-preview-once span{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;color:#e8dfe5;pointer-events:none}
-body.chat-premium #photo-draft .photo-preview-once svg{width:30px;height:30px}
+body.chat-premium #photo-draft .photo-preview-once span{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;color:#d8d1d6;pointer-events:none}
+body.chat-premium #photo-draft .photo-preview-once svg{width:26px;height:26px}
 body.chat-premium #photo-draft .photo-preview-once input:checked+span{background:#6b2146;color:#fff}
 body.chat-premium #photo-draft .photo-preview-once input:checked+span circle{stroke-dasharray:none}
 body.chat-premium #photo-draft .photo-preview-once input:focus-visible+span,body.chat-premium #photo-draft button:focus-visible{outline:2px solid #d7a3bf;outline-offset:2px}
-body.chat-premium #photo-draft .photo-preview-input:focus-within{border-color:#d7a3bf}
+body.chat-premium #photo-draft .photo-preview-input:focus-within{box-shadow:0 0 0 1px #82717e}
 body.chat-premium #photo-draft button:disabled,body.chat-premium #photo-draft input:disabled+span{opacity:.5;cursor:default}
 body.chat-premium #photo-draft .photo-preview-status{font-size:12px;line-height:1.4;text-align:center;color:#f0c9dc;margin:0 0 8px}
 body.chat-premium #photo-draft .photo-preview-status:empty{display:none}
