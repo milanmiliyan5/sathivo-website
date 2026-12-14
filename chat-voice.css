@@ -24,15 +24,47 @@ body.sathivo-2d.chat-premium #message-form .voice-mic:focus-visible{outline:2px 
 @media(prefers-reduced-motion:reduce){
  body.sathivo-2d.chat-premium #message-form .voice-mic{transition:none}
 }
-body.chat-premium #message-form .voice-draft{display:flex;flex-direction:column;gap:9px;min-width:0;border:1px solid #ead5df;border-radius:14px;padding:12px;background:#fdf6f9;color:#472038}
-body.chat-premium #message-form .voice-draft-line{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px}
-body.chat-premium #message-form .voice-countdown{font-variant-numeric:tabular-nums;color:#a12646;font-weight:700}
-body.chat-premium #message-form .voice-draft-controls{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap}
-body.chat-premium #message-form .voice-action{min-height:40px;padding:8px 14px;border-radius:20px;border:1px solid #dcbacb;background:transparent;color:#6b2146;cursor:pointer}
-body.chat-premium #message-form .voice-preview{width:100%;max-width:100%;height:42px}
-body.chat-premium #message-form .voice-submit{min-height:40px;padding:8px 18px;border-radius:20px}
-body.chat-premium #message-form .voice-hint{margin:0}
+/* Recording replaces the text row; delete and send sit together on the right. */
+body.sathivo-2d.chat-premium #message-form.voice-recording-active .chat-compose-row{display:none!important}
+body.sathivo-2d.chat-premium #message-form .voice-draft{display:flex;align-items:center;gap:8px;min-width:0;width:100%;box-sizing:border-box}
+body.sathivo-2d.chat-premium #message-form .voice-draft-line{
+ flex:1 1 0;display:flex;align-items:center;gap:9px;min-width:0;height:48px;
+ padding:0 13px;border:1px solid #e3c8d7;border-radius:28px;
+ box-sizing:border-box;background:#fdf6f9;color:#6b2146
+}
+body.sathivo-2d.chat-premium #message-form .voice-record-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#b6a3ae}
+body.sathivo-2d.chat-premium #message-form .voice-record-dot.is-recording{background:#e74c68}
+body.sathivo-2d.chat-premium #message-form .voice-countdown{font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums;color:inherit;font-weight:700;min-width:30px}
+body.sathivo-2d.chat-premium #message-form .voice-live-wave{flex:1 1 0;display:flex;justify-content:space-between;align-items:center;gap:2px;min-width:0;height:32px;overflow:hidden}
+body.sathivo-2d.chat-premium #message-form .voice-live-bar{flex:1 1 0;min-width:1px;max-width:4px;height:var(--voice-live-height,4px);border-radius:4px;background:#b96d91;transition:height 65ms linear}
+body.sathivo-2d.chat-premium #message-form .voice-action,
+body.sathivo-2d.chat-premium #message-form .voice-submit{
+ box-sizing:border-box;display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;
+ min-width:48px;min-height:48px;margin:0;padding:0;border:0;border-radius:50%!important;
+ appearance:none;cursor:pointer;box-shadow:none;-webkit-tap-highlight-color:transparent
+}
+body.sathivo-2d.chat-premium #message-form .voice-discard{background:#f6e9ef;color:#9a3153}
+body.sathivo-2d.chat-premium #message-form .voice-submit{background:#6b2146;color:#fff}
+body.sathivo-2d.chat-premium #message-form .voice-action svg,
+body.sathivo-2d.chat-premium #message-form .voice-submit svg{display:block;width:22px;height:22px;pointer-events:none}
+body.sathivo-2d.chat-premium #message-form .voice-action:disabled,
+body.sathivo-2d.chat-premium #message-form .voice-submit:disabled{opacity:.45;cursor:default}
+body.sathivo-2d.chat-premium #message-form .voice-action:focus-visible,
+body.sathivo-2d.chat-premium #message-form .voice-submit:focus-visible{outline:2px solid #b75b88;outline-offset:2px}
+body.chat-premium #message-form .voice-hint{margin:4px 0 0;font-size:12px}
 body.chat-premium #message-form .voice-mic[hidden],body.chat-premium #message-form #send-message[hidden],body.chat-premium #message-form .voice-draft[hidden],body.chat-premium #message-form .voice-draft [hidden],body.chat-premium #message-form .voice-hint[hidden]{display:none!important}
+@media(max-width:380px){
+ body.sathivo-2d.chat-premium #message-form .voice-draft{gap:6px}
+ body.sathivo-2d.chat-premium #message-form .voice-draft-line{gap:6px;padding:0 9px}
+ body.sathivo-2d.chat-premium #message-form .voice-live-wave{gap:1px}
+}
+@media(prefers-color-scheme:dark){
+ body.sathivo-2d.chat-premium #message-form .voice-draft-line{background:#342730;border-color:#67465a;color:#f4c5dc}
+ body.sathivo-2d.chat-premium #message-form .voice-live-bar{background:#eab0ce}
+ body.sathivo-2d.chat-premium #message-form .voice-discard{background:#49323e;color:#f5b4c8}
+ body.sathivo-2d.chat-premium #message-form .voice-submit{background:#8b365f;color:#fff}
+}
+@media(prefers-reduced-motion:reduce){body.sathivo-2d.chat-premium #message-form .voice-live-bar{transition:none}}
 
 /* Compact voice bubble: keep timestamps, message actions and normal receipt semantics. */
 body.sathivo-2d.chat-premium .chat-workspace .messages .message.voice-message{

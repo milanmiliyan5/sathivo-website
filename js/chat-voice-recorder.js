@@ -22,17 +22,21 @@ export function createVoiceRecorder({
   onChange = () => {},
   onError = () => {},
   onPreview = () => {},
+  onStream = () => {},
 } = {}) {
   let state = 'idle', generation = 0, stream, recorder, timer, deadline, started, chunks = [], bytes = 0;
   const supported = Boolean(mediaDevices?.getUserMedia && Recorder && preferredVoiceMime(Recorder));
   function transition(next, seconds=60) { state = next; onChange({state, seconds}); }
   function clearTimers() { clearInterval(timer); clearTimeout(deadline); timer = deadline = undefined; }
+  // Meter observes the same capture stream, never requests another microphone.
+  function notifyStream(value){try{onStream(value);}catch{/* Visualization must not break recording. */}}
+  function releaseStream(){if(stream){const current=stream;stream=undefined;notifyStream(null);stopTracks(current);}}
   function reset() {
     generation++;
     clearTimers();
     const current = recorder; recorder = undefined;
     if (current && current.state !== 'inactive') { try { current.stop(); } catch {} }
-    stopTracks(stream); stream = undefined; chunks = []; bytes = 0;
+    releaseStream(); chunks = []; bytes = 0;
     transition('idle');
   }
   function fail(message) { reset(); onError(message); }
@@ -41,7 +45,7 @@ export function createVoiceRecorder({
     clearTimers();
     transition('stopping', remainingVoiceSeconds(started, now()));
     try { recorder.stop(); } catch { fail('Could not finish recording. Please try again.'); }
-    stopTracks(stream); stream = undefined;
+    releaseStream();
   }
   async function start() {
     if (state !== 'idle') return;
@@ -64,7 +68,7 @@ export function createVoiceRecorder({
       current.onerror = () => { if (token === generation) fail('Recording failed. Please try again.'); };
       current.onstop = () => {
         if (token !== generation) return;
-        clearTimers(); stopTracks(stream); stream = undefined; recorder = undefined;
+        clearTimers(); releaseStream(); recorder = undefined;
         const durationMs = Math.min(VOICE_LIMIT_MS, Math.max(0, Math.round(now() - started)));
         const mime = (current.mimeType || chunks[0]?.type || '').split(';')[0];
         const blob = new Blob(chunks, {type: mime});
@@ -78,6 +82,7 @@ export function createVoiceRecorder({
       current.start(250);
       started = now();
       transition('recording');
+      notifyStream(stream);
       timer = setInterval(() => {
         if (token !== generation || state !== 'recording') return;
         const seconds = remainingVoiceSeconds(started, now());
