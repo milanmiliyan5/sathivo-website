@@ -103,7 +103,7 @@ revoke all on function public.authorize_reported_voice_review(uuid) from public,
 grant execute on function public.authorize_reported_voice_review(uuid) to authenticated;
 
 -- Service-only candidate list. Never delete storage metadata directly in SQL.
--- 24h grace period for redacted/unattached files; active reports hold evidence.
+-- 24h grace period for redacted/unattached files; all linked reports hold evidence until an approved retention policy is implemented.
 -- Account/booking cascade deletion follows the existing report FK lifecycle.
 create function public.booking_voice_cleanup_candidates(p_limit integer default 25)
 returns table(voice_path text,message_id uuid) language sql security invoker set search_path='' as $$
@@ -114,7 +114,7 @@ returns table(voice_path text,message_id uuid) language sql security invoker set
   and o.created_at<now()-interval '24 hours'
   and (q.message_id is null or q.queued_at<now()-interval '24 hours')
   and not exists(select 1 from public.booking_messages m where m.voice_path=o.name)
-  and not exists(select 1 from public.user_reports r where r.reported_message_id=q.message_id and r.status in('open','reviewed'))
+  and not exists(select 1 from public.user_reports r where r.reported_message_id=q.message_id)
  order by o.created_at limit greatest(1,least(coalesce(p_limit,25),100))
 $$;
 revoke all on function public.booking_voice_cleanup_candidates(integer) from public,anon,authenticated;
