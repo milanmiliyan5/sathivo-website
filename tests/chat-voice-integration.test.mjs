@@ -28,8 +28,8 @@ test('audio playback requests private storage only and reuses normal read receip
 });
 test('chat HTML uses versioned voice assets',()=>{
  const html=read('chat.html');
- assert.match(html,/chat-page\.js\?v=20261214-voice-4/);
- assert.match(html,/chat-voice\.css\?v=20261214-voice-4/);
+ assert.match(html,/chat-page\.js\?v=20261215-voice-5/);
+ assert.match(html,/chat-voice\.css\?v=20261215-voice-5/);
 });
 
 test('microphone uses equal fixed dimensions, independent styling and centered SVG',()=>{
@@ -40,4 +40,23 @@ test('microphone uses equal fixed dimensions, independent styling and centered S
  assert.match(css,/border-radius:50%!important/);
  assert.match(css,/--voice-mic-size:48px/);
  assert.match(css,/place-items:center/);
+});
+
+test('initial composer never shows the legacy send label or premature send action',()=>{
+ const html=read('chat.html'),js=read('js/chat-page.js'),voice=read('js/chat-voice-composer.js'),css=read('chat-voice.css');
+ const markup=html.match(/<button id="send-message"[^>]*>[\s\S]*?<\/button>/)?.[0]||'';
+ assert.match(markup,/type="submit"[^>]* hidden>/);
+ assert.doesNotMatch(markup,/chat-send-label|>Send</);
+ assert.match(js,/composerReady=false/);
+ assert.match(js,/message-form'\)\.hidden=!\(open&&composerReady\)/);
+ assert.ok(js.indexOf('const voiceAvailability=')<js.indexOf('const initialMessages='));
+ assert.ok(js.indexOf('VOICE_NOTES_ENABLED=await voiceAvailability')<js.indexOf('voiceComposer=mountVoiceComposer('));
+ assert.ok(js.indexOf("message-form').onsubmit=")<js.indexOf('composerReady=true;syncComposer();fitComposer()'));
+ assert.ok(js.indexOf('composerReady=true;syncComposer();fitComposer()')<js.indexOf('await initialMessages;'));
+ assert.match(voice,/if\(!recorder.supported\)\{send.hidden=false;return noop;\}/);
+ assert.match(voice,/if\(!enabled[^\n]*\{if\(send\)send.hidden=false;return noop;\}/);
+ assert.match(voice,/mic.hidden=mode!=='mic'/);
+ assert.match(voice,/send.hidden=active\|\|!mic.hidden/);
+ assert.match(css,/#send-message\[hidden\]\{display:none!important\}/);
+ assert.match(css,/#send-message\{--voice-mic-size:48px\}/);
 });
