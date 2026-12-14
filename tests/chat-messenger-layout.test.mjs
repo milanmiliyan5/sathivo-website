@@ -49,7 +49,7 @@ test('mobile bottom tabs are omitted only from individual conversation and compo
  const html=await read('chat.html'),css=await read('chat-premium.css');
  assert.doesNotMatch(html,/js\/mobile-nav\.js/);
  assert.match(html,/<a class="chat-back" href="chats\.html"/);
- assert.match(html,/chat-premium\.css\?v=20261124-companion-completion-1/);
+ assert.match(html,/chat-premium\.css\?v=20261215-compact-text-1/);
  assert.match(css,/body\.sathivo-2d\.chat-premium \.mobile-bottom-nav\{display:none!important\}/);
  assert.match(css,/\.chat-workspace\{\s*height:max\(330px,calc\(100dvh - 96px\)\)/);
  assert.match(css,/body\.sathivo-2d\.chat-premium\.chat-input-focused \.chat-workspace\{/);
@@ -104,4 +104,22 @@ test('chat composer keeps only private conversation label and no redundant photo
  assert.doesNotMatch(css,/chat-photo-tips/);
  assert.match(html,/id="view-once" type="checkbox"/);
  assert.match(html,/id="photo-input" type="file"/);
+});
+
+test('compact bubble styles target text content without resizing media',async()=>{
+ const css=await read('chat-premium.css'),js=await read('js/chat-page.js');
+ const compact=css.split('/* Compact text-only bubbles; media and deleted-message layouts stay unchanged. */')[1];
+ assert.ok(compact);
+ const selector='.message:has(>.message-text):not(.message-deleted)';
+ assert.ok(compact.includes(selector+'{'));
+ assert.ok(compact.includes(selector+'>.message-meta{'));
+ assert.match(compact,/flex-wrap:wrap;align-items:flex-end/);
+ assert.match(compact,/font-size:14px!important/);
+ assert.match(compact,/font-size:13px!important/);
+ assert.match(compact,/overflow-wrap:anywhere/);
+ assert.match(compact,/margin-block-start:-4px/);
+ assert.doesNotMatch(compact,/\.voice-message|\.message-caption|\.view-once-message/);
+ assert.match(js,/n\.append\(el\('p',r\.body,'message-text'\)\)/);
+ assert.match(js,/n\.classList\.add\('voice-message'\)/);
+ assert.match(js,/n\.append\(el\('p',r\.body,'message-caption'\)\)/);
 });
