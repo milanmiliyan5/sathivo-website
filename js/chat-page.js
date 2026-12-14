@@ -204,13 +204,13 @@ async function normalImageFrame(r){
 function openMessageDeleteOptions(r){
  const dialog=$('message-delete-dialog');
  if(!dialog||!user||!r?.id||deleteRequestRunning)return;
- selectedDeleteMessage={id:r.id,isMine:r.sender_id===user.id,isRedacted:Boolean(r.deleted_for_everyone_at),messageType:r.message_type,canReport:r.sender_id===otherId&&r.sender_id!==user.id&&(r.message_type==='text'||r.message_type==='image')&&!r.deleted_for_everyone_at};
+ selectedDeleteMessage={id:r.id,isMine:r.sender_id===user.id,isRedacted:Boolean(r.deleted_for_everyone_at),messageType:r.message_type,canReport:r.sender_id===otherId&&r.sender_id!==user.id&&(['text','image','voice'].includes(r.message_type))&&!r.deleted_for_everyone_at};
  $('message-report-selected').hidden=!selectedDeleteMessage.canReport;
- $('message-report-selected').querySelector('strong').textContent=r.message_type==='image'?'Report Photo':'Report Message';
+ $('message-report-selected').querySelector('strong').textContent=r.message_type==='image'?'Report Photo':r.message_type==='voice'?'Report Voice Message':'Report Message';
  $('message-delete-title').textContent=selectedDeleteMessage.canReport?'Message options':'Delete message?';
  $('message-delete-everyone').hidden=!selectedDeleteMessage.isMine||selectedDeleteMessage.isRedacted;
  $('message-delete-description').textContent=selectedDeleteMessage.isMine&&!selectedDeleteMessage.isRedacted
-  ?'Delete for me hides this message only from you. Delete for everyone removes your text or photo from both chats. Someone may already have seen or saved it.'
+  ?'Delete for me hides this message only from you. Delete for everyone removes your message from both chats. Reported media may be retained for safety review. Someone may already have seen or saved it.'
   :'Delete for me hides this message only from your chat. The other person may still see it.';
  dialog.showModal();
 }
@@ -226,7 +226,7 @@ async function deleteSelectedMessage(scope){
  if(!selected||deleteRequestRunning||!user||!booking||!['me','everyone'].includes(scope))return;
  if(scope==='everyone'){
   if(!selected.isMine||selected.isRedacted)return;
-  if(!window.confirm('Delete this message for everyone? The text or photo will be removed from this chat for both people. This cannot be undone.'))return;
+  if(!window.confirm('Delete this message for everyone? The message will be removed from this chat for both people. This cannot be undone.'))return;
  }
  deleteRequestRunning=true;
  const buttons=['message-delete-me','message-delete-everyone','message-delete-cancel','message-report-selected'].map($);
