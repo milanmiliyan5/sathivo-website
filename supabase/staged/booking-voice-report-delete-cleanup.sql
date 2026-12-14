@@ -105,8 +105,8 @@ grant execute on function public.authorize_reported_voice_review(uuid) to authen
 -- Service-only candidate list. Never delete storage metadata directly in SQL.
 -- 24h grace period for redacted/unattached files; all linked reports hold evidence until an approved retention policy is implemented.
 -- Account/booking cascade deletion follows the existing report FK lifecycle.
-create function public.booking_voice_cleanup_candidates(p_limit integer default 25)
-returns table(voice_path text,message_id uuid) language sql security invoker set search_path='' as $$
+create function sathivo_voice_internal.booking_voice_cleanup_candidates(p_limit integer)
+returns table(voice_path text,message_id uuid) language sql security definer set search_path='' as $$
  select o.name,q.message_id
  from storage.objects o
  left join public.booking_voice_cleanup_queue q on q.voice_path=o.name
@@ -117,6 +117,12 @@ returns table(voice_path text,message_id uuid) language sql security invoker set
   and not exists(select 1 from public.user_reports r where r.reported_message_id=q.message_id)
  order by o.created_at limit greatest(1,least(coalesce(p_limit,25),100))
 $$;
+revoke all on function sathivo_voice_internal.booking_voice_cleanup_candidates(integer) from public,anon,authenticated,service_role;
+grant execute on function sathivo_voice_internal.booking_voice_cleanup_candidates(integer) to service_role;
+create function public.booking_voice_cleanup_candidates(p_limit integer default 25)
+returns table(voice_path text,message_id uuid) language sql security invoker set search_path='' as $
+ select * from sathivo_voice_internal.booking_voice_cleanup_candidates(p_limit)
+$;
 revoke all on function public.booking_voice_cleanup_candidates(integer) from public,anon,authenticated;
 grant execute on function public.booking_voice_cleanup_candidates(integer) to service_role;
 commit;
