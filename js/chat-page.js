@@ -1,3 +1,4 @@
+import {canonicalVoiceWav} from './chat-voice-wav.js?v=20261214-voice-1';
 import {mountVoiceComposer} from './chat-voice-composer.js?v=20261214-voice-1';
 import {showChatAvatars} from './chat-avatars.js?v=20261123-avatar-square-1';
 import {withCurrentBookingNames} from './booking-name-sync.js?v=20261030-1';
@@ -511,6 +512,20 @@ function stagePhoto(file){
  clearPhotoDraft();selectedPhotoFile=file;selectedPhotoPreviewUrl=URL.createObjectURL(file);$('photo-draft-image').src=selectedPhotoPreviewUrl;$('photo-draft').hidden=false;$('message').maxLength=1000;$('message').placeholder='Add a caption…';
  // The preview is sufficient; keep technical file details out of the chat UI.
 }
+// Retain the same message UUID for retries of the same local recording.
+const voiceRequests=new WeakMap();
+async function sendStagedVoice(draft){
+ if(!VOICE_NOTES_ENABLED||!canSendVoice()||!draft?.blob)throw Error('Voice messaging unavailable');
+ let request=voiceRequests.get(draft.blob);
+ if(!request){request={id:crypto.randomUUID(),wav:null};voiceRequests.set(draft.blob,request);}
+ if(!request.wav)request.wav=await canonicalVoiceWav(draft.blob);
+ if(!canSendVoice())throw Error('Messaging unavailable');
+ const {data,error}=await client.functions.invoke('send-booking-voice',{
+  body:request.wav,headers:{'Content-Type':'audio/wav','x-booking-id':booking.id,'x-message-id':request.id}
+ });
+ if(error||!data?.ok||data.id!==request.id)throw Error('Voice message not confirmed');
+ scheduleMessageRefresh();void sendMessagePush(client,booking.id,request.id);
+}
 async function sendStagedPhoto(){
  const file=selectedPhotoFile,ps=$('photo-status');if(!file)return false;if(booking.status!=='accepted'){ps.textContent='Photo sharing opens after the request is accepted.';return false}
  const viewOnce=$('view-once')?.checked===true,caption=$('message').value.trim().slice(0,1000);ps.innerHTML='<span class="upload-spinner"></span> Preparing photo…';
@@ -666,7 +681,7 @@ async function init(){try{
  window.visualViewport?.addEventListener('resize',syncChatKeyboard,{passive:true});
  window.visualViewport?.addEventListener('scroll',syncChatKeyboard,{passive:true});
  window.addEventListener('resize',syncChatKeyboard,{passive:true});
- voiceComposer=mountVoiceComposer({form:$('message-form'),input:$('message'),attach:$('attach-photo'),send:$('send-message'),hasPhoto:()=>Boolean(selectedPhotoFile),canSend:canSendVoice,enabled:VOICE_NOTES_ENABLED,sendVoice:async()=>{throw Error('Voice message service is not enabled');}});
+ voiceComposer=mountVoiceComposer({form:$('message-form'),input:$('message'),attach:$('attach-photo'),send:$('send-message'),hasPhoto:()=>Boolean(selectedPhotoFile),canSend:canSendVoice,enabled:VOICE_NOTES_ENABLED,sendVoice:sendStagedVoice});
  fitComposer();
  $('message-form').onsubmit=async e=>{e.preventDefault();if(chatDisposed||!blockReady||booking.status!=='accepted'||blockedByMe||blockedByOther||voiceComposer?.active)return;const b=$('send-message');if(b.disabled)return;b.disabled=true;stopTyping();try{if(selectedPhotoFile){if(await sendStagedPhoto())scheduleMessageRefresh();return}const body=$('message').value.trim();if(!body)return;const {data,error}=await client.from('booking_messages').insert({booking_id:booking.id,sender_id:user.id,message_type:'text',body}).select('id').single();if(error){$('status').textContent=error.message;return}if(isStandaloneHeart({message_type:'text',body})&&!heartSeenMessageIds.has(data.id)){heartSeenMessageIds.add(data.id);floatHeartMessage({id:data.id,sender_id:user.id,message_type:'text',body})}$('message').value='';fitComposer();scheduleMessageRefresh();void sendMessagePush(client,booking.id,data.id)}finally{b.disabled=false}};
  $('photo-input').onchange=e=>{const file=e.target.files?.[0];if(file){stagePhoto(file);voiceComposer?.sync();}};$('remove-photo').onclick=()=>clearPhotoDraft();$('report-user').onclick=()=>void report();$('block-user').onclick=()=>void block();
