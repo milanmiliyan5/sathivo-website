@@ -120,9 +120,9 @@ $$;
 revoke all on function sathivo_voice_internal.booking_voice_cleanup_candidates(integer) from public,anon,authenticated,service_role;
 grant execute on function sathivo_voice_internal.booking_voice_cleanup_candidates(integer) to service_role;
 create function public.booking_voice_cleanup_candidates(p_limit integer default 25)
-returns table(voice_path text,message_id uuid) language sql security invoker set search_path='' as $
+returns table(voice_path text,message_id uuid) language sql security invoker set search_path='' as $voice$
  select * from sathivo_voice_internal.booking_voice_cleanup_candidates(p_limit)
-$;
+$voice$;
 revoke all on function public.booking_voice_cleanup_candidates(integer) from public,anon,authenticated;
 grant execute on function public.booking_voice_cleanup_candidates(integer) to service_role;
 commit;
