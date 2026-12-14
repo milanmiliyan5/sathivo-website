@@ -27,7 +27,7 @@ export function openSafetyReport({client,reporterId,reportedUserId,bookingId=nul
   const dialog=make('dialog',undefined,'sathivo-safety-dialog');
   const form=make('form',undefined,'sathivo-safety-form');
   form.noValidate=true;
-  const heading=make('h2',messageId?(messageType==='image'?'Report photo':'Report message'):'Report a safety concern');
+  const heading=make('h2',messageId?(messageType==='image'?'Report photo':messageType==='voice'?'Report voice message':'Report message'):'Report a safety concern');
   heading.id='safety-report-heading';
   dialog.setAttribute('aria-labelledby',heading.id);
   const intro=make('p','Choose a reason and tell our team what happened. Your report goes to Sathivo admins for review. The other person will not see your report details.');
@@ -37,7 +37,7 @@ export function openSafetyReport({client,reporterId,reportedUserId,bookingId=nul
   const blank=make('option','Select a reason');blank.value='';select.append(blank);
   reasons.forEach(([value,title])=>{const opt=make('option',title);opt.value=value;select.append(opt)});
   label.append(select);
-  const messageNotice=make('p',messageType==='image'?'Only the selected photo message will be linked. Authorized safety review may be possible if the photo is still available. View Once expiry is unchanged.':'Only the selected text message will be linked to this report. Sathivo admins may review it.','sathivo-safety-fineprint');messageNotice.hidden=!messageId;
+  const messageNotice=make('p',messageType==='image'?'Only the selected photo message will be linked. Authorized safety review may be possible if the photo is still available. View Once expiry is unchanged.':messageType==='voice'?'Only the selected voice message is linked. Authorized safety review may retain the reported audio while the report is active.':'Only the selected text message will be linked to this report. Sathivo admins may review it.','sathivo-safety-fineprint');messageNotice.hidden=!messageId;
   const childNote=make('p','Do not attach or forward suspected illegal imagery.','sathivo-safety-fineprint');
   childNote.hidden=true;
   select.addEventListener('change',()=>{childNote.hidden=!['underage','child-safety'].includes(select.value);});
