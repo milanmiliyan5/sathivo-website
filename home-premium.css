@@ -1,5 +1,5 @@
 /* Premium Home 2.0 — homepage only. */
-body.home-premium{background:#fcf9f4;--premium-ink:#36212b;--premium-wine:#6b2146;--premium-muted:#6f6266;--premium-line:#e8ddd9;--home-rose:#6b2146}
+body.home-premium{color-scheme:light;background:#fcf9f4;color:#36212b;--premium-ink:#36212b;--premium-wine:#6b2146;--premium-muted:#6f6266;--premium-line:#e8ddd9;--home-rose:#6b2146}
 .home-premium .site-header{background:#fcf9f4;border-bottom:1px solid var(--premium-line);box-shadow:none}
 .home-premium .hero.container{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:clamp(24px,6vw,88px);width:min(1160px,calc(100% - 48px));padding:clamp(22px,4vw,48px) 0;margin:18px auto 16px;background:none;border:0;border-radius:0;box-shadow:none;overflow:visible}
 .home-premium .hero-copy{padding:0;min-width:0}
@@ -85,14 +85,13 @@ body.home-premium{background:#fcf9f4;--premium-ink:#36212b;--premium-wine:#6b214
  .home-premium .premium-footer-links{gap:10px}
 }
 @media(prefers-reduced-motion:reduce){.home-premium .premium-activity-icon,.home-premium .hero-actions .button{transition:none;transform:none!important}}
-@media(prefers-color-scheme:dark){
- body.home-premium{background:#221b21;--premium-ink:#f9eef1;--premium-wine:#ecc1d4;--premium-muted:#d2c0c9;--premium-line:#4e3c48}
- .home-premium .site-header,.home-premium .site-footer{background:#291f28}
- .home-premium .hero .eyebrow{color:#dabca9}
- .home-premium .hero-actions .button-primary{background:#85365d;border-color:#85365d;color:white}
- .home-premium .hero-assurance{color:#a9d6bd}
- .home-premium .premium-activity,.home-premium .premium-fees,.home-premium .premium-more>summary,.home-premium .premium-footer-more>summary{color:#d9c5d0}
- .home-premium .premium-earn{background:#382831;border-color:#5c3d4d;color:#f0c5d8}
- .home-premium .premium-earn:hover{background:#49303f}
- .home-premium .premium-earn-kicker,.home-premium .premium-earn-description{color:#d3b2c3}
-}
+
+/* The legacy mobile nav selector positions every <nav> as a header menu.
+   Keep these navigation landmarks in normal flow, independent of that menu. */
+.home-premium .premium-trust-links,.home-premium .premium-footer-links{position:static;inset:auto;display:flex;padding:0;background:transparent;border:0;box-shadow:none;flex-direction:row;align-items:center;justify-content:center;flex-wrap:wrap}
+.home-premium .site-header .brand{color:#38212d}
+.home-premium .site-header .brand-period,.home-premium .site-header .brand-mark{color:#6b2146}
+.home-premium .site-header .menu-toggle span{background:#6b2146}
+.home-premium .hero-assurance svg{color:#39745b;stroke:currentColor}
+.home-premium .footer-bottom{color:#74636a}
+.home-premium .premium-trust-links a:focus-visible,.home-premium .premium-footer-links a:focus-visible{outline:2px solid #6b2146;outline-offset:3px}
