@@ -28,7 +28,7 @@ test('audio playback requests private storage only and reuses normal read receip
 });
 test('chat HTML uses versioned voice assets',()=>{
  const html=read('chat.html');
- assert.match(html,/chat-page\.js\?v=20261215-voice-5/);
+ assert.match(html,/chat-page\.js\?v=20261215-photo-preview-1/);
  assert.match(html,/chat-voice\.css\?v=20261215-voice-5/);
 });
 
