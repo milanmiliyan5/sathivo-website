@@ -1,5 +1,29 @@
 /* Scoped to booking chat; normal text and photo layout remains unchanged. */
-body.chat-premium #message-form .voice-mic{flex:0 0 44px;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;padding:0;border-radius:50%}
+body.sathivo-2d.chat-premium #message-form .voice-mic{
+ --voice-mic-size:56px;
+ box-sizing:border-box;flex:0 0 var(--voice-mic-size);align-self:center;
+ display:grid;place-items:center;width:var(--voice-mic-size);height:var(--voice-mic-size);
+ min-width:var(--voice-mic-size);max-width:var(--voice-mic-size);
+ min-height:var(--voice-mic-size);max-height:var(--voice-mic-size);
+ aspect-ratio:1;padding:0;margin:0;border:0;border-radius:50%!important;
+ background:#6b2146;color:#fff;box-shadow:0 2px 8px rgba(107,33,70,.16);
+ cursor:pointer;appearance:none;-webkit-tap-highlight-color:transparent;
+ transition:background .15s ease,transform .15s ease;
+}
+body.sathivo-2d.chat-premium #message-form .voice-mic svg{
+ display:block;width:24px;height:24px;flex:none;margin:0;pointer-events:none;
+}
+body.sathivo-2d.chat-premium #message-form .voice-mic:active{transform:scale(.96);background:#572038}
+body.sathivo-2d.chat-premium #message-form .voice-mic:focus-visible{outline:2px solid #b75b88;outline-offset:3px}
+@media(max-width:640px){
+ body.sathivo-2d.chat-premium #message-form .voice-mic{--voice-mic-size:48px}
+}
+@media(prefers-color-scheme:dark){
+ body.sathivo-2d.chat-premium #message-form .voice-mic{background:#8b365f;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+}
+@media(prefers-reduced-motion:reduce){
+ body.sathivo-2d.chat-premium #message-form .voice-mic{transition:none}
+}
 body.chat-premium #message-form .voice-draft{display:flex;flex-direction:column;gap:9px;min-width:0;border:1px solid #ead5df;border-radius:14px;padding:12px;background:#fdf6f9;color:#472038}
 body.chat-premium #message-form .voice-draft-line{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px}
 body.chat-premium #message-form .voice-countdown{font-variant-numeric:tabular-nums;color:#a12646;font-weight:700}
