@@ -78,7 +78,8 @@ test('approved mobile chat 2.0 retains native chat features and visual accessibi
  assert.match(html,/class="chat-safety-icon"/);
  assert.match(html,/class="chat-mobile-subtitle">Private booking chat/);
  assert.match(html,/<div class="chat-compose-input"><button id="attach-photo"/);
- assert.match(html,/id="send-message"[^>]*><span class="chat-send-label">Send<\/span><svg/);
+ assert.match(html,/id="send-message"[^>]*aria-label="Send message or photo"[^>]* hidden><svg/);
+ assert.doesNotMatch(html,/class="chat-send-label"/);
  assert.match(html,/id="view-once" type="checkbox"/);
  assert.match(css,/\.chat-head-top,[\s\S]*?\.chat-person-row\{display:contents!important\}/);
  assert.match(css,/\.site-header,[\s\S]*?\.directory-footer\{display:none!important\}/);
