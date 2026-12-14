@@ -340,10 +340,42 @@ function reportRow(r){
       let blobUrl=null,expiryTimer=null,revision=0;
       function clearPhoto(){
         revision++;
+        for(const audio of preview.querySelectorAll('audio')){audio.pause();audio.removeAttribute('src');audio.load();}
         if(expiryTimer)clearTimeout(expiryTimer);
         if(blobUrl)URL.revokeObjectURL(blobUrl);
         blobUrl=null;expiryTimer=null;
         preview.replaceChildren();
+      }
+      function addVoiceReview(generation,retained=false){
+        if(!founder||!['open','reviewed'].includes(r.status)||childSafetyReport(r))return;
+        const voiceButton=node('button',retained?'Check retained voice message':'Review voice message','admin-btn'),media=node('div');
+        voiceButton.type='button';preview.append(node('small','Private safety review only. Access authorization is audited.'),voiceButton,media);
+        voiceButton.onclick=async()=>{
+          if(voiceButton.disabled||generation!==revision)return;
+          if(!window.confirm('Listen to this specific reported voice message for an authorized safety review? Access is audited.'))return;
+          voiceButton.disabled=true;media.textContent='Opening private audio…';
+          try{
+            const {data:grant,error:grantError}=await client.functions.invoke('review-reported-voice',{body:{report_id:r.id}});
+            if(grantError||!grant?.signed_url)throw Error('Unavailable');
+            if(generation!==revision||!disclosure.open||!media.isConnected)return;
+            const response=await fetch(grant.signed_url,{cache:'no-store',credentials:'omit'});
+            if(!response.ok)throw Error('Unavailable');
+            const blob=await response.blob();
+            if(blob.type!=='audio/wav'||blob.size<46||blob.size>1920044)throw Error('Unavailable');
+            if(generation!==revision||!disclosure.open||!media.isConnected)return;
+            blobUrl=URL.createObjectURL(blob);
+            const audio=node('audio');audio.controls=true;audio.preload='metadata';audio.src=blobUrl;audio.setAttribute('aria-label','Reported voice message');
+            const close=node('button','Close preview','admin-btn');close.type='button';
+            const hide=()=>{
+              audio.pause();audio.removeAttribute('src');audio.load();
+              if(expiryTimer)clearTimeout(expiryTimer);expiryTimer=null;
+              if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=null;
+              media.replaceChildren();voiceButton.disabled=false;
+            };
+            close.onclick=hide;audio.onerror=hide;
+            media.replaceChildren(audio,close);expiryTimer=setTimeout(hide,60000);
+          }catch{if(generation===revision){media.textContent='Voice message unavailable or restricted. Review the report details.';voiceButton.disabled=false;}}
+        };
       }
       disclosure.addEventListener('toggle',()=>{if(!disclosure.open)clearPhoto();});
       button.onclick=async()=>{
@@ -355,6 +387,15 @@ function reportRow(r){
           if(error)throw error;
           if(generation!==revision||!disclosure.open||!preview.isConnected)return;
           preview.replaceChildren();
+          if(data?.deleted_for_everyone_at){
+            preview.textContent='Reported message is no longer visible in chat.';
+            addVoiceReview(generation,true);return;
+          }
+          if(data?.message_type==='voice'){
+            preview.append(node('strong','Reported voice message'),node('small',fmtDateTime(data.created_at)));
+            if(childSafetyReport(r)){preview.append(node('p','Child-safety concern: follow the existing escalation procedure.'));return;}
+            addVoiceReview(generation);return;
+          }
           if(!data||data.deleted_for_everyone_at){preview.textContent='Reported message is no longer available.';return;}
           if(data.message_type==='image'){
             preview.append(node('strong','Reported photo'),node('small',fmtDateTime(data.created_at)));
