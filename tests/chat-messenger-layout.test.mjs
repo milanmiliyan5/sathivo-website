@@ -49,7 +49,7 @@ test('mobile bottom tabs are omitted only from individual conversation and compo
  const html=await read('chat.html'),css=await read('chat-premium.css');
  assert.doesNotMatch(html,/js\/mobile-nav\.js/);
  assert.match(html,/<a class="chat-back" href="chats\.html"/);
- assert.match(html,/chat-premium\.css\?v=20261215-chat-wallpaper-hd-2/);
+ assert.match(html,/chat-premium\.css\?v=20261215-chat-wallpaper-soft-3/);
  assert.match(css,/body\.sathivo-2d\.chat-premium \.mobile-bottom-nav\{display:none!important\}/);
  assert.match(css,/\.chat-workspace\{\s*height:max\(330px,calc\(100dvh - 96px\)\)/);
  assert.match(css,/body\.sathivo-2d\.chat-premium\.chat-input-focused \.chat-workspace\{/);
@@ -130,6 +130,6 @@ test('friendship wallpaper is a high-resolution local WebP restricted to the con
  assert.equal(asset.toString('ascii',0,4),'RIFF');
  assert.equal(asset.toString('ascii',8,12),'WEBP');
  assert.ok(asset.length>=300*1024&&asset.length<=600*1024);
- assert.match(css,/\.chat-workspace \.messages\{[^}]*background-image:url\("assets\/chat-friendship-doodle-hd\.webp"\);[^}]*background-size:520px 520px;[^}]*background-repeat:repeat/);
+ assert.match(css,/\.chat-workspace \.messages\{[^}]*background-image:linear-gradient\(rgba\(255,249,250,\.65\),rgba\(255,249,250,\.65\)\),url\("assets\/chat-friendship-doodle-hd\.webp"\);[^}]*background-size:520px 520px;[^}]*background-repeat:repeat/);
  assert.equal(css.split('assets/chat-friendship-doodle-hd.webp').length,2);
 });

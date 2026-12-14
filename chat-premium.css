@@ -327,7 +327,7 @@ body.sathivo-2d.chat-premium .chat-workspace .messages{
  border:0;padding:22px 28px 30px;gap:9px;
  background-color:#faf3f5;
  /* High-resolution, locally hosted friendship doodle wallpaper. */
- background-image:url("assets/chat-friendship-doodle-hd.webp");
+ background-image:linear-gradient(rgba(255,249,250,.65),rgba(255,249,250,.65)),url("assets/chat-friendship-doodle-hd.webp");
  background-size:520px 520px;background-repeat:repeat;background-position:center top;
 }
 body.sathivo-2d.chat-premium .chat-workspace .messages .message{
