@@ -1029,3 +1029,28 @@ body.sathivo-2d.chat-premium .chat-completion-row [data-completion-label]{min-wi
 @media(max-width:350px){
  body.sathivo-2d.chat-premium .chat-workspace .chat-completion-row>#chat-complete-booking{font-size:11px!important;padding-inline:7px!important;gap:4px}
 }
+
+/* Compact text-only bubbles; media and deleted-message layouts stay unchanged. */
+body.sathivo-2d.chat-premium .chat-workspace .messages .message:has(>.message-text):not(.message-deleted){
+ display:flex;flex-wrap:wrap;align-items:flex-end;column-gap:8px;row-gap:2px;
+ width:max-content;min-width:0;box-sizing:border-box;
+ padding:5px 29px 5px 9px!important;font-size:14px!important;line-height:1.35;
+}
+body.sathivo-2d.chat-premium .chat-workspace .messages .message:has(>.message-text):not(.message-deleted)>.message-text{
+ flex:0 1 auto;min-width:0;max-width:100%;margin:0;line-height:1.35;
+ white-space:pre-wrap;overflow-wrap:anywhere;
+}
+body.sathivo-2d.chat-premium .chat-workspace .messages .message:has(>.message-text):not(.message-deleted)>.message-meta{
+ display:flex;flex:0 0 auto;align-items:center;gap:4px;margin:0 0 0 auto;
+ line-height:1.15;white-space:nowrap;
+}
+body.sathivo-2d.chat-premium .chat-workspace .messages .message:has(>.message-text):not(.message-deleted)>.message-meta time,
+body.sathivo-2d.chat-premium .chat-workspace .messages .message:has(>.message-text):not(.message-deleted)>.message-meta .delivery-state{font-size:10px;line-height:1.15;margin:0}
+body.sathivo-2d.chat-premium .chat-workspace .messages .message:has(>.message-text):not(.message-deleted)>.message-options-trigger{top:2px;right:2px;width:24px;height:24px}
+body.sathivo-2d.chat-premium .chat-workspace .messages .message:has(>.message-text):not(.message-deleted)+.message:has(>.message-text):not(.message-deleted){margin-block-start:-4px}
+@media(min-width:641px) and (max-width:960px){
+ body.sathivo-2d.chat-premium .chat-workspace .messages .message:has(>.message-text):not(.message-deleted)+.message:has(>.message-text):not(.message-deleted){margin-block-start:-2px}
+}
+@media(max-width:640px){
+ body.sathivo-2d.chat-premium .chat-workspace .messages .message:has(>.message-text):not(.message-deleted){font-size:13px!important;padding:5px 29px 5px 9px!important}
+}
