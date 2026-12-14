@@ -28,6 +28,16 @@ test('audio playback requests private storage only and reuses normal read receip
 });
 test('chat HTML uses versioned voice assets',()=>{
  const html=read('chat.html');
- assert.match(html,/chat-page\.js\?v=20261214-voice-2/);
- assert.match(html,/chat-voice\.css\?v=20261214-voice-2/);
+ assert.match(html,/chat-page\.js\?v=20261214-voice-3/);
+ assert.match(html,/chat-voice\.css\?v=20261214-voice-3/);
+});
+
+test('microphone uses equal fixed dimensions, independent styling and centered SVG',()=>{
+ const css=read('chat-voice.css'),js=read('js/chat-voice-composer.js');
+ assert.match(js,/button\('voice-mic',''\)/);
+ assert.match(css,/width:var\(--voice-mic-size\);height:var\(--voice-mic-size\)/);
+ assert.match(css,/aspect-ratio:1/);
+ assert.match(css,/border-radius:50%!important/);
+ assert.match(css,/--voice-mic-size:48px/);
+ assert.match(css,/place-items:center/);
 });
