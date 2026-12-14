@@ -1,24 +1,18 @@
 import {createClient} from "npm:@supabase/supabase-js@2.116.0";
 function json(status:number,body:Record<string,unknown>){return Response.json(body,{status,headers:{"Cache-Control":"no-store"}});}
-async function equalSecret(a:string,b:string){
- const encoder=new TextEncoder();
- const [x,y]=await Promise.all([crypto.subtle.digest("SHA-256",encoder.encode(a)),crypto.subtle.digest("SHA-256",encoder.encode(b))]);
- const left=new Uint8Array(x),right=new Uint8Array(y);let diff=0;
- for(let i=0;i<left.length;i++)diff|=left[i]^right[i];
- return diff===0;
-}
 Deno.serve(async req=>{
  if(req.method!=="POST")return json(405,{error:"Method not allowed"});
- const configured=Deno.env.get("SATHIVO_VOICE_CLEANUP_SECRET")??"";
- const supplied=req.headers.get("x-sathivo-cleanup-secret")??"";
- if(configured.length<32||!supplied||!await equalSecret(configured,supplied))return json(403,{error:"Forbidden"});
- if(Deno.env.get("SATHIVO_VOICE_CLEANUP_ENABLED")!=="true")return json(503,{error:"Cleanup disabled"});
+ const ticket=req.headers.get("x-sathivo-cleanup-ticket")??"";
+ if(!/^[0-9a-f]{64}$/.test(ticket))return json(403,{error:"Forbidden"});
  const url=Deno.env.get("SUPABASE_URL"),key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
  if(!url||!key)return json(503,{error:"Cleanup unavailable"});
  const admin=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
  try{
+  const {data:mode,error:authError}=await admin.rpc("consume_voice_cleanup_ticket",{p_token:ticket});
+  if(authError||!["dry_run","cleanup"].includes(mode))return json(403,{error:"Forbidden"});
   const {data,error}=await admin.rpc("booking_voice_cleanup_candidates",{p_limit:25});
   if(error)return json(503,{error:"Cleanup unavailable"});
+  if(mode==="dry_run")return json(200,{ok:true,dry_run:true,candidates:(data??[]).length});
   let removed=0,failed=0;
   const pathPattern=/^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.wav$/i;
   for(const row of data??[]){
