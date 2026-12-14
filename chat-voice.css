@@ -9,3 +9,9 @@ body.chat-premium #message-form .voice-preview{width:100%;max-width:100%;height:
 body.chat-premium #message-form .voice-submit{min-height:40px;padding:8px 18px;border-radius:20px}
 body.chat-premium #message-form .voice-hint{margin:0}
 body.chat-premium #message-form .voice-mic[hidden],body.chat-premium #message-form #send-message[hidden],body.chat-premium #message-form .voice-draft[hidden],body.chat-premium #message-form .voice-draft [hidden],body.chat-premium #message-form .voice-hint[hidden]{display:none!important}
+
+body.chat-premium .voice-message-frame{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;max-width:100%}
+body.chat-premium .voice-play{font:inherit;font-size:13px;border:1px solid currentColor;border-radius:20px;background:transparent;color:inherit;padding:8px 12px;cursor:pointer}
+body.chat-premium .voice-message-duration,body.chat-premium .voice-play-status{font-size:12px;font-variant-numeric:tabular-nums}
+body.chat-premium .voice-playback{width:230px;max-width:100%;height:40px}
+body.chat-premium .voice-message-frame [hidden]{display:none!important}
