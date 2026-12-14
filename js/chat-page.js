@@ -1,3 +1,4 @@
+import {voiceTime,voiceWaveform,WAVEFORM_BARS} from './chat-voice-waveform.js?v=20261214-voice-2';
 import {canonicalVoiceWav} from './chat-voice-wav.js?v=20261214-voice-1';
 import {mountVoiceComposer} from './chat-voice-composer.js?v=20261214-voice-1';
 import {showChatAvatars} from './chat-avatars.js?v=20261123-avatar-square-1';
@@ -254,36 +255,87 @@ async function deleteSelectedMessage(scope){
 
 function deliveryLabel(r){if(r.seen_at)return 'Seen';if(r.delivered_at)return 'Delivered';return 'Sent'}
 // Playback is lazy and uses authenticated storage, never a public audio URL.
+const voicePlayerDisposers=new Set();
+let activeVoiceAudio=null;
+function disposeVoicePlayers(){
+ for(const dispose of voicePlayerDisposers)dispose();
+ voicePlayerDisposers.clear();activeVoiceAudio=null;
+}
 function voiceMessageFrame(r){
  const frame=el('div',undefined,'voice-message-frame');
- const play=el('button','Play voice message','voice-play');play.type='button';
- const audio=el('audio',undefined,'voice-playback');audio.controls=true;audio.preload='none';audio.hidden=true;
- audio.setAttribute('aria-label','Voice message');
+ const play=el('button',undefined,'voice-play');play.type='button';
+ play.setAttribute('aria-label','Play voice message');play.title='Play voice message';
+ const icon=el('span',undefined,'voice-play-icon');icon.setAttribute('aria-hidden','true');play.append(icon);
+ const audio=el('audio',undefined,'voice-playback');audio.preload='none';audio.hidden=true;
  const duration=Math.max(0,Math.min(60,Math.ceil(Number(r.voice_duration_ms||0)/1000)));
- const label=el('span',Math.floor(duration/60)+':'+String(duration%60).padStart(2,'0'),'voice-message-duration');
- const status=el('span',undefined,'voice-play-status');status.setAttribute('role','status');
- let pending=false;
+ const label=el('span',voiceTime(duration),'voice-message-duration');
+ const track=el('div',undefined,'voice-wave-track');
+ const wave=el('div',undefined,'voice-waveform');wave.setAttribute('aria-hidden','true');
+ const bars=Array.from({length:WAVEFORM_BARS},()=>{const bar=el('span',undefined,'voice-wave-bar');wave.append(bar);return bar;});
+ const seek=el('input',undefined,'voice-seek');seek.type='range';seek.min='0';seek.max='1000';seek.step='1';seek.value='0';seek.disabled=true;seek.setAttribute('aria-label','Seek voice message');
+ track.append(wave,seek);
+ const status=el('span',undefined,'voice-play-status');status.setAttribute('role','status');status.hidden=true;
+ let pending=false,disposed=false,loaded=false,url=null,started=false;
+ const live=()=>!disposed&&!chatDisposed&&frame.isConnected;
+ const showStatus=(text)=>{status.textContent=text;status.hidden=!text;};
+ function refresh(){
+  const total=Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:duration;
+  const progress=total?Math.max(0,Math.min(1,audio.currentTime/total)):0;
+  seek.value=String(Math.round(progress*1000));
+  seek.setAttribute('aria-valuetext',voiceTime(audio.currentTime)+' of '+voiceTime(total));
+  bars.forEach((bar,i)=>bar.classList.toggle('played',(i+.5)/bars.length<=progress));
+  label.textContent=started?voiceTime(audio.currentTime):voiceTime(duration);
+ }
+ function setPlaying(on){
+  play.classList.toggle('is-playing',on);
+  const name=on?'Pause voice message':'Play voice message';play.setAttribute('aria-label',name);play.title=name;
+ }
+ async function beginPlayback(){
+  if(!live())return;
+  if(activeVoiceAudio&&activeVoiceAudio!==audio)activeVoiceAudio.pause();
+  activeVoiceAudio=audio;
+  try{await audio.play();}catch{if(live())showStatus('Tap play to listen.');}
+ }
+ audio.addEventListener('play',()=>{started=true;setPlaying(true);showStatus('');refresh();});
+ audio.addEventListener('pause',()=>{setPlaying(false);refresh();});
+ audio.addEventListener('timeupdate',refresh);
+ audio.addEventListener('loadedmetadata',()=>{seek.disabled=false;refresh();});
+ audio.addEventListener('ended',()=>{audio.currentTime=0;started=false;setPlaying(false);refresh();if(activeVoiceAudio===audio)activeVoiceAudio=null;});
+ audio.addEventListener('error',()=>{if(!live())return;setPlaying(false);seek.disabled=true;loaded=false;showStatus('Audio unavailable. Tap to retry.');});
+ seek.addEventListener('input',()=>{if(!loaded||!Number.isFinite(audio.duration))return;audio.currentTime=Number(seek.value)/1000*audio.duration;started=true;refresh();});
  play.onclick=async()=>{
-  if(pending||chatDisposed||!frame.isConnected)return;
-  pending=true;play.disabled=true;status.textContent='Loading…';
+  if(pending||!live())return;
+  if(loaded){if(!audio.paused){audio.pause();return;}await beginPlayback();return;}
+  pending=true;play.disabled=true;play.classList.add('is-loading');play.setAttribute('aria-busy','true');showStatus('');
   try{
    const {data,error}=await client.storage.from('booking-chat-voice').download(r.voice_path);
    if(error||!data)throw Error('Audio unavailable');
-   if(chatDisposed||!frame.isConnected)return;
-   const url=URL.createObjectURL(data);messageBlobUrls.add(url);
-   audio.src=url;audio.hidden=false;play.hidden=true;status.textContent='';
-   try{await audio.play();}catch{/* Browser may require another tap. Native play remains available. */}
-  }catch{if(frame.isConnected)status.textContent='Voice message unavailable. Try again.';}
-  finally{pending=false;play.disabled=false;}
+   if(!live())return;
+   if(url){URL.revokeObjectURL(url);messageBlobUrls.delete(url);}
+   url=URL.createObjectURL(data);messageBlobUrls.add(url);
+   audio.src=url;loaded=true;
+   // Lazy extraction: no additional network request or stored waveform metadata.
+   void data.arrayBuffer().then(buffer=>{
+    if(!live())return;
+    const heights=voiceWaveform(buffer);
+    if(heights)bars.forEach((bar,i)=>bar.style.setProperty('--voice-bar-height',heights[i]+'px'));
+   }).catch(()=>{});
+   await beginPlayback();
+  }catch{if(live())showStatus('Audio unavailable. Tap to retry.');}
+  finally{pending=false;play.disabled=false;play.classList.remove('is-loading');play.removeAttribute('aria-busy');}
  };
- frame.append(play,label,audio,status);return frame;
+ voicePlayerDisposers.add(()=>{
+  disposed=true;audio.pause();audio.removeAttribute('src');audio.load();
+  if(url){URL.revokeObjectURL(url);messageBlobUrls.delete(url);url=null;}
+ });
+ frame.append(play,track,label,audio,status);return frame;
 }
 async function messageNode(r){
  const mine=r.sender_id===user.id,n=el('article',undefined,'message'+(mine?' mine':''));
  if(r.deleted_for_everyone_at)n.classList.add('message-deleted');
  n.dataset.messageId=r.id;
  if(r.message_type==='voice'&&r.voice_path&&!r.deleted_for_everyone_at){
-  n.append(voiceMessageFrame(r));
+  n.classList.add('voice-message');n.append(voiceMessageFrame(r));
  }else if(r.message_type==='image'&&r.photo_path){
   if(r.view_once){
    n.classList.add('view-once-message');
@@ -328,6 +380,7 @@ async function messageNode(r){
 }
 async function renderMessages(rows,initial=false){
  const wasNear=nearBottom()||initial||!$('messages').dataset.ready;
+ disposeVoicePlayers();
  for(const url of messageBlobUrls)URL.revokeObjectURL(url);messageBlobUrls.clear();
  const nodes=[];let lastDay='';
  if(!rows.length){
@@ -689,5 +742,5 @@ async function init(){try{
  $('photo-input').onchange=e=>{const file=e.target.files?.[0];if(file){stagePhoto(file);voiceComposer?.sync();}};$('remove-photo').onclick=()=>clearPhotoDraft();$('report-user').onclick=()=>void report();$('block-user').onclick=()=>void block();
  }catch(e){$('status').textContent=e.message||'Could not load chat.'}}
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
-window.addEventListener('pagehide',()=>{voiceComposer?.dispose();voiceComposer=null;stopTyping();chatDisposed=true;clearTimeout(messageRefreshTimer);clearInterval(chatRecoveryTimer);lastRows=[];lastContentSignature=null;document.querySelector('.chat-heart-overlay')?.remove();closeViewer();clearPhotoDraft();clearTimeout(typingTimer);clearTimeout(markTimer);for(const url of messageBlobUrls)URL.revokeObjectURL(url);messageBlobUrls.clear();if(messageChannel)void client.removeChannel(messageChannel);if(bookingChannel)void client.removeChannel(bookingChannel);if(presenceChannel)void client.removeChannel(presenceChannel)});
+window.addEventListener('pagehide',()=>{disposeVoicePlayers();voiceComposer?.dispose();voiceComposer=null;stopTyping();chatDisposed=true;clearTimeout(messageRefreshTimer);clearInterval(chatRecoveryTimer);lastRows=[];lastContentSignature=null;document.querySelector('.chat-heart-overlay')?.remove();closeViewer();clearPhotoDraft();clearTimeout(typingTimer);clearTimeout(markTimer);for(const url of messageBlobUrls)URL.revokeObjectURL(url);messageBlobUrls.clear();if(messageChannel)void client.removeChannel(messageChannel);if(bookingChannel)void client.removeChannel(bookingChannel);if(presenceChannel)void client.removeChannel(presenceChannel)});
 void init();
