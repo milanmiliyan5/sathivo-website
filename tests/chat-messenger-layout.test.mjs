@@ -49,7 +49,7 @@ test('mobile bottom tabs are omitted only from individual conversation and compo
  const html=await read('chat.html'),css=await read('chat-premium.css');
  assert.doesNotMatch(html,/js\/mobile-nav\.js/);
  assert.match(html,/<a class="chat-back" href="chats\.html"/);
- assert.match(html,/chat-premium\.css\?v=20261215-chat-wallpaper-ivory-4/);
+ assert.match(html,/chat-premium\.css\?v=20261215-photo-preview-1/);
  assert.match(css,/body\.sathivo-2d\.chat-premium \.mobile-bottom-nav\{display:none!important\}/);
  assert.match(css,/\.chat-workspace\{\s*height:max\(330px,calc\(100dvh - 96px\)\)/);
  assert.match(css,/body\.sathivo-2d\.chat-premium\.chat-input-focused \.chat-workspace\{/);
@@ -133,3 +133,20 @@ test('friendship wallpaper is a high-resolution local WebP restricted to the con
  assert.match(css,/\.chat-workspace \.messages\{[^}]*background-color:#f7f1e5;[^}]*background-image:linear-gradient\(rgba\(247,241,229,\.65\),rgba\(247,241,229,\.65\)\),url\("assets\/chat-friendship-doodle-hd\.webp"\);[^}]*background-blend-mode:normal,luminosity;[^}]*background-size:520px 520px;[^}]*background-repeat:repeat/);
  assert.equal(css.split('assets/chat-friendship-doodle-hd.webp').length,2);
 });
+
+ test('photo attachment uses a modal preview without changing normal chat drafts or privacy',async()=>{
+ const html=await read('chat.html'),js=await read('js/chat-page.js'),css=await read('chat-photo-preview.css');
+ assert.match(html,/<dialog id="photo-draft" class="photo-preview-dialog"/);
+ assert.match(html,/id="photo-caption"[^>]*maxlength="1000"/);
+ assert.match(html,/id="send-photo"[^>]*type="button"/);
+ assert.doesNotMatch(html,/Photo ready to send|Open one time only/);
+ assert.match(css,/object-fit:contain/);
+ assert.match(js,/\$\('photo-draft'\)\.showModal\(\)/);
+ assert.match(js,/caption=\$\('photo-caption'\)\.value\.trim\(\)\.slice\(0,1000\)/);
+ assert.match(js,/view_once:viewOnce/);
+ assert.match(js,/if\(photoSending\|\|!selectedPhotoFile\|\|!canSendVoice\(\)/);
+ assert.match(js,/if\(selectedPhotoFile!==file\|\|!canSendVoice\(\)\)/);
+ assert.match(js,/addEventListener\('cancel',event=>\{event.preventDefault\(\);if\(!photoSending\)clearPhotoDraft\(\)/);
+ const draft=js.split('function clearPhotoDraft(){')[1].split('// Retain the same message UUID')[0];
+ assert.doesNotMatch(draft,/\$\('message'\)\.value\s*=/);
+ });

@@ -15,7 +15,7 @@ const $=id=>document.getElementById(id);
 let client,user,booking,otherId,messageChannel,bookingChannel,presenceChannel;
 let blockedByMe=false,blockedByOther=false,blockBusy=false,blockReady=false;
 let mediaViewer=null,viewerImage=null,viewerBlobUrl=null,viewerIsOnce=false,viewerMessageId=null,viewerReportButton=null,viewerClosing=false,viewerOpening=false;
-let selectedPhotoFile=null,selectedPhotoPreviewUrl=null;
+let selectedPhotoFile=null,selectedPhotoPreviewUrl=null,photoSending=false;
 // Release gate: do not enable until private upload, moderation and deletion are deployed and verified.
 let VOICE_NOTES_ENABLED=false;
 let voiceComposer=null,composerReady=false;
@@ -485,7 +485,7 @@ async function completeFromChat(){
 function syncComposer(){
  syncCompletion();
  const open=blockReady&&booking?.status==='accepted'&&!blockedByMe&&!blockedByOther;$('message-form').hidden=!(open&&composerReady);
- if(!open)voiceComposer?.cancel();voiceComposer?.sync();
+ if(!open){voiceComposer?.cancel();if(selectedPhotoFile)clearPhotoDraft();}voiceComposer?.sync();
  if(!blockReady)$('status').textContent='Checking messaging access…';
  else if(blockedByMe)$('status').textContent='You have blocked this user. Messaging is disabled.';
  else if(blockedByOther)$('status').textContent='Messaging is unavailable because one participant has blocked the other.';
@@ -553,17 +553,47 @@ function sendTyping(){
  const now=Date.now();if(!typingSent||now-lastTypingSent>=1000){typingSent=true;lastTypingSent=now;broadcastTyping(true);}
  clearTimeout(typingTimer);typingTimer=setTimeout(stopTyping,1100);
 }
+function syncPhotoViewport(){
+ const dialog=$('photo-draft');if(!dialog?.open)return;
+ const viewport=window.visualViewport;
+ dialog.style.setProperty('--photo-visible-height',Math.round(viewport?.height??window.innerHeight)+'px');
+ dialog.style.setProperty('--photo-visible-top',Math.max(0,Math.round(viewport?.offsetTop??0))+'px');
+}
+function setPhotoSending(sending){
+ photoSending=sending;
+ for(const id of ['send-photo','remove-photo','view-once','photo-caption'])$(id).disabled=sending;
+ $('photo-draft').setAttribute('aria-busy',String(sending));
+}
 function clearPhotoDraft(){
- selectedPhotoFile=null;if(selectedPhotoPreviewUrl){URL.revokeObjectURL(selectedPhotoPreviewUrl);selectedPhotoPreviewUrl=null}
- if($('photo-input'))$('photo-input').value='';if($('photo-draft'))$('photo-draft').hidden=true;if($('photo-draft-image'))$('photo-draft-image').removeAttribute('src');if($('view-once'))$('view-once').checked=false;
- if($('message')){$('message').maxLength=2000;$('message').placeholder='Write a message…';fitComposer();}if($('photo-status'))$('photo-status').textContent='';
+ selectedPhotoFile=null;
+ if(selectedPhotoPreviewUrl){URL.revokeObjectURL(selectedPhotoPreviewUrl);selectedPhotoPreviewUrl=null}
+ if($('photo-input'))$('photo-input').value='';
+ const dialog=$('photo-draft');if(dialog?.open)dialog.close();
+ if($('photo-draft-image'))$('photo-draft-image').removeAttribute('src');
+ if($('view-once'))$('view-once').checked=false;
+ if($('photo-caption'))$('photo-caption').value='';
+ if($('photo-preview-status'))$('photo-preview-status').textContent='';
+ if($('photo-status'))$('photo-status').textContent='';
+ voiceComposer?.sync();
 }
 function stagePhoto(file){
+ if(photoSending||!canSendVoice()||voiceComposer?.active)return;
  const ps=$('photo-status'),types=['image/jpeg','image/png','image/webp'];
  if(!types.includes(file.type)){clearPhotoDraft();ps.textContent='Please choose a JPG, PNG or WebP image.';return}
  if(file.size>50*1024*1024){clearPhotoDraft();ps.textContent='This photo is extremely large. Please choose one under 50 MB.';return}
- clearPhotoDraft();selectedPhotoFile=file;selectedPhotoPreviewUrl=URL.createObjectURL(file);$('photo-draft-image').src=selectedPhotoPreviewUrl;$('photo-draft').hidden=false;$('message').maxLength=1000;$('message').placeholder='Add a caption…';
- // The preview is sufficient; keep technical file details out of the chat UI.
+ clearPhotoDraft();selectedPhotoFile=file;selectedPhotoPreviewUrl=URL.createObjectURL(file);
+ $('photo-draft-image').src=selectedPhotoPreviewUrl;
+ stopTyping();$('message').blur();
+ try{$('photo-draft').showModal();syncPhotoViewport();}
+ catch{clearPhotoDraft();ps.textContent='Could not open photo preview. Please try again.';}
+ voiceComposer?.sync();
+}
+async function submitPhotoDraft(){
+ if(photoSending||!selectedPhotoFile||!canSendVoice()||voiceComposer?.active)return;
+ setPhotoSending(true);stopTyping();
+ try{if(await sendStagedPhoto())scheduleMessageRefresh();}
+ catch{if(selectedPhotoFile)$('photo-preview-status').textContent='Send failed. Tap Send to retry.';}
+ finally{setPhotoSending(false);voiceComposer?.sync();}
 }
 // Retain the same message UUID for retries of the same local recording.
 const voiceRequests=new WeakMap();
@@ -580,15 +610,17 @@ async function sendStagedVoice(draft){
  scheduleMessageRefresh();void sendMessagePush(client,booking.id,request.id);
 }
 async function sendStagedPhoto(){
- const file=selectedPhotoFile,ps=$('photo-status');if(!file)return false;if(booking.status!=='accepted'){ps.textContent='Photo sharing opens after the request is accepted.';return false}
- const viewOnce=$('view-once')?.checked===true,caption=$('message').value.trim().slice(0,1000);ps.innerHTML='<span class="upload-spinner"></span> Preparing photo…';
+ const file=selectedPhotoFile,ps=$('photo-preview-status');if(!file||!canSendVoice())return false;
+ const viewOnce=$('view-once')?.checked===true,caption=$('photo-caption').value.trim().slice(0,1000);ps.innerHTML='<span class="upload-spinner"></span> Preparing photo…';
  let prepared;try{prepared=await compressImageFile(file,{maxBytes:480*1024,maxDimension:1600,minDimension:640,maxInputBytes:50*1024*1024})}catch(error){ps.textContent=error.message||'Could not prepare this photo.';return false}
+ if(selectedPhotoFile!==file||!canSendVoice())return false;
  const path=booking.id+'/'+user.id+'/'+crypto.randomUUID()+'.'+prepared.ext;ps.innerHTML='<span class="upload-spinner"></span> Sending photo…';
  const up=await client.storage.from('booking-chat-photos').upload(path,prepared.blob,{contentType:prepared.type,cacheControl:'60',upsert:false});
  if(up.error){ps.textContent='Upload failed. Tap Send to retry.';return false}
+ if(selectedPhotoFile!==file||!canSendVoice()){await client.storage.from('booking-chat-photos').remove([path]);return false;}
  const msg=await client.from('booking_messages').insert({booking_id:booking.id,sender_id:user.id,message_type:'image',photo_path:path,body:caption,view_once:viewOnce}).select('id').single();
  if(msg.error){await client.storage.from('booking-chat-photos').remove([path]);ps.textContent=String(msg.error.message||'').startsWith('Sathivo: ')?msg.error.message.slice(9):'Send failed. Tap Send to retry.';return false}
- clearPhotoDraft();$('message').value='';fitComposer();void sendMessagePush(client,booking.id,msg.data.id);return true;
+ if(selectedPhotoFile===file)clearPhotoDraft();void sendMessagePush(client,booking.id,msg.data.id);return true;
 }
 async function report(){const sent=await openSafetyReport({client,reporterId:user.id,reportedUserId:otherId,bookingId:booking.id});if(sent)$('status').textContent='Report submitted privately to Sathivo for review.';}
 async function refreshBlockState(){
@@ -739,8 +771,12 @@ async function init(){try{
  // Fail closed: server grants capability only to eligible participants in an enabled booking.
  VOICE_NOTES_ENABLED=await voiceAvailability;if(chatDisposed)return;
  voiceComposer=mountVoiceComposer({form:$('message-form'),input:$('message'),attach:$('attach-photo'),send:$('send-message'),hasPhoto:()=>Boolean(selectedPhotoFile),canSend:canSendVoice,enabled:VOICE_NOTES_ENABLED,sendVoice:sendStagedVoice});
- $('message-form').onsubmit=async e=>{e.preventDefault();if(chatDisposed||!blockReady||booking.status!=='accepted'||blockedByMe||blockedByOther||voiceComposer?.active)return;const b=$('send-message');if(b.disabled)return;b.disabled=true;stopTyping();try{if(selectedPhotoFile){if(await sendStagedPhoto())scheduleMessageRefresh();return}const body=$('message').value.trim();if(!body)return;const {data,error}=await client.from('booking_messages').insert({booking_id:booking.id,sender_id:user.id,message_type:'text',body}).select('id').single();if(error){$('status').textContent=error.message;return}if(isStandaloneHeart({message_type:'text',body})&&!heartSeenMessageIds.has(data.id)){heartSeenMessageIds.add(data.id);floatHeartMessage({id:data.id,sender_id:user.id,message_type:'text',body})}$('message').value='';fitComposer();scheduleMessageRefresh();void sendMessagePush(client,booking.id,data.id)}finally{b.disabled=false}};
- $('photo-input').onchange=e=>{const file=e.target.files?.[0];if(file){stagePhoto(file);voiceComposer?.sync();}};$('remove-photo').onclick=()=>clearPhotoDraft();$('report-user').onclick=()=>void report();$('block-user').onclick=()=>void block();
+ $('message-form').onsubmit=async e=>{e.preventDefault();if(chatDisposed||!blockReady||booking.status!=='accepted'||blockedByMe||blockedByOther||voiceComposer?.active)return;const b=$('send-message');if(b.disabled)return;b.disabled=true;stopTyping();try{if(selectedPhotoFile)return;const body=$('message').value.trim();if(!body)return;const {data,error}=await client.from('booking_messages').insert({booking_id:booking.id,sender_id:user.id,message_type:'text',body}).select('id').single();if(error){$('status').textContent=error.message;return}if(isStandaloneHeart({message_type:'text',body})&&!heartSeenMessageIds.has(data.id)){heartSeenMessageIds.add(data.id);floatHeartMessage({id:data.id,sender_id:user.id,message_type:'text',body})}$('message').value='';fitComposer();scheduleMessageRefresh();void sendMessagePush(client,booking.id,data.id)}finally{b.disabled=false}};
+ $('photo-input').onchange=e=>{const file=e.target.files?.[0];if(file){stagePhoto(file);voiceComposer?.sync();}};$('remove-photo').onclick=()=>{if(!photoSending)clearPhotoDraft();};$('send-photo').onclick=()=>void submitPhotoDraft();
+ $('photo-draft').addEventListener('cancel',event=>{event.preventDefault();if(!photoSending)clearPhotoDraft();});
+ window.visualViewport?.addEventListener('resize',syncPhotoViewport,{passive:true});
+ window.visualViewport?.addEventListener('scroll',syncPhotoViewport,{passive:true});
+ window.addEventListener('resize',syncPhotoViewport,{passive:true});$('report-user').onclick=()=>void report();$('block-user').onclick=()=>void block();
  // Reveal only after the correct action and all submission handlers are installed.
  composerReady=true;syncComposer();fitComposer();
  await initialMessages;
