@@ -42,28 +42,21 @@ Deno.serve(async req=>{
   const {data:identity,error:authError}=await caller.auth.getUser(bearer.replace(/^Bearer\s+/i,""));
   if(authError||!identity.user)return json(req,401,{error:"Sign in required"});
   const actor=identity.user.id,admin=createClient(url,secret,config);
-  const {data:b,error:bookingError}=await caller.from("booking_requests").select("id,customer_id,companion_id,status").eq("id",booking).maybeSingle();
-  if(bookingError||!b||![b.customer_id,b.companion_id].includes(actor))return json(req,403,{error:"Messaging unavailable"});
-  const {data:existing,error:existingError}=await admin.from("booking_messages").select("id,sender_id,booking_id,message_type,deleted_for_everyone_at").eq("id",id).maybeSingle();
-  if(existingError)return json(req,503,{error:"Could not confirm message"});
-  if(existing){
-   if(existing.sender_id===actor&&existing.booking_id===booking&&existing.message_type==="voice"&&!existing.deleted_for_everyone_at)return json(req,200,{ok:true,id});
-   return json(req,409,{error:"Message unavailable"});
-  }
-  if(b.status!=="accepted")return json(req,403,{error:"Messaging unavailable"});
-  const [blocks,warnings,restrictions]=await Promise.all([
-   admin.from("user_blocks").select("blocker_id").or("and(blocker_id.eq."+b.customer_id+",blocked_id.eq."+b.companion_id+"),and(blocker_id.eq."+b.companion_id+",blocked_id.eq."+b.customer_id+")").limit(1),
-   admin.from("account_policy_warnings").select("user_id").eq("user_id",actor).is("acknowledged_at",null).limit(1),
-   admin.from("founder_member_restrictions").select("user_id").eq("user_id",actor).eq("restricted",true).limit(1)
-  ]);
-  if([blocks,warnings,restrictions].some(r=>r.error))return json(req,503,{error:"Could not check messaging access"});
-  if([blocks,warnings,restrictions].some(r=>r.data?.length))return json(req,403,{error:"Messaging unavailable"});
+  const {data:prepared,error:prepareError}=await admin.rpc("prepare_booking_voice",{p_actor:actor,p_booking:booking,p_id:id});
+  if(prepareError)return json(req,prepareError.code==="42501"?403:prepareError.code==="P0001"?429:409,{error:"Voice messaging unavailable or daily limit reached"});
+  if(prepared==="existing")return json(req,200,{ok:true,id});
+  if(prepared!=="ready")return json(req,503,{error:"Could not reserve voice message"});
   let bytes;try{bytes=await readBounded(req);}catch{return json(req,413,{error:"Audio too large or incomplete"});}
   const validated=validateVoiceWav(bytes);if(!validated)return json(req,400,{error:"Invalid audio or duration exceeds 60 seconds"});
   const path=booking+"/"+actor+"/"+id+".wav";
   const {error:uploadError}=await admin.storage.from(bucket).upload(path,bytes,{contentType:"audio/wav",upsert:false,cacheControl:"60"});
-  // An existing object may belong to a concurrent attempt. Never overwrite or delete it here.
-  if(uploadError)return json(req,409,{error:"Upload not confirmed; retry after refresh"});
+  // A retry may encounter an already uploaded object. Only attach identical bytes.
+  if(uploadError){
+   const {data:previous,error:readError}=await admin.storage.from(bucket).download(path);
+   if(readError||!previous||previous.size!==bytes.length)return json(req,409,{error:"Upload not confirmed; retry after refresh"});
+   const stored=new Uint8Array(await previous.arrayBuffer());
+   if(!stored.every((value,index)=>value===bytes[index]))return json(req,409,{error:"Recording does not match reserved message"});
+  }
   const {data:committed,error:commitError}=await admin.rpc("commit_booking_voice",{p_actor:actor,p_booking:booking,p_id:id,p_duration:validated.durationMs});
   if(commitError||committed!==id){
    // Keep private unattached audio inaccessible; a separate age-gated orphan cleanup job is a release prerequisite.
