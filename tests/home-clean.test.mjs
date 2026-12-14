@@ -35,3 +35,16 @@ test('premium home exposes one hero and four highlights with accessible detailed
  assert.match(css,/grid-template-areas:"intro" "photo" "action"/);
  assert.match(css,/prefers-reduced-motion/);
 });
+
+test('premium mobile information links cannot inherit absolute header nav and the approved light palette stays consistent',async()=>{
+ const html=await read('index.html'),css=await read('home-premium.css');
+ for(const name of ['premium-trust-links','premium-footer-links']){
+  assert.ok(html.includes('<div class="'+name+'" role="navigation"'));
+  assert.ok(!html.includes('<nav class="'+name+'"'));
+ }
+ assert.match(html,/home-premium\.css\?v=20261215-2/);
+ assert.match(css,/body\.home-premium\{color-scheme:light;background:#fcf9f4/);
+ assert.doesNotMatch(css,/prefers-color-scheme:dark/);
+ assert.match(css,/\.premium-trust-links,\.home-premium \.premium-footer-links\{position:static;inset:auto;display:flex/);
+ assert.match(css,/\.site-header \.brand\{color:#38212d\}/);
+});
