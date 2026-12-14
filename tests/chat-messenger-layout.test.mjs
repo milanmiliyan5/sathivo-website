@@ -49,7 +49,7 @@ test('mobile bottom tabs are omitted only from individual conversation and compo
  const html=await read('chat.html'),css=await read('chat-premium.css');
  assert.doesNotMatch(html,/js\/mobile-nav\.js/);
  assert.match(html,/<a class="chat-back" href="chats\.html"/);
- assert.match(html,/chat-premium\.css\?v=20261215-compact-text-1/);
+ assert.match(html,/chat-premium\.css\?v=20261215-chat-wallpaper-1/);
  assert.match(css,/body\.sathivo-2d\.chat-premium \.mobile-bottom-nav\{display:none!important\}/);
  assert.match(css,/\.chat-workspace\{\s*height:max\(330px,calc\(100dvh - 96px\)\)/);
  assert.match(css,/body\.sathivo-2d\.chat-premium\.chat-input-focused \.chat-workspace\{/);
@@ -122,4 +122,14 @@ test('compact bubble styles target text content without resizing media',async()=
  assert.match(js,/n\.append\(el\('p',r\.body,'message-text'\)\)/);
  assert.match(js,/n\.classList\.add\('voice-message'\)/);
  assert.match(js,/n\.append\(el\('p',r\.body,'message-caption'\)\)/);
+});
+
+test('friendship wallpaper is a small local WebP restricted to the conversation background',async()=>{
+ const css=await read('chat-premium.css');
+ const asset=await readFile(new URL('../assets/chat-friendship-doodle.webp',import.meta.url));
+ assert.equal(asset.toString('ascii',0,4),'RIFF');
+ assert.equal(asset.toString('ascii',8,12),'WEBP');
+ assert.ok(asset.length<20000);
+ assert.match(css,/\.chat-workspace \.messages\{[^}]*background-image:url\("assets\/chat-friendship-doodle\.webp"\);[^}]*background-size:400px 400px;[^}]*background-repeat:repeat/);
+ assert.equal(css.split('assets/chat-friendship-doodle.webp').length,2);
 });

@@ -326,9 +326,9 @@ body.sathivo-2d.chat-premium .chat-workspace .chat-status{
 body.sathivo-2d.chat-premium .chat-workspace .messages{
  border:0;padding:22px 28px 30px;gap:9px;
  background-color:#faf3f5;
- background-image:radial-gradient(circle at 14px 14px,rgba(167,106,140,.055) 1.2px,transparent 1.3px),
- radial-gradient(circle at 34px 34px,rgba(167,106,140,.035) 1.2px,transparent 1.3px);
- background-size:48px 48px;
+ /* Lightweight, locally hosted friendship doodle wallpaper. */
+ background-image:url("assets/chat-friendship-doodle.webp");
+ background-size:400px 400px;background-repeat:repeat;background-position:center top;
 }
 body.sathivo-2d.chat-premium .chat-workspace .messages .message{
  max-width:min(69%,600px);border-radius:16px 16px 16px 5px;
