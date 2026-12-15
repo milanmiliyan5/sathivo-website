@@ -39,3 +39,20 @@ test('home and internal headers have three hamburger lines and close-state anima
  assert.match(await read('home-2d.css'),/menu-toggle\[aria-expanded=true\] > span:nth-child\(2\)\{opacity:0/);
  assert.match(await read('mobile-header.css'),/mobile-header-menu\[open\] > summary \.menu-line-middle\{opacity:0/);
 });
+
+test('unified mobile headers retain a native fallback and use a single rounded square notification link',async()=>{
+ const home=await read('index.html'),css=await read('mobile-nav-clean.css');
+ const header=home.match(/<header class="site-header">[\s\S]*?<\/header>/)?.[0]||'';
+ assert.equal((header.match(/class="notification-shortcut"/g)||[]).length,1);
+ assert.match(header,/class="notification-shortcut" href="notifications.html" aria-label="Notifications"/);
+ assert.match(header,/class="menu-toggle"/);
+ assert.match(css,/body\.sathivo-2d:not\(\.chat-premium\):has\(\.mobile-bottom-nav\) \.site-header \.compact-header>\.mobile-header-menu/);
+ assert.match(css,/body\.home-2d:has\(\.mobile-bottom-nav\) \.site-header \.nav-wrap>\.menu-toggle\{display:none!important\}/);
+ assert.match(css,/width:44px!important;height:44px!important/);
+ assert.match(css,/border-radius:12px!important;background:#f4e7eb!important;color:#6b2146!important/);
+ assert.match(css,/\.notification-badge\[hidden\]\{display:none!important\}/);
+ const js=await read('js/header-notifications.js');
+ assert.match(js,/const previous=host\.querySelector\('\.notification-shortcut'\);\s*if\(previous\)return previous;/);
+ assert.match(js,/notificationBadges\.forEach/);
+ assert.match(await read('js/mobile-nav.js'),/document\.body\.append\(nav\)/);
+});
