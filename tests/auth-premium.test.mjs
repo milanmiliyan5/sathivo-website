@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
 test('guest login theme preserves all auth routes, forms and consent gates',async()=>{
  const h=await read('account.html'),css=await read('auth-premium.css');
- assert.match(h,/auth-premium\.css\?v=20261215-1/);
+ assert.match(h,/auth-premium\.css\?v=20261215-google-2/);
  assert.match(css,/body\.account-page\.sathivo-2d:not\(\.account-hub-active,\.auth-pending\)\{color-scheme:light;background:#fcf9f4/);
  assert.match(css,/\.auth-premium-brand,\.auth-premium-trust,\.auth-premium-legal\{display:none\}/);
  for(const panel of ['login','signup','forgot','verify-email','otp','new-password','account'])assert.equal((h.match(new RegExp('data-panel="'+panel+'"','g'))||[]).length,1,panel);
@@ -23,4 +23,23 @@ test('guest login theme preserves all auth routes, forms and consent gates',asyn
  assert.match(css,/\.form-submit:disabled/);
  assert.doesNotMatch(css,/prefers-color-scheme:dark/);
  assert.doesNotMatch(await read('profile.html'),/auth-premium\.css/);
+});
+
+test('compact Google recommendation stays outside the official button and within its existing visibility gate',async()=>{
+ const h=await read('account.html'),css=await read('auth-premium.css');
+ const entries=[...h.matchAll(/<div class="google-entry" data-google-entry hidden>([\s\S]*?)<div class="google-divider">/g)];
+ assert.equal(entries.length,2);
+ for(const [,entry] of entries){
+  assert.match(entry,/^<p class="google-recommendation">[\s\S]*?Recommended for quick sign-in<\/span><\/p><button type="button" class="google-signin" data-google-signin disabled>/);
+  const button=entry.match(/<button[\s\S]*?<\/button>/)?.[0];
+  assert.ok(button);
+  assert.match(button,/Continue with Google<\/button>$/);
+  assert.doesNotMatch(button,/Recommended/);
+  assert.match(button,/<svg width="20" height="20"/);
+ }
+ assert.match(css,/\.google-signin\{box-sizing:border-box;height:46px;min-height:46px/);
+ assert.match(css,/\.google-signin svg\{width:20px;height:20px;flex:0 0 20px\}/);
+ assert.match(css,/\.google-recommendation\{[^}]*font-size:\.72rem/);
+ const js=await read('js/account-page.js');
+ assert.match(js,/for\(const control of googleControls\)control\.hidden=!googleEnabled/);
 });
