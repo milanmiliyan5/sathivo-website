@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const js=read('js/companions-page.js');
+test('premium detail separates photo, real about data, rate and booking, without altering booking route',()=>{
+ const h=read('companion.html'),css=read('companion-premium.css');
+ assert.match(h,/companion-premium static-mobile-nav/);
+ assert.match(h,/companion-premium\.css\?v=20261215-1/);
+ assert.match(css,/body\.companion-premium\.sathivo-2d:not\(\.booking-page-view\)/);
+ assert.match(css,/aspect-ratio:5\/4/);
+ const photo=js.slice(js.indexOf('function detailPhotoFrame('),js.indexOf('function profileAbout('));
+ assert.match(photo,/frame\.append\(portrait\(row\)\)/);
+ assert.doesNotMatch(photo,/photo-info|bio|shade/);
+ const about=js.slice(js.indexOf('function profileAbout('),js.indexOf('// Compact profile notes:'));
+ for(const value of ['row.bio','row.languages','row.interests','row.availability','See More','photo-info-full'])assert.ok(about.includes(value),value);
+ assert.match(js,/rateRow\.append\(rateBox,bookingAction\)/);
+ assert.match(js,/bookingAction\.replaceWith\(nextAction\)/);
+ assert.match(js,/if\(about\)copy\.append\(about\)/);
+ assert.match(js,/activities\.append\(el\('h2','Activities'\),tags\(r\)\)/);
+ assert.match(js,/replaceChildren\(bookingForm\(r,access\)\)/);
+ assert.match(js,/trustDisclosure\.content\.append\(trust,safetyControls\)/);
+ assert.match(js,/copy\.insertBefore\(next,rateRow\)/);
+ assert.doesNotMatch(read('companions.html'),/companion-premium\.css/);
+});
+test('about preserves full published text and preferences and does not invent missing details',()=>{
+ const el=(tag,textContent='',className='')=>({tag,textContent,className,children:[],append(...items){this.children.push(...items)},setAttribute(){}});
+ const ctx=vm.createContext({el});
+ vm.runInContext(js.slice(js.indexOf('function profileAbout('),js.indexOf('// Compact profile notes:')),ctx);
+ assert.equal(ctx.profileAbout({display_name:'A'}),null);
+ const bio='A friendly conversation. '.repeat(20),row={display_name:'A',bio,languages:['Hindi','English'],interests:'Coffee',availability:'Weekends'};
+ const data=JSON.stringify(ctx.profileAbout(row));
+ const find=(node,cls)=>node.className===cls?node:node.children.map(child=>find(child,cls)).find(Boolean);
+ assert.equal(find(ctx.profileAbout(row),'photo-info-full').textContent,bio.trim());
+ for(const item of ['Hindi · English','Coffee','Weekends','See More'])assert.ok(data.includes(item),item);
+ assert.doesNotMatch(data,/photo-info-shade/);
+});
