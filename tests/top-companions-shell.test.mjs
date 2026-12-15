@@ -9,7 +9,8 @@ test('Top Companions preserves Explore controls and uses a daily real-data leade
  assert.match(page,/name="robots" content="noindex,follow"/);
  assert.match(page,/Back to Explore/);
  for(const label of ['Most Active','Most Booked','Top Rated'])assert.ok(page.includes(label));
- assert.doesNotMatch(page,/tc-intro|tc-updated|Top 20 Companions|Find company for your favourite activities|midnight IST/);
+ assert.doesNotMatch(page,/tc-intro|tc-updated|Find company for your favourite activities|midnight IST/);
+ assert.match(page,/<h1>Top 20 Companions<\/h1>/);
  assert.doesNotMatch(js,/tc-updated|updated\.textContent/);
  assert.ok(page.indexOf('class="tc-tabs"')<page.indexOf('id="tc-list"'));
  assert.match(page,/<div class="tc-tabs" role="group" aria-label="Ranking categories">/);
