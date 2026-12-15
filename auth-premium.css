@@ -8,8 +8,6 @@ body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .auth-premiu
 body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .auth-premium-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
 body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .auth-premium-top a{display:inline-flex;align-items:center;gap:6px;color:#6b2146;font-size:.82rem;font-weight:650;min-height:44px}
 body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .auth-home-back svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .auth-create-top{display:none}
-body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending):has([data-panel="login"]:not([hidden])) .auth-create-top{display:inline-flex}
 body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .auth-premium-logo{display:grid;justify-items:center;gap:3px;width:max-content;margin:auto;color:#6b2146;text-decoration:none;font-size:1.7rem;font-weight:750;letter-spacing:-.045em}
 body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .auth-premium-logo svg{width:64px;height:64px;fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round}
 body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .auth-premium-brand p{font-size:.78rem;color:#74636a;margin:5px 0 0}
@@ -61,3 +59,13 @@ body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) :is(a,button
  body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .auth-premium-top{margin-bottom:12px}
  body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .auth-premium-logo svg{width:52px;height:52px}
 }
+
+/* Keep login compact and make the existing signup route obvious. Signup itself is unchanged. */
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending):has([data-panel="login"]:not([hidden])) .auth-premium-logo,body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending):has([data-panel="login"]:not([hidden])) .auth-premium-brand>p{display:none}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending):has([data-panel="login"]:not([hidden])) .auth-premium-brand{margin:0 0 10px}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending):has([data-panel="login"]:not([hidden])) .auth-premium-top{margin:0}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) [data-panel="login"] .auth-signup-divider{display:flex;align-items:center;gap:10px;color:#74636a;font-size:.78rem;margin:0 0 10px}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) [data-panel="login"] .auth-signup-divider::before,body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) [data-panel="login"] .auth-signup-divider::after{content:"";height:1px;background:#e8dfda;flex:1}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) [data-panel="login"] a.auth-create-account{box-sizing:border-box;display:flex;justify-content:center;align-items:center;gap:8px;width:100%;min-height:50px;padding:10px 12px;border:1.5px solid #6b2146;border-radius:12px;background:#fff;color:#6b2146;font-size:.9rem;font-weight:700;text-decoration:none;box-shadow:none;transform:none}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) [data-panel="login"] a.auth-create-account:hover{background:#f4e7eb}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) [data-panel="login"] .auth-create-account svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
