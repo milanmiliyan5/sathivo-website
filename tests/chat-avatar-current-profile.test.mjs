@@ -49,29 +49,16 @@ test('all booking chat DPs crop inside fixed circular frames without stretching'
  assert.match(chatCss,/\.chat-avatar\.is-online::after/);
 });
 
-test('Chat list displays a stable Explore-style serif heading above messages',async()=>{
- const html=await read('chats.html');
- const css=await read('chats-compact.css');
- const js=await read('js/chats-page.js');
+test('Chat list retains an accessible static title without visible extra spacing',async()=>{
+ const html=await read('chats.html'),css=await read('chats-premium.css'),js=await read('js/chats-page.js');
  const title='<section class="chats-page-intro" aria-labelledby="chats-title"><h1 id="chats-title">Chats</h1></section>';
  assert.ok(html.includes(title));
  assert.ok(html.indexOf(title)<html.indexOf('id="chats" class="chat-list"'));
  assert.match(html,/chats-compact\.css\?v=20261125-stable-inbox-1/);
- assert.doesNotMatch(html,/PRIVATE CONVERSATIONS|Your chats\.|7 chats/);
- const match=css.match(/body\.sathivo-2d \.chats-list-compact \.chats-page-intro h1\{([^}]+)\}/);
- assert.ok(match,'Chats title rule exists');
- for(const declaration of [
-  'font-family:var(--serif)',
-  'font-size:clamp(1.45rem,3.3vw,2rem)!important',
-  'text-align:left!important',
-  'visibility:visible!important',
-  'opacity:1!important',
-  'transform:none!important',
-  'background:transparent!important',
-  'border:0!important',
-  'box-shadow:none!important'
- ])assert.ok(match[1].includes(declaration),declaration);
- assert.match(css,/\.chats-page-intro h1\{\s*font-size:1\.45rem!important;line-height:1\.18/);
+ const rule=css.match(/\.chats-page-intro\{([^}]+)\}/)?.[1];
+ assert.ok(rule);
+ for(const declaration of ['position:absolute!important','width:1px!important','height:1px!important','clip-path:inset(50%)'])assert.ok(rule.includes(declaration),declaration);
+ assert.doesNotMatch(rule,/display:none|visibility:hidden/);
  assert.doesNotMatch(js,/getElementById\('chats-title'\)/);
 });
 

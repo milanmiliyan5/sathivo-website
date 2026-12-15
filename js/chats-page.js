@@ -8,7 +8,17 @@ let messagesReady=false,bookingsReady=false,recoveryTimer=null;
 const avatarCheckedAt=new WeakMap();
 let activeTab=new URLSearchParams(location.search).get('tab')==='completed'?'completed':'ongoing';
 const el=(t,x,c)=>{const n=document.createElement(t);if(x!==undefined)n.textContent=x;if(c)n.className=c;return n};
-const fmt=d=>{const date=new Date(d);return d&&Number.isFinite(date.getTime())?new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short'}).format(date):''};
+function fullChatTime(value){
+ const date=new Date(value);return value&&Number.isFinite(date.getTime())?new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short'}).format(date):'';
+}
+function fmt(value,now=new Date()){
+ const date=new Date(value);if(!value||!Number.isFinite(date.getTime()))return '';
+ const sameDay=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
+ if(sameDay(date,now))return new Intl.DateTimeFormat('en-IN',{hour:'numeric',minute:'2-digit',hour12:true}).format(date);
+ const yesterday=new Date(now);yesterday.setDate(yesterday.getDate()-1);
+ if(sameDay(date,yesterday))return 'Yesterday';
+ return new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',...(date.getFullYear()!==now.getFullYear()?{year:'numeric'}:{})}).format(date);
+}
 function initials(name){return String(name||'S').trim().slice(0,1).toUpperCase()}
 function card(r){
  const a=el('a',undefined,'chat-list-card');a.href='chat.html?booking='+encodeURIComponent(r.booking_id);a.dataset.bookingId=r.booking_id;a.dataset.contactId=String(r.other_user_id||'');a.dataset.rowSignature=rowSignature(r);
@@ -17,12 +27,13 @@ function card(r){
  top.append(el('strong',r.other_display_name||'Sathivo member'));
  if(r.last_message_at){
   const time=el('time',fmt(r.last_message_at));
-  time.dateTime=r.last_message_at;
+  time.dateTime=r.last_message_at;time.title=fullChatTime(r.last_message_at);
   top.append(time);
  }
- const preview=el('p',r.last_message||(r.last_message_type==='image'?'Photo':'No messages yet'),'chat-list-preview');
+ const preview=el('p',r.last_message||(r.last_message_type==='image'?'Photo':r.last_message_type==='voice'?'Voice message':'No messages yet'),'chat-list-preview');
  if(r.last_message_type==='image')preview.classList.add('photo-preview');
- main.append(top,preview,el('small',r.category+' · '+(r.booking_status==='completed'?'Booking completed':r.booking_status),'chat-list-meta'+(r.booking_status==='completed'?' completed-chat-meta':'')));
+ if(r.last_message_type==='voice')preview.classList.add('voice-preview');
+ main.append(top,preview,el('small',r.category+' · '+(r.booking_status==='completed'?'Booking completed':r.booking_status==='accepted'?'Ongoing':r.booking_status),'chat-list-meta'+(r.booking_status==='completed'?' completed-chat-meta':'')));
  a.append(avatar,main);
  const unread=Number(r.unread_count||0);if(unread>0){const b=el('span',unread>99?'99+':String(unread),'chat-unread-count');a.append(b)}
  return a;
