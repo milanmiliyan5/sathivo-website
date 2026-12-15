@@ -20,8 +20,9 @@ async function withPublicGender(rows){
   return rows.map(row=>({...row,public_gender:byId.get(row.public_id)}));
  }catch{return rows;}
 }
-function makeRow(row,index,kind){
+function makeRow(row,index,kind,podium=false){
  const li=node('li'),link=node('a','tc-row');
+ if(podium&&index<3)li.classList.add('tc-podium-entry','tc-place-'+(index+1));
  link.href='companion.html?id='+encodeURIComponent(row.public_id);
  const rank=node('span','tc-rank'+(index<3?' tc-rank-'+(index+1):''),String(index+1));
  const name=String(row.display_name||'Companion'),avatar=node('span','tc-avatar',Array.from(name.trim())[0]?.toUpperCase()||'♡');
@@ -35,19 +36,29 @@ function makeRow(row,index,kind){
  identity.append(node('span','tc-name',name));
  const gender=genderLabel(row.public_gender);
  if(gender)identity.append(node('span','tc-gender',gender));
+ if(podium&&index===0){
+  const crown=node('span','tc-winner-crown');
+  crown.setAttribute('aria-hidden','true');
+  crown.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="m3 6 4 5 5-7 5 7 4-5-2 13H5Zm3 10h12"/></svg>';
+  link.append(crown);
+ }
  link.append(rank,avatar,identity,metric,arrow);li.append(link);return li;
 }
 async function load(kind=category){
  category=kind;const request=++seq;
  tabs.forEach(tab=>tab.setAttribute('aria-pressed',String(tab.dataset.category===kind)));
- status.textContent='Loading companions…';retry.hidden=true;list.replaceChildren();list.setAttribute('aria-busy','true');
+ status.textContent='Loading companions…';retry.hidden=true;list.replaceChildren();list.classList.remove('tc-has-podium');$('tc-list-heading').hidden=true;list.setAttribute('aria-busy','true');
  try{
   if(!client)throw Error('Connection unavailable');
   const {data,error}=await client.rpc('top_companions_rankings',{p_category:kind});
   if(request!==seq)return;if(error)throw error;
   const rows=await withPublicGender(Array.isArray(data)?data.slice(0,20):[]);
   if(request!==seq)return;
-  list.replaceChildren(...rows.map((row,i)=>makeRow(row,i,kind)));
+  const podium=rows.length>=3;
+  list.classList.toggle('tc-has-podium',podium);
+  list.replaceChildren(...rows.map((row,i)=>makeRow(row,i,kind,podium)));
+  $('tc-list-heading').hidden=!rows.length;
+  $('tc-metric-label').textContent=kind==='active'?'Points':kind==='booked'?'Bookings':'Rating';
   status.textContent=rows.length?'':kind==='rated'?'No rated companions yet.':kind==='booked'?'No completed bookings yet.':'No active companions yet.';
  }catch{if(request===seq){status.textContent='Could not load rankings. Please try again.';retry.hidden=false;}}
  finally{if(request===seq)list.setAttribute('aria-busy','false');}

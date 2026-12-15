@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+test('premium leaderboard uses real rank order, safe photos and all existing categories',()=>{
+ const h=read('top-companions.html'),j=read('js/top-companions-page.js'),css=read('top-companions-premium.css');
+ assert.match(h,/top-companions-premium\.css\?v=20261215-1/);
+ assert.match(h,/Sathivo Stars/);
+ assert.match(h,/Celebrating our top companions/);
+ assert.match(j,/const podium=rows\.length>=3/);
+ assert.match(j,/rows\.map\(\(row,i\)=>makeRow\(row,i,kind,podium\)\)/);
+ assert.match(j,/if\(podium&&index<3\)li\.classList\.add/);
+ assert.match(j,/if\(podium&&index===0\)/);
+ assert.match(j,/encodeURIComponent\(row\.public_id\)/);
+ assert.match(j,/createSignedUrl\(row\.photo_path,60\)/);
+ assert.match(j,/slice\(0,20\)/);
+ assert.match(j,/Number\(row\.points\)/);
+ assert.match(j,/Number\(row\.completed_count\)/);
+ assert.match(j,/Number\(row\.average_rating\)/);
+ assert.match(css,/\.tc-place-1\{grid-column:2/);
+ assert.match(css,/\.tc-place-2\{grid-column:1/);
+ assert.match(css,/\.tc-place-3\{grid-column:3/);
+ assert.match(css,/\.tc-list-heading\[hidden\]/);
+ assert.doesNotMatch(read('companions.html'),/top-companions-premium\.css/);
+});
