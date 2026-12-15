@@ -1,0 +1,64 @@
+/* Signed-in Account 2.0. Guest auth forms and account permissions are untouched. */
+body.account-premium.account-page.sathivo-2d:is(.account-hub-active,.auth-pending){color-scheme:light;background:#fcf9f4;color:#38212d}
+body.account-premium.account-page.sathivo-2d:is(.account-hub-active,.auth-pending) .site-header{background:#fcf9f4;border-bottom:1px solid #e8ddd9;box-shadow:none}
+body.account-premium.account-page:is(.account-hub-active,.auth-pending) .site-header .brand{color:#38212d}
+body.account-premium.account-page:is(.account-hub-active,.auth-pending) .site-header .brand-mark,
+body.account-premium.account-page:is(.account-hub-active,.auth-pending) .site-header .brand-period{color:#6b2146}
+body.account-premium.account-page.sathivo-2d:is(.account-hub-active,.auth-pending) .account-layout{width:min(780px,calc(100% - 40px));padding-top:16px}
+body.account-premium.account-page :is([data-account-screen="home"],.account-loading-skeleton)>.account-hub-heading{
+ position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;
+ overflow:hidden!important;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap
+}
+body.account-premium.account-page :is([data-account-screen="home"],.account-loading-skeleton)>.account-hub-identity{
+ box-sizing:border-box;background:#f4e7eb;border:1px solid #e8d5de;border-radius:16px;
+ padding:14px;gap:12px;margin:0 0 16px;min-height:94px
+}
+body.account-premium .account-hub-identity-copy{flex:1;min-width:0;gap:4px}
+body.account-premium .account-hub-avatar{background:#e3ccd8;color:#6b2146}
+body.account-premium .account-identity-name-row{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:4px 8px;min-width:0}
+body.account-premium #account-name{font-size:1.04rem;font-weight:750;color:#38212d;min-width:0;overflow-wrap:anywhere}
+body.account-premium #account-email{font-size:.78rem;color:#74636a}
+body.account-premium .account-identity-status-row #account-email-verification{font-size:.72rem;color:#39745b;white-space:normal;overflow-wrap:anywhere}
+body.account-premium.account-page .account-public-preview-pill{
+ min-height:44px;padding:5px 10px;border:1px solid #e5d0da;background:#fff;color:#6b2146;font-size:.7rem
+}
+body.account-premium .account-premium-group{margin:0 0 15px;min-width:0}
+body.account-premium .account-premium-group-title{font:700 .72rem/1.4 system-ui,sans-serif!important;letter-spacing:.065em;text-transform:uppercase;color:#74636a;margin:0 2px 7px!important}
+body.account-premium .account-premium-group>.account-hub-list{
+ gap:0!important;border:1px solid #e8dfda;border-radius:15px;background:#fff;overflow:hidden
+}
+body.account-premium.account-page.sathivo-2d .account-hub-screen .account-hub-row,
+body.account-premium.account-page.sathivo-2d .account-loading-skeleton .account-skeleton-row{
+ min-height:58px;padding:9px 12px;gap:11px;border:1px solid #e8dfda;border-radius:14px;background:#fff;color:#38212d;box-shadow:none;transform:none
+}
+body.account-premium.account-page.sathivo-2d .account-premium-group .account-hub-row{border:0;border-radius:0;min-height:56px}
+body.account-premium.account-page.sathivo-2d .account-premium-group .account-hub-row+.account-hub-row{border-top:1px solid #eee7e2}
+body.account-premium.account-page.sathivo-2d .account-hub-screen .account-hub-row:hover{background:#fff8fa;transform:none;box-shadow:none}
+body.account-premium.account-page.sathivo-2d .account-hub-row:focus-visible{outline:2px solid #6b2146;outline-offset:-3px}
+body.account-premium.account-page.sathivo-2d .account-hub-icon{width:36px;height:36px;flex-basis:36px;border-radius:10px}
+body.account-premium .account-hub-icon svg{width:20px;height:20px}
+body.account-premium .account-hub-icon.blue{background:#e8eff6;color:#365d80}
+body.account-premium .account-hub-icon.pink{background:#f4e7eb;color:#6b2146}
+body.account-premium .account-hub-icon.purple{background:#eee7f4;color:#68478a}
+body.account-premium .account-hub-icon.amber{background:#f5ead6;color:#805925}
+body.account-premium .account-hub-icon.green{background:#e5efe8;color:#39745b}
+body.account-premium .account-hub-icon.danger{background:#f5e6e7;color:#a04450}
+body.account-premium .account-hub-copy strong{font-size:.9rem;font-weight:650}
+body.account-premium .account-hub-chevron{color:#887680;width:15px;height:15px}
+body.account-premium.account-page.sathivo-2d [data-account-screen="home"] #private-referral-entry{background:#f1e6d7;border-color:#e4d6c3;color:#805925}
+body.account-premium #private-referral-entry .account-hub-icon{background:#f8efe1;color:#805925}
+body.account-premium #private-referral-entry[hidden]{display:none!important}
+body.account-premium.account-page .account-hub-signout{border:1px solid #e4c8ce;background:transparent;color:#a04450;min-height:44px;box-shadow:none}
+body.account-premium .account-hub-footnote{color:#74636a}
+body.account-premium .account-skeleton-group-label{display:block;background:#eae0dc;border-radius:5px;width:108px;height:10px;margin:0 2px 9px}
+body.account-premium .account-skeleton-icon{width:36px;height:36px;flex-basis:36px}
+@media(max-width:640px){
+ body.account-premium.account-page.sathivo-2d:is(.account-hub-active,.auth-pending) .account-layout{width:calc(100% - 24px)!important;padding-top:10px}
+ body.account-premium.account-page :is([data-account-screen="home"],.account-loading-skeleton)>.account-hub-identity{padding:12px;gap:10px}
+ body.account-premium.account-page.sathivo-2d .account-premium-group .account-hub-row{padding:8px 10px;min-height:54px}
+}
+@media(max-width:360px){
+ body.account-premium #account-name{font-size:.96rem}
+ body.account-premium.account-page .account-public-preview-pill{padding:5px 7px;font-size:.66rem}
+ body.account-premium .account-identity-name-row{justify-content:flex-start}
+}
