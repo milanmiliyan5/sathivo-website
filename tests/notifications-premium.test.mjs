@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {groupNotifications} from '../js/notification-groups.js';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+test('notification groups use local calendar dates and keep every row',()=>{
+ const now=new Date(2026,11,15,0,5);
+ const make=(id,y,m,d,h,min)=>({id,created_at:new Date(y,m,d,h,min).toISOString()});
+ const rows=[make('future',2026,11,16,0,0),make('today',2026,11,15,0,1),make('yesterday',2026,11,14,23,59),make('old',2026,11,13,23,59),{id:'invalid',created_at:'invalid'}];
+ assert.deepEqual(groupNotifications(rows,now).map(g=>[g.label,g.items.map(r=>r.id)]),[['Scheduled',['future']],['Today',['today']],['Yesterday',['yesterday']],['Earlier',['old','invalid']]]);
+ assert.deepEqual(groupNotifications([],now),[]);
+ const jan=new Date(2027,0,1,0,5);
+ assert.equal(groupNotifications([make('year',2026,11,31,23,59)],jan)[0].label,'Yesterday');
+});
+test('premium notification UI retains existing filtering, private read actions and loading controls',()=>{
+ const h=read('notifications.html'),css=read('notifications-premium.css'),js=read('js/notifications-page.js');
+ assert.match(h,/notifications-premium\.css\?v=20261215-1/);
+ assert.match(h,/id="notify-skeleton"[^>]*aria-hidden="true"/);
+ assert.match(js,/groupNotifications\(visible,now\)/);
+ assert.match(js,/items\.map\(renderCard\)/);
+ assert.match(js,/finally\{\$\('notify-skeleton'\)\.hidden=true;\}/);
+ assert.match(js,/filter==='unread'\?rows\.filter\(r=>!r\.read_at\):rows/);
+ assert.match(js,/\.eq\('id',r.id\)\.eq\('user_id',user.id\)/);
+ assert.match(js,/function safeLink/);
+ assert.match(js,/function markAllRead/);
+ assert.match(js,/importantNotificationQuery/);
+ assert.match(css,/body\.notifications-premium\.sathivo-2d/);
+ assert.match(css,/\.notify-card\.is-unread\{background:#fcf2f6\}/);
+ for(const page of ['account.html','chats.html','bookings.html'])assert.doesNotMatch(read(page),/notifications-premium\.css/);
+});
