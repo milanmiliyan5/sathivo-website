@@ -21,7 +21,10 @@ body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .account-car
 body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .account-card [data-panel] h2 em{color:#6b2146;font-style:normal}
 body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .account-card .eyebrow{font-size:.67rem;color:#6b2146;margin:0 0 7px}
 body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .panel-intro{font-size:.85rem;color:#74636a;margin:7px 0 18px;line-height:1.5}
-body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .google-signin{height:50px;border:1px solid #d5ccc8;border-radius:12px;background:#fff;color:#38212d;box-shadow:none;transform:none;gap:10px}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .google-signin{box-sizing:border-box;height:46px;min-height:46px;padding:8px 12px;border:1px solid #d5ccc8;border-radius:10px;background:#fff;color:#38212d;box-shadow:none;transform:none;gap:10px;font:500 14px/1.4 Arial,sans-serif}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .google-signin svg{width:20px;height:20px;flex:0 0 20px}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .google-recommendation{display:flex;justify-content:flex-end;align-items:center;gap:4px;margin:0 0 5px;color:#39745b;font-size:.72rem;font-weight:600;line-height:1.35;text-align:right}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .google-recommendation svg{width:13px;height:13px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .google-divider{font-size:.76rem;color:#74636a;margin:16px 0}
 body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .google-divider::before,body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .google-divider::after{background:#e8dfda;opacity:1}
 body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .account-card label:not(.check-label){font-size:.82rem;color:#38212d;font-weight:650;margin:15px 0 7px}
