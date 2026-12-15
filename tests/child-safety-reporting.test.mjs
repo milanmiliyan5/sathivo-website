@@ -8,7 +8,7 @@ test('child safety uses existing report dialog and private support channel',asyn
  assert.match(ui,/'child-safety','Child safety concern'/);
  assert.match(ui,/childNote.hidden=true/);
  assert.match(ui,/client.from\('user_reports'\).insert\(entry\)/);
- assert.match(support,/href="safety.html#child-safety"><strong>Child Safety/);
+ assert.match(support,/href="safety\.html#child-safety">(?:(?!<\/a>)[\s\S])*?<strong>Child Safety<\/strong>/);
 });
 test('admin fetches outstanding child safety reports separately from recent report cap',async()=>{
  const ui=await read('js/admin-page.js'),html=await read('admin.html');
