@@ -583,11 +583,22 @@ function profileBookingAction(r,access){
  const link=el('a','Book Now','button button-primary');link.href=bookingPageUrl(r.public_id);
  wrap.append(link);return wrap;
 }
+function bookingPersonSummary(r){
+ const person=el('div',undefined,'booking-person');
+ const photo=portrait(r);photo.classList.add('booking-person-photo');
+ const identity=el('div',undefined,'booking-person-name');
+ identity.append(el('strong',r.display_name));
+ const city=String(r.city_name||'').trim();
+ if(city)identity.append(el('small',city));
+ const rate=el('strong',rateText(r.hourly_rate),'booking-listed-rate');
+ person.append(photo,identity,rate);
+ return person;
+}
 function bookingForm(r,access='checking'){
  const wrap=el('section',undefined,'booking-form');
  if(['own','checking','unavailable'].includes(access))return disabledBookingPanel(wrap,access);
  wrap.classList.add('booking-compact');
- wrap.append(el('h2','Booking Details'));
+ wrap.append(el('h2','Booking Details'),bookingPersonSummary(r));
  if(!Number(r.hourly_rate)||!r.categories?.length||!['online','in-person','both'].includes(r.meeting_mode)){wrap.append(el('p','This companion has not set a rate yet, so new booking requests are temporarily unavailable.','payment-note'));return wrap;}
  if(access==='guest'||!currentUser){const a=el('a','Sign in to send a request ↗','button button-primary');a.href='account.html#login';wrap.append(a);return wrap;}
  const form=document.createElement('form'),grid=el('div',undefined,'booking-grid');
@@ -619,7 +630,7 @@ function bookingForm(r,access='checking'){
  amount.append(el('small','Estimated total'),estimate);fees.append(el('strong','₹0 platform fee'),length);total.append(amount,fees);
  const payment=el('details',undefined,'booking-safety-details');
  payment.append(el('summary','Payment & Safety'),el('p','Sathivo does not collect, manage or process payments, hold funds, issue refunds or provide payment protection. Pay directly by UPI or cash; verify the recipient and amount. Never share UPI PINs, passwords, OTPs or your exact home address. For in-person plans, meet in a public place.'));
- form.append(grid,total,bookingSafety,el('p','Pay directly to the companion. No payment protection.','booking-payment-short'),payment);
+ form.append(grid,total,bookingSafety,payment,el('p','Pay directly to the companion. No payment protection.','booking-payment-short'));
  const row=el('div',undefined,'booking-submit-row'),b=el('button','Send Request','button button-primary'),status=el('p','', 'field-hint');b.type='submit';status.setAttribute('role','status');row.append(b,status);form.append(row,el('p','Booking confirmed only after acceptance.','booking-confirmation-note'));
  const bookingOwner=currentUser.id;
  form.onsubmit=async e=>{

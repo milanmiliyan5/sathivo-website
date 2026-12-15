@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const js=read('js/companions-page.js');
+test('premium booking uses the actual public companion summary and existing photo renderer',()=>{
+ const el=(tag,textContent='',className='')=>({tag,textContent,className,children:[],append(...items){this.children.push(...items)}});
+ const ctx=vm.createContext({el,portrait:r=>({photo:r.photo_path,classList:{add(){}}}),rateText:n=>'₹'+n+' / hour'});
+ vm.runInContext(js.slice(js.indexOf('function bookingPersonSummary('),js.indexOf('function bookingForm(')),ctx);
+ const row={display_name:'Test companion',city_name:'Test city',hourly_rate:350,photo_path:'sample'};
+ const node=ctx.bookingPersonSummary(row);
+ assert.equal(node.children[0].photo,'sample');
+ assert.equal(node.children[1].children[0].textContent,'Test companion');
+ assert.equal(node.children[1].children[1].textContent,'Test city');
+ assert.equal(node.children[2].textContent,'₹350 / hour');
+ assert.equal(ctx.bookingPersonSummary({...row,city_name:''}).children[1].children.length,1);
+});
+test('premium booking theme is scoped to the dedicated route and matches the loader',()=>{
+ const html=read('companion.html'),css=read('booking-premium.css');
+ assert.match(html,/booking-premium\.css\?v=20261215-1/);
+ assert.match(html,/booking-sk-person/);
+ assert.equal((html.match(/class="booking-sk-row booking-sk-durations">(?:<div class="booking-sk-block booking-sk-field"><\/div>){5}/g)||[]).length,1);
+ assert.match(css,/body\.companion-premium\.sathivo-2d\.booking-page-view/);
+ assert.match(css,/grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
+ assert.doesNotMatch(read('companions.html'),/booking-premium\.css/);
+ const form=js.slice(js.indexOf('function bookingForm('),js.indexOf('// Detail-only photo overlay'));
+ assert.match(form,/if\(\['own','checking','unavailable'\]\.includes\(access\)\)return disabledBookingPanel/);
+ assert.match(form,/bookingPersonSummary\(r\)/);
+ assert.match(form,/if\(access==='guest'\|\|!currentUser\)/);
+ assert.match(form,/bookingOwner=currentUser\.id/);
+ assert.match(form,/No payment protection/);
+ assert.match(form,/Booking confirmed only after acceptance/);
+});
