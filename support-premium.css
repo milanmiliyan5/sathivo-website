@@ -1,0 +1,62 @@
+/* Help & Support 2.0: scoped standalone support page, existing request workflow unchanged. */
+body.support-premium.sathivo-2d{background:#fcf9f4;color:#38212d;color-scheme:light}
+body.support-premium.sathivo-2d .site-header{background:#fcf9f4;border-bottom:1px solid #e8ddd9;box-shadow:none}
+body.support-premium.sathivo-2d .site-header .brand{color:#38212d}
+body.support-premium.sathivo-2d .site-header .brand-mark,body.support-premium.sathivo-2d .site-header .brand-period{color:#6b2146}
+body.support-premium.sathivo-2d .legal-header{min-height:64px;gap:12px}
+body.support-premium.sathivo-2d .legal-top-links{gap:12px}
+body.support-premium.sathivo-2d .legal-shell{max-width:840px;width:calc(100% - 32px);padding:10px 0 30px}
+body.support-premium.sathivo-2d .support-page-heading{display:flex;align-items:center;gap:9px;margin:0 0 10px;color:#6b2146}
+body.support-premium.sathivo-2d .support-page-heading h1{flex:1;font:750 clamp(1.2rem,5vw,1.5rem)/1.3 system-ui,sans-serif;letter-spacing:-.025em;color:#38212d;margin:0}
+body.support-premium.sathivo-2d .support-back{display:grid;place-items:center;width:44px;height:44px;flex:none;color:#6b2146;border-radius:10px}
+body.support-premium.sathivo-2d :is(.support-page-heading,.support-request-panel h2,.support-security,.support-quick-row,.legal-form .button) svg{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+body.support-premium.sathivo-2d .support-premium-hero{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) 90px;align-items:center;gap:8px 10px;background:#f4e7eb;border:1px solid #e8d5de;border-radius:16px;padding:16px;margin:0 0 16px}
+body.support-premium.sathivo-2d .support-hero-copy{min-width:0}
+body.support-premium.sathivo-2d .support-hero-copy h2{font:750 clamp(1.4rem,6vw,1.9rem)/1.22 system-ui,sans-serif;letter-spacing:-.035em;color:#38212d;margin:0 0 6px}
+body.support-premium.sathivo-2d .support-hero-copy p{font-size:.8rem;color:#74636a;margin:0}
+body.support-premium.sathivo-2d .support-hero-art svg{display:block;width:100%;height:auto}
+body.support-premium.sathivo-2d .support-hero-details{grid-column:1/-1;font-size:.75rem;color:#74636a;margin:0;line-height:1.55}
+body.support-premium.sathivo-2d .support-hero-details a{color:#6b2146;text-decoration:underline;text-underline-offset:2px}
+body.support-premium.sathivo-2d .support-layout{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start;gap:14px;margin-bottom:16px}
+body.support-premium.sathivo-2d .legal-panel{min-width:0;border:1px solid #e8dfda;background:#fff;border-radius:16px;padding:16px;box-shadow:none}
+body.support-premium.sathivo-2d .legal-panel h2{font:700 1.05rem/1.4 system-ui,sans-serif;color:#38212d;margin:0 0 12px;letter-spacing:0}
+body.support-premium.sathivo-2d .support-request-panel h2{display:flex;align-items:center;gap:8px}
+body.support-premium.sathivo-2d .support-request-panel h2 svg{color:#6b2146}
+body.support-premium.sathivo-2d #support-status{font-size:.76rem;line-height:1.5;margin:0 0 12px;padding:9px 11px;border-radius:10px;overflow-wrap:anywhere}
+body.support-premium.sathivo-2d #support-status:not([data-tone]){background:#f7f3ef;color:#74636a!important}
+body.support-premium.sathivo-2d .legal-form{display:grid;gap:8px;margin:0;min-width:0}
+body.support-premium.sathivo-2d .legal-form>label{font-size:.82rem;color:#38212d;margin:4px 0 0}
+body.support-premium.sathivo-2d .legal-form>input,body.support-premium.sathivo-2d .legal-form>select,body.support-premium.sathivo-2d .legal-form>textarea{box-sizing:border-box;width:100%;min-width:0;min-height:46px;font-size:16px;color:#38212d;background:#fff;border:1px solid #d9ceca;border-radius:11px;padding:10px 12px;box-shadow:none}
+body.support-premium.sathivo-2d .legal-form>textarea{min-height:106px;resize:vertical}
+body.support-premium.sathivo-2d .legal-form :is(input,textarea)::placeholder{color:#74636a;font-size:.82rem}
+body.support-premium.sathivo-2d .support-security{display:flex;align-items:flex-start;gap:7px;padding:10px;background:#e5efe8;color:#285d45;border-radius:10px;margin-top:3px}
+body.support-premium.sathivo-2d .support-security svg{width:18px;height:18px}
+body.support-premium.sathivo-2d .support-security .field-hint{font-size:.72rem;color:#285d45;margin:0;line-height:1.5}
+body.support-premium.sathivo-2d .support-child-safety{font-size:.73rem!important;color:#74636a;line-height:1.55;margin:2px 0 0;overflow-wrap:anywhere}
+body.support-premium.sathivo-2d .legal-form .button{display:flex;align-items:center;justify-content:center;gap:8px;justify-self:stretch;width:100%;min-height:48px;margin-top:4px;background:#6b2146;border:0;border-radius:12px;color:#fff;font-size:.9rem;box-shadow:none;transform:none}
+body.support-premium.sathivo-2d .legal-form .button svg{width:17px;height:17px}
+body.support-premium.sathivo-2d .legal-form .button:disabled{opacity:.55;cursor:not-allowed}
+body.support-premium.sathivo-2d .support-response-note{font-size:.72rem;color:#74636a;text-align:center;margin:9px 0 0}
+body.support-premium.sathivo-2d .support-help{padding:14px 13px 3px}
+body.support-premium.sathivo-2d .support-help h2{margin:0 0 4px}
+body.support-premium.sathivo-2d .support-help>a.support-quick-row{display:flex;align-items:center;gap:10px;padding:10px 0;min-height:62px;border-bottom:1px solid #eee7e2;color:#38212d;text-decoration:none;min-width:0}
+body.support-premium.sathivo-2d .support-help>a.support-quick-row:last-child{border-bottom:0}
+body.support-premium.sathivo-2d .support-quick-icon{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border-radius:10px;background:#f4e7eb;color:#6b2146}
+body.support-premium.sathivo-2d .support-quick-icon.blue{background:#e8eff6;color:#365d80}
+body.support-premium.sathivo-2d .support-quick-icon.purple{background:#eee7f4;color:#68478a}
+body.support-premium.sathivo-2d .support-quick-icon.green{background:#e5efe8;color:#39745b}
+body.support-premium.sathivo-2d .support-quick-icon.amber{background:#f5ead6;color:#805925}
+body.support-premium.sathivo-2d .support-quick-icon.danger{background:#f5e6e7;color:#a04450}
+body.support-premium.sathivo-2d .support-quick-copy{display:grid;gap:3px;min-width:0;flex:1;overflow-wrap:anywhere}
+body.support-premium.sathivo-2d .support-quick-copy strong{font-size:.85rem;color:#38212d;font-weight:650}
+body.support-premium.sathivo-2d .support-quick-copy small{font-size:.72rem;color:#74636a;line-height:1.4}
+body.support-premium.sathivo-2d .support-quick-row>svg{width:16px;height:16px;color:#887680}
+body.support-premium.sathivo-2d .legal-callout{padding:14px;background:#fff;border:1px solid #e8dfda;border-radius:14px;margin:0}
+body.support-premium.sathivo-2d .legal-callout>strong{font-size:.84rem;color:#6b2146}
+body.support-premium.sathivo-2d .legal-callout p{font-size:.75rem;line-height:1.55;color:#74636a;overflow-wrap:anywhere}
+body.support-premium.sathivo-2d .legal-callout p strong{display:inline}
+body.support-premium.sathivo-2d .legal-footer{background:transparent;border-top:1px solid #e8ddd9;box-shadow:none}
+body.support-premium.sathivo-2d .legal-footer-inner{max-width:840px}
+body.support-premium.sathivo-2d :is(a,button,input,select,textarea):focus-visible{outline:2px solid #6b2146;outline-offset:2px}
+@media(max-width:700px){body.support-premium.sathivo-2d .legal-shell{max-width:580px;width:calc(100% - 24px)} body.support-premium.sathivo-2d .support-layout{grid-template-columns:minmax(0,1fr)} body.support-premium.sathivo-2d .legal-header{min-height:60px} body.support-premium.sathivo-2d .legal-top-links a:not(:last-child){display:none} body.support-premium.sathivo-2d .support-premium-hero{grid-template-columns:minmax(0,1fr) 82px}}
+@media(max-width:350px){body.support-premium.sathivo-2d .legal-panel{padding:12px} body.support-premium.sathivo-2d .support-premium-hero{padding:12px;grid-template-columns:minmax(0,1fr) 64px} body.support-premium.sathivo-2d .support-help{padding:12px 10px 2px}}
