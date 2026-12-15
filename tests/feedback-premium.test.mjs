@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+test('feedback premium keeps existing native fields and private submission contract',()=>{
+ const h=read('feedback.html'),css=read('feedback-premium.css'),js=read('js/feedback-page.js');
+ assert.match(h,/feedback-premium\.css\?v=20261215-1/);
+ assert.match(h,/Your voice matters\./);
+ assert.ok(h.indexOf('<fieldset class="feedback-rating">')<h.indexOf('id="feedback-email"'));
+ for(const id of ['feedback-form','feedback-status','feedback-email','feedback-type','feedback-message','feedback-website','feedback-thanks'])assert.equal((h.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
+ assert.equal((h.match(/name="rating" value="[1-5]"/g)||[]).length,5);
+ assert.match(h,/name="rating" value="1" required/);
+ assert.match(h,/minlength="10" maxlength="3000"/);
+ assert.match(h,/class="form-trap" aria-hidden="true"/);
+ assert.match(h,/visible to authorized Sathivo admins/);
+ assert.match(h,/Do not send passwords, OTP codes, payment PINs, card details or government ID numbers/);
+ assert.match(h,/href="mailto:sathivoofficial@gmail.com"/);
+ assert.match(h,/You made our day!/);
+ assert.match(js,/functions.invoke\('submit-support'/);
+ assert.match(js,/if\(error\)throw error/);
+ assert.match(css,/body\.feedback-premium\.sathivo-2d/);
+ assert.match(css,/\.feedback-rating:has\(input\[value="5"\]:checked\)/);
+ assert.match(css,/\.legal-form \.button:disabled/);
+ assert.doesNotMatch(read('support.html'),/feedback-premium\.css/);
+});
