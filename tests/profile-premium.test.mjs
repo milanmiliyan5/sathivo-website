@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('premium profile preserves guided saves, fields, privacy and native activity controls',()=>{
  const h=read('profile.html'),css=read('profile-premium.css'),js=read('js/profile-page.js');
- assert.match(h,/profile-premium\.css\?v=20261215-1/);
+ assert.match(h,/profile-premium\.css\?v=20261215-2/);
  assert.match(h,/class="profile-premium-summary"[\s\S]*?id="profile-summary-photo"[\s\S]*?id="profile-progress-bar"/);
  assert.match(h,/class="profile-location-card"[\s\S]*?id="state"[\s\S]*?id="city_name"[\s\S]*?id="interests"/);
  for(const id of ['fields','profile-form','profile-summary-name','profile-percent','profile_kind','photo','avatar','display_name','gender','bio','state','district','city_name','languages','interests','categories','meeting_mode','availability','hourly_rate','publish-listing','public-gender-consent','profile-safety-section','save-profile'])assert.equal((h.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
