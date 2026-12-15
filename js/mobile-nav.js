@@ -28,11 +28,18 @@ function ensureMobileNavStyles(){
 
 async function init(){
   ensureMobileNavStyles();
-  const nav=document.createElement('nav');
+  let nav=document.querySelector('.mobile-bottom-nav[data-static-mobile-nav]');
+  const refs={};
+  if(nav){
+    // Static navigation exists before modules, auth, or network requests.
+    refs.Requests=nav.querySelector('a[href="requests.html"] .mobile-nav-badge');
+    refs.Chats=nav.querySelector('a[href="chats.html"] .mobile-nav-badge');
+  }else{
+  nav=document.createElement('nav');
   nav.className='mobile-bottom-nav';
   nav.setAttribute('aria-label','Primary mobile navigation');
 
-  const path=location.pathname.split('/').pop()||'index.html',refs={};
+  const path=location.pathname.split('/').pop()||'index.html';
   const activePath=({'companion.html':'companions.html','chat.html':'chats.html','profile.html':'account.html','referrals.html':'account.html','delete-account.html':'account.html'})[path]||path;
   for(const [label,href,icon] of items){
     const a=document.createElement('a');
@@ -57,6 +64,8 @@ async function init(){
   }
 
   document.body.append(nav);
+  }
+  if(!refs.Requests||!refs.Chats)return;
 
   try{
     const client=await getSathivoClient();
