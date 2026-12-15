@@ -57,6 +57,18 @@ function announce(message = '', tone = 'info', focus = false) {
   if (focus && message) status.focus();
 }
 
+// Local visual feedback only; auth-flow.js remains the authority for password validation.
+function updateRecoveryPasswordHints(){
+  const password=document.querySelector('#new-password');
+  const confirmation=document.querySelector('#new-confirmation');
+  const hint=document.querySelector('#new-password-hint');
+  const match=document.querySelector('#recovery-password-match');
+  if(!password||!confirmation||!hint||!match)return;
+  const valid=[...password.value].length>=12&&password.value.length<=128;
+  hint.dataset.valid=String(valid);
+  match.textContent=confirmation.value?(password.value===confirmation.value?'Passwords match':'Passwords do not match'):'';
+  match.dataset.valid=String(!!confirmation.value&&password.value===confirmation.value);
+}
 function clearSecrets() {
   document.querySelectorAll('input[name="password"], input[name="confirmation"], #otp-code').forEach(input => {
     input.value = '';
@@ -67,6 +79,7 @@ function clearSecrets() {
     button.setAttribute('aria-label', 'Show password');
     button.setAttribute('aria-pressed', 'false');
   });
+  updateRecoveryPasswordHints();
 }
 
 function showPanel(name, { focus = true } = {}) {
@@ -408,6 +421,8 @@ bindForm('#otp-form', async values => {
     else renderAccount(result.user);
   } finally { document.querySelector('#otp-code').value = ''; }
 }, 'Checking your code…');
+
+for(const id of ['new-password','new-confirmation'])document.getElementById(id)?.addEventListener('input',updateRecoveryPasswordHints);
 
 bindForm('#password-form', async values => {
   const result = await flow.changePassword(values.password, values.confirmation);

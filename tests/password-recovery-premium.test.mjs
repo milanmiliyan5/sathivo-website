@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+test('premium recovery preserves the original OTP and password security flow',()=>{
+ const h=read('account.html'),j=read('js/account-page.js'),css=read('password-recovery-premium.css');
+ assert.match(h,/password-recovery-premium\.css\?v=20261215-1/);
+ assert.equal((h.match(/class="recovery-progress"/g)||[]).length,3);
+ for(const id of ['recovery-form','recovery-email','otp-form','otp-code','resend-code','resend-countdown','password-form','new-password','new-confirmation','account-recovery-back'])assert.equal((h.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
+ assert.match(h,/pattern="\[0-9\]\{6\}" minlength="6" maxlength="6"/);
+ assert.match(h,/id="new-confirmation"[^>]*minlength="12" maxlength="128"[^>]*required/);
+ assert.match(j,/await flow\.requestRecovery\(values\.email\)/);
+ assert.match(j,/await flow\.verify\(values\.code\)/);
+ assert.match(j,/await flow\.changePassword\(values\.password, values\.confirmation\)/);
+ assert.match(j,/result\.sessionsRevoked/);
+ assert.match(j,/await flow\.cancelChallenge\(\)/);
+ assert.match(css,/\[data-panel="otp"\]:has\(#signup-code-help\[hidden\]\)/);
+});
+test('password feedback is local, matches validation limits and clears correctly',()=>{
+ const j=read('js/account-page.js');
+ const fragment=j.slice(j.indexOf('function updateRecoveryPasswordHints(){'),j.indexOf('function clearSecrets()'));
+ const fields={'#new-password':{value:''},'#new-confirmation':{value:''},'#new-password-hint':{dataset:{}},'#recovery-password-match':{dataset:{}}};
+ const ctx=vm.createContext({document:{querySelector:key=>fields[key]}});
+ vm.runInContext(fragment,ctx);
+ const update=()=>vm.runInContext('updateRecoveryPasswordHints()',ctx);
+ fields['#new-password'].value='abcdefghijkL';fields['#new-confirmation'].value='abcdefghijkL';update();
+ assert.equal(fields['#new-password-hint'].dataset.valid,'true');
+ assert.equal(fields['#recovery-password-match'].textContent,'Passwords match');
+ fields['#new-confirmation'].value='different';update();
+ assert.equal(fields['#recovery-password-match'].dataset.valid,'false');
+ fields['#new-password'].value='';fields['#new-confirmation'].value='';update();
+ assert.equal(fields['#recovery-password-match'].textContent,'');
+ assert.equal(fields['#new-password-hint'].dataset.valid,'false');
+});
