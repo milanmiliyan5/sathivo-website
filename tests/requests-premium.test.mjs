@@ -4,7 +4,9 @@ import {readFile} from 'node:fs/promises';
 const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
 test('premium requests styling is isolated and uses a consistent light theme',async()=>{
  const html=await read('requests.html'),css=await read('requests-premium.css');
- assert.match(html,/body class="sathivo-2d requests-premium"/);
+ const classes=html.match(/<body class="([^"]+)"/)?.[1]?.split(/\s+/)||[];
+ assert.ok(classes.includes('sathivo-2d'));
+ assert.ok(classes.includes('requests-premium'));
  assert.match(html,/requests-premium\.css\?v=20261215-1/);
  assert.match(css,/color-scheme:light;background:#fcf9f4/);
  assert.match(css,/:has\(\.mobile-bottom-nav\) \.site-header \.compact-header>\.mobile-header-menu\{display:none!important\}/);
