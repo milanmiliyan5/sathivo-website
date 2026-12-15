@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+test('premium profile preserves guided saves, fields, privacy and native activity controls',()=>{
+ const h=read('profile.html'),css=read('profile-premium.css'),js=read('js/profile-page.js');
+ assert.match(h,/profile-premium\.css\?v=20261215-1/);
+ assert.match(h,/class="profile-premium-summary"[\s\S]*?id="profile-summary-photo"[\s\S]*?id="profile-progress-bar"/);
+ assert.match(h,/class="profile-location-card"[\s\S]*?id="state"[\s\S]*?id="city_name"[\s\S]*?id="interests"/);
+ for(const id of ['fields','profile-form','profile-summary-name','profile-percent','profile_kind','photo','avatar','display_name','gender','bio','state','district','city_name','languages','interests','categories','meeting_mode','availability','hourly_rate','publish-listing','public-gender-consent','profile-safety-section','save-profile'])assert.equal((h.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
+ assert.equal((h.match(/data-profile-panel="/g)||[]).length,3);
+ assert.match(h,/id="fields" disabled/);
+ assert.match(h,/id="save-profile"[^>]*>Save<\/button>/);
+ assert.match(js,/target\.prepend\(safety\)/);
+ assert.match(js,/await publishing\.saveVisibility/);
+ assert.match(js,/input\.name='categories'/);
+ assert.match(css,/body\.profile-premium\.profile-clean\.sathivo-2d/);
+ assert.match(css,/\.category-group-choices label\[data-activity-tone\]:has\(input:checked\)/);
+ assert.match(css,/\.profile-editor-tabs button\[hidden\]/);
+ assert.match(css,/\.profile-switch:disabled/);
+ assert.doesNotMatch(read('companion.html'),/profile-premium\.css/);
+});
