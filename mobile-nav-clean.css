@@ -50,10 +50,12 @@
 }
 @media(prefers-reduced-motion:reduce){body .mobile-bottom-nav>a{transition:none}}
 
-/* Shared mobile header. Keep the existing menu as a progressive fallback until
-   the primary mobile navigation has mounted. Full-screen conversations keep
-   their separate Back navigation. Tablet and desktop navigation is unchanged. */
+/* Static navigation pages hide the hamburger from the first CSS paint.
+   Legacy dynamically mounted pages retain their existing fallback. Full-screen
+   conversations and tablet/desktop navigation remain unchanged. */
 @media(max-width:640px){
+ body.static-mobile-nav.sathivo-2d:not(.chat-premium) .site-header .compact-header>.mobile-header-menu,
+ body.static-mobile-nav.home-2d .site-header .nav-wrap>.menu-toggle,
  body.sathivo-2d:not(.chat-premium):has(.mobile-bottom-nav) .site-header .compact-header>.mobile-header-menu,
  body.home-2d:has(.mobile-bottom-nav) .site-header .nav-wrap>.menu-toggle{display:none!important}
  body.sathivo-2d .site-header .container:is(.compact-header,.nav-wrap)>.notification-shortcut{

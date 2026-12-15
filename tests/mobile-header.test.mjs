@@ -56,3 +56,26 @@ test('unified mobile headers retain a native fallback and use a single rounded s
  assert.match(js,/notificationBadges\.forEach/);
  assert.match(await read('js/mobile-nav.js'),/document\.body\.append\(nav\)/);
 });
+
+test('main pages have first-paint navigation and do not wait for a module to hide the menu',async()=>{
+ const css=await read('mobile-nav-clean.css');
+ assert.match(css,/body\.static-mobile-nav\.sathivo-2d:not\(\.chat-premium\) \.site-header \.compact-header>\.mobile-header-menu,/);
+ assert.match(css,/body\.static-mobile-nav\.home-2d \.site-header \.nav-wrap>\.menu-toggle,/);
+ const targets={'index.html':'./?view=home','companions.html':'companions.html','companion.html':'companions.html','profile.html':'account.html','requests.html':'requests.html','bookings.html':null,'chats.html':'chats.html','account.html':'account.html','notifications.html':null,'referrals.html':'account.html'};
+ for(const [page,active] of Object.entries(targets)){
+  const html=await read(page);
+  assert.match(html,/<body class="[^"]* static-mobile-nav"/,page);
+  const navs=[...html.matchAll(/<nav class="mobile-bottom-nav" aria-label="Primary mobile navigation" data-static-mobile-nav>([\s\S]*?)<\/nav>/g)];
+  assert.equal(navs.length,1,page);
+  const nav=navs[0][1];
+  assert.equal((nav.match(/<a href=/g)||[]).length,5,page);
+  for(const label of ['Home','Explore','Requests','Chats','Account'])assert.ok(nav.includes('<small>'+label+'</small>'),page+' '+label);
+  assert.equal((nav.match(/class="mobile-nav-badge" hidden>0<\/span>/g)||[]).length,2,page);
+  assert.equal((nav.match(/aria-current="page"/g)||[]).length,active?1:0,page);
+  if(active)assert.ok(nav.match(/<a href="([^"]+)"[^>]*aria-current="page"/)?.[1]===active,page);
+ }
+ assert.doesNotMatch(await read('chat.html'),/data-static-mobile-nav/);
+ const js=await read('js/mobile-nav.js');
+ assert.match(js,/let nav=document\.querySelector\('\.mobile-bottom-nav\[data-static-mobile-nav\]'\)/);
+ assert.match(js,/if\(nav\)\{[\s\S]*?refs\.Requests=nav\.querySelector[\s\S]*?refs\.Chats=nav\.querySelector[\s\S]*?\}else\{\s*nav=document\.createElement\('nav'\)/);
+});
