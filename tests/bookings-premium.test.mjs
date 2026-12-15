@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+test('My Bookings premium layout retains count, payment disclosure, filters and booking list',()=>{
+ const h=read('bookings.html'),css=read('bookings-premium.css'),js=read('js/bookings-page.js');
+ assert.match(h,/bookings-premium static-mobile-nav/);
+ assert.match(h,/bookings-premium\.css\?v=20261215-1/);
+ assert.match(h,/class="bookings-premium-heading"><h1>My Bookings<\/h1><p id="status" role="status" aria-live="polite"/);
+ assert.match(h,/<details class="bookings-payment-disclosure"><summary>/);
+ assert.match(h,/No payment protection/);
+ assert.match(h,/Sathivo does not hold funds, issue payment refunds or provide payment protection/);
+ assert.match(h,/does not collect or process payment/);
+ for(const f of ['all','pending','accepted','completed','closed'])assert.match(h,new RegExp('data-filter="'+f+'"'));
+ assert.match(h,/id="filters" class="booking-tabs"[^>]*hidden/);
+ assert.match(h,/id="bookings" class="booking-list"/);
+ assert.match(h,/id="empty"[^>]*hidden/);
+ assert.match(js,/filter==='closed'\)return \['declined','cancelled'\]/);
+ for(const action of ['cancelBooking(r)','finishBooking(r.id)','rateBooking(r)','appendRecoveryControls','renderBookingProgress','renderCompactRates','booking-email-highlight'])assert.ok(js.includes(action),action);
+ assert.match(css,/body\.bookings-premium\.sathivo-2d #filters\[hidden\]\{display:none!important\}/);
+ assert.match(css,/\.booking-actions>\.button:disabled\{opacity:\.55/);
+ for(const page of ['requests.html','companion.html','account.html'])assert.doesNotMatch(read(page),/bookings-premium\.css/);
+});
