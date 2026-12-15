@@ -31,6 +31,8 @@ test('about preserves full published text and preferences and does not invent mi
  assert.equal(ctx.profileAbout({display_name:'A'}),null);
  const bio='A friendly conversation. '.repeat(20),row={display_name:'A',bio,languages:['Hindi','English'],interests:'Coffee',availability:'Weekends'};
  const data=JSON.stringify(ctx.profileAbout(row));
- for(const item of [bio,'Hindi · English','Coffee','Weekends','See More'])assert.ok(data.includes(item),item);
+ const find=(node,cls)=>node.className===cls?node:node.children.map(child=>find(child,cls)).find(Boolean);
+ assert.equal(find(ctx.profileAbout(row),'photo-info-full').textContent,bio.trim());
+ for(const item of ['Hindi · English','Coffee','Weekends','See More'])assert.ok(data.includes(item),item);
  assert.doesNotMatch(data,/photo-info-shade/);
 });
