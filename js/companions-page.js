@@ -359,18 +359,34 @@ function namedHeading(tag,row){
  if(activity)heading.append(document.createTextNode(' '),activity);
  return heading;
 }
+function compactCardActivities(row){
+ const labels=(Array.isArray(row.categories)?row.categories:[]).map(experienceLabel);
+ const selected=labels.slice(0,2);
+ const remaining=labels.length-selected.length;
+ const text=selected.join(' · ')+(remaining>0?' +'+remaining:'');
+ const n=el('p',text||'View activities','explore-card-activities');
+ if(labels.length)n.setAttribute('aria-label',labels.join(', '));
+ return n;
+}
 function card(row){
  const n=el('article',undefined,'companion-card'),copy=el('div',undefined,'card-copy'),head=el('div',undefined,'card-heading-row'),name=namedHeading('h2',row);
+ const link=el('a',row.display_name,'companion-profile-link');
+ link.href=profilePageUrl(row.public_id);
+ link.setAttribute('aria-label','View profile of '+row.display_name);
+ // The name is the native keyboard-accessible profile link. Recognition and
+ // public gender remain outside the link, and the favorite is independent.
+ name.replaceChild(link,name.firstChild);
  head.append(name,favoriteButton(row));
- copy.append(head);
- const experience=experienceAndRating(row);if(experience)copy.append(experience);
- copy.append(el('p',locationName(row.location_id,row.city_name)),cardRate(row.hourly_rate),trustChips(row,true),tags(row),el('p',String(row.bio||'').length>150?String(row.bio).slice(0,147)+'…':String(row.bio||'')));
- const actions=el('div',undefined,'card-actions'),link=el('a','Get to know '+row.display_name+' ↗','text-link companion-profile-link'),share=el('button','Share ↗','text-link share-link');
- const profileHref='companion.html?id='+encodeURIComponent(row.public_id);
- link.href=profileHref;share.type='button';share.onclick=()=>void shareProfile(row,share);
- actions.append(link,share);copy.append(actions);n.append(portrait(row),copy);
- // Navigate from non-interactive areas of the card. Keep the visible link,
- // wishlist button, and Share button as independent native controls.
+ const location=el('p',locationName(row.location_id,row.city_name),'explore-card-location');
+ const pin=el('span',undefined,'explore-location-icon');pin.setAttribute('aria-hidden','true');
+ pin.innerHTML='<svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 10-8 10S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+ location.prepend(pin);
+ const footer=el('div',undefined,'explore-card-footer');
+ footer.append(cardRate(row.hourly_rate));
+ const experience=experienceAndRating(row);if(experience)footer.append(experience);
+ copy.append(head,location,compactCardActivities(row),footer);
+ n.append(portrait(row),copy);
+ // Keep non-interactive areas clickable without hijacking native controls.
  n.addEventListener('click',event=>{
   if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
   if(event.target.closest('a,button,input,select,textarea,[role="button"],[role="link"]'))return;
@@ -411,7 +427,7 @@ async function enrichDirectoryCards(rows,nodes,seq){
    if(experience)experience.prepend(badge);
    else{
     const wrap=el('div',undefined,'experience-rating-row');wrap.append(badge);
-    card.querySelector('.card-heading-row')?.after(wrap);
+    card.querySelector('.explore-card-footer')?.append(wrap);
    }
   }
  }catch{/* Optional metadata must not hide the cards. */}
@@ -438,6 +454,7 @@ function showDirectoryEmpty(kind){
  $('empty').hidden=false;
 }
 async function list({fromPagination=false}={}){
+ syncExploreCategories();
  // Keep the Saved view unchanged; Explore downloads only ten visible cards plus one lookahead.
  const pageSize=savedView?24:10;
  const seq=++request;$('empty').hidden=true;$('retry').hidden=true;$('previous').disabled=$('next').disabled=true;$('status').textContent=savedView?'Loading saved companions…':'Finding good company…';
@@ -898,6 +915,29 @@ async function detail(){
  }catch(e){$('status').textContent='Could not load '+(bookingView?'booking details':'this profile')+'. Please check your connection and try again.';$('retry').hidden=false;console.warn('Sathivo profile read failed:',e?.code||e?.name||'network error');}
   finally{setProfileLoading(false);}
 }
+// Quick categories use the same native select and directory request path.
+// Other filters and the server-side discover ordering stay unchanged.
+function syncExploreCategories(){
+ const group=$('explore-quick-categories');
+ if(!group||savedView)return;
+ group.querySelectorAll('button[data-category]').forEach(button=>{
+  button.setAttribute('aria-pressed',String(button.dataset.category===$('category').value));
+ });
+}
+function setupExploreCategories(){
+ const group=$('explore-quick-categories');
+ if(!group||savedView)return;
+ group.querySelectorAll('button[data-category]').forEach(button=>{
+  button.addEventListener('click',()=>{
+   const value=button.dataset.category;
+   if(!$('category').options||!Array.from($('category').options).some(option=>option.value===value))return;
+   $('category').value=value;
+   const disclosure=$('directory-filters');if(disclosure)disclosure.open=false;
+   page=0;void list();
+  });
+ });
+ syncExploreCategories();group.hidden=false;
+}
 // State/district options are bundled locally, so they remain usable even when
 // Auth refreshes or the network is slow. Avoid registering handlers twice on retry.
 function setupDirectory(){
@@ -914,6 +954,7 @@ function setupDirectory(){
  }
  const requestedCategory=new URLSearchParams(location.search).get('category');
  if(!savedView&&requestedCategory&&experienceCategoryGroups.some(group=>group.items.includes(requestedCategory)))$('category').value=requestedCategory;
+ setupExploreCategories();
  $('filters').onsubmit=e=>{e.preventDefault();page=0;const mobile=window.matchMedia('(max-width: 640px)').matches;if(mobile&&disclosure)disclosure.open=false;void list({fromPagination:mobile});};
  $('filters').onchange=e=>{
   if(e.target.id==='state')districts();
