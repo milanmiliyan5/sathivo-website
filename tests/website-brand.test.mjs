@@ -16,7 +16,7 @@ test('all public website wordmarks use sathivo.co and preserve brand navigation'
    continue;
   }
   if(page==='top-companions.html'){
-   assert.match(html,/<h1>Top Companions<\/h1>/);
+   assert.match(html,/<h1>Top 20 Companions<\/h1>/);
    assert.match(html,/href="companions.html" aria-label="Back to Explore"/);
    assert.ok(html.includes('styles.css?v=20261119-brand-co'));
    continue;
