@@ -49,3 +49,29 @@
  body:has(.compact-header) .mobile-bottom-nav small{font-size:9px}
 }
 @media(prefers-reduced-motion:reduce){body .mobile-bottom-nav>a{transition:none}}
+
+/* Shared mobile header. Keep the existing menu as a progressive fallback until
+   the primary mobile navigation has mounted. Full-screen conversations keep
+   their separate Back navigation. Tablet and desktop navigation is unchanged. */
+@media(max-width:640px){
+ body.sathivo-2d:not(.chat-premium):has(.mobile-bottom-nav) .site-header .compact-header>.mobile-header-menu,
+ body.home-2d:has(.mobile-bottom-nav) .site-header .nav-wrap>.menu-toggle{display:none!important}
+ body.sathivo-2d .site-header .container:is(.compact-header,.nav-wrap)>.notification-shortcut{
+  display:inline-flex!important;position:relative;align-items:center;justify-content:center;
+  flex:0 0 44px!important;width:44px!important;height:44px!important;
+  box-sizing:border-box;margin:0;padding:0!important;border:1px solid #e5d0da!important;
+  border-radius:12px!important;background:#f4e7eb!important;color:#6b2146!important;
+  box-shadow:none!important;text-decoration:none;overflow:visible;
+ }
+ body.sathivo-2d .site-header .container:is(.compact-header,.nav-wrap)>.notification-shortcut svg{
+  width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round;
+ }
+ body.sathivo-2d .site-header .container:is(.compact-header,.nav-wrap)>.notification-shortcut .notification-badge{
+  top:-5px;right:-5px;min-width:19px;height:19px;box-sizing:border-box;
+  border:2px solid #fcf9f4;background:#6b2146;color:#fff;font-size:.6rem;
+  box-shadow:none;font-variant-numeric:tabular-nums;
+ }
+ body.sathivo-2d .site-header .container:is(.compact-header,.nav-wrap)>.notification-shortcut .notification-badge[hidden]{display:none!important}
+ body.sathivo-2d .site-header .container:is(.compact-header,.nav-wrap)>.notification-shortcut:focus-visible{outline:2px solid #6b2146;outline-offset:3px}
+}
