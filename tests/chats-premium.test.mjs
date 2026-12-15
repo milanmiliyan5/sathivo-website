@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
+test('premium inbox is isolated, grouped and accessible',async()=>{
+ const html=await read('chats.html'),css=await read('chats-premium.css');
+ assert.match(html,/chats-premium static-mobile-nav/);
+ assert.match(html,/chats-premium\.css\?v=20261215-1/);
+ assert.match(css,/color-scheme:light;background:#fcf9f4/);
+ assert.match(css,/\[aria-selected="true"\]\{background:#6b2146;color:#fff/);
+ assert.match(css,/\.chat-list-card:has\(\.chat-unread-count\)\{background:#fff8fa\}/);
+ assert.match(css,/\.chat-list-card\+\.chat-list-card\{border-top:/);
+ assert.match(css,/\.chat-unread-count\{position:absolute/);
+ assert.match(html,/id="official-support-launcher"[^>]*hidden/);
+ assert.match(html,/<span class="support-launcher-label">Support<\/span>/);
+ assert.match(css,/#official-support-launcher\[hidden\]/);
+ assert.match(css,/sathivo-policy-gate-open/);
+ assert.doesNotMatch(css,/prefers-color-scheme:dark|\.chat-workspace|\.chat-composer/);
+ assert.doesNotMatch(await read('chat.html'),/chats-premium\.css/);
+});

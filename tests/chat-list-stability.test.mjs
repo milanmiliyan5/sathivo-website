@@ -52,3 +52,27 @@ test('realtime loading cannot overlap and successful refresh hides stale retry',
  resolve({error:new Error('offline')});await pending;assert.equal(retry.hidden,false);assert.equal(rendered,0);assert.equal(trailing,1);
  const next=ctx.load();resolve({data:[first]});await next;assert.equal(retry.hidden,true);assert.equal(status.textContent,'');assert.equal(rendered,1);
 });
+
+test('compact timestamps preserve full date and distinguish today, yesterday and older conversations',()=>{
+ const {ctx}=setup();
+ const now=new Date(2026,11,15,12);
+ assert.match(ctx.fmt(new Date(2026,11,15,10,42).toISOString(),now),/10:42/);
+ assert.equal(ctx.fmt(new Date(2026,11,14,9).toISOString(),now),'Yesterday');
+ assert.match(ctx.fmt(new Date(2026,11,12,9).toISOString(),now),/12 Dec/);
+ assert.match(ctx.fmt(new Date(2025,11,12,9).toISOString(),now),/2025/);
+ assert.equal(ctx.fmt('invalid',now),'');
+});
+test('typed media previews and unread changes retain the same conversation link',()=>{
+ const {ctx,list}=setup();
+ ctx.reconcileCards([{...first,last_message:'',last_message_type:'voice',unread_count:1}]);
+ const a=list.children[0],avatar=a.querySelector('.chat-list-avatar');
+ assert.equal(a.querySelector('.chat-list-preview').textContent,'Voice message');
+ assert.ok(a.querySelector('.voice-preview'));
+ ctx.reconcileCards([{...first,last_message:'',last_message_type:'image',unread_count:0}]);
+ assert.equal(list.children[0],a);assert.equal(a.querySelector('.chat-list-avatar'),avatar);
+ assert.equal(a.querySelector('.chat-list-preview').textContent,'Photo');
+ assert.ok(a.querySelector('.photo-preview'));assert.equal(a.querySelector('.chat-unread-count'),null);
+ ctx.reconcileCards([{...first,last_message:'Voice message expired.',last_message_type:'text'}]);
+ assert.equal(a.querySelector('.chat-list-preview').textContent,'Voice message expired.');
+ assert.equal(a.querySelector('.voice-preview'),null);
+});
