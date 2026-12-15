@@ -1,0 +1,63 @@
+/* Premium Booking 2.0 — dedicated booking route only. No shared form changes. */
+body.companion-premium.sathivo-2d.booking-page-view{color-scheme:light;background:#fcf9f4;color:#38212d}
+body.companion-premium.sathivo-2d.booking-page-view .site-header{background:#fcf9f4;border-bottom:1px solid #e8ddd9;box-shadow:none}
+body.companion-premium.sathivo-2d.booking-page-view .site-header .brand{color:#38212d}
+body.companion-premium.sathivo-2d.booking-page-view .site-header .brand-mark,body.companion-premium.sathivo-2d.booking-page-view .site-header .brand-period{color:#6b2146}
+body.companion-premium.sathivo-2d.booking-page-view #main.directory{width:min(calc(100% - 32px),640px);max-width:640px;padding-top:14px;margin-inline:auto}
+body.companion-premium.sathivo-2d.booking-page-view #main>.text-link{display:inline-flex;align-items:center;min-height:44px;color:#6b2146;font-size:.82rem;font-weight:650}
+body.companion-premium.sathivo-2d.booking-page-view .directory .booking-form.booking-compact{
+ --booking-accent:#6b2146;--booking-bg:#fcf9f4;--booking-line:#e8dfda;--ink:#38212d;--muted:#74636a;
+ padding:0!important;margin:8px 0 0;background:transparent;border:0;border-radius:0;box-shadow:none
+}
+body.companion-premium.sathivo-2d.booking-page-view .booking-compact h2{font-family:inherit;font-size:1.55rem!important;color:#38212d;margin:0 0 14px!important}
+body.companion-premium.sathivo-2d.booking-page-view .booking-compact .booking-person{padding:12px;border:1px solid #e8dfda;border-radius:14px;background:#fff;gap:10px;margin:0 0 14px}
+body.companion-premium.sathivo-2d.booking-page-view .booking-compact .booking-person-photo{display:grid;place-items:center;width:48px!important;height:48px!important;flex:0 0 48px;border-radius:50%;border:0;box-shadow:none;background:#f4e7eb;color:#6b2146}
+body.companion-premium.sathivo-2d.booking-page-view .booking-person-photo img{object-fit:cover;border-radius:50%}
+body.companion-premium.sathivo-2d.booking-page-view .booking-person-photo.is-builtin-avatar img{object-fit:contain}
+body.companion-premium.sathivo-2d.booking-page-view .booking-person-name strong{font-size:.9rem;color:#38212d}
+body.companion-premium.sathivo-2d.booking-page-view .booking-person-name small{color:#74636a;font-size:.75rem}
+body.companion-premium.sathivo-2d.booking-page-view .booking-listed-rate{color:#6b2146;overflow-wrap:anywhere;font-size:.81rem;line-height:1.4}
+body.companion-premium.sathivo-2d.booking-page-view .booking-compact form{margin:0;display:grid;gap:13px;min-width:0}
+body.companion-premium.sathivo-2d.booking-page-view .booking-compact .booking-grid{padding:15px;background:#fff;border:1px solid #e8dfda;border-radius:14px;gap:13px!important;min-width:0}
+body.companion-premium.sathivo-2d.booking-page-view .booking-compact label,body.companion-premium.sathivo-2d.booking-page-view .booking-compact legend{color:#38212d;font-weight:650;font-size:.82rem}
+body.companion-premium.sathivo-2d.booking-page-view .booking-compact .booking-field>label>input,body.companion-premium.sathivo-2d.booking-page-view .booking-compact .booking-field>label>select,body.companion-premium.sathivo-2d.booking-page-view .booking-compact textarea{box-sizing:border-box;min-height:46px;border:1px solid #d9ceca;border-radius:10px;background:#fff;color:#38212d;box-shadow:none;font-size:16px}
+body.companion-premium.sathivo-2d.booking-page-view .booking-compact input[type=date],body.companion-premium.sathivo-2d.booking-page-view .booking-compact input[type=time]{padding:8px 5px;font-size:16px}
+body.companion-premium.sathivo-2d.booking-page-view .booking-compact textarea{min-height:66px}
+body.companion-premium.sathivo-2d.booking-page-view .booking-compact textarea::placeholder{color:#74636a;font-size:.82rem}
+body.companion-premium.sathivo-2d.booking-page-view .booking-compact .booking-schedule{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+body.companion-premium.sathivo-2d.booking-page-view .booking-compact .booking-choice span{min-height:44px;border:1px solid #e1d8d4;border-radius:10px;background:#fff;color:#74636a;font-size:.76rem;font-weight:600}
+body.companion-premium.sathivo-2d.booking-page-view .booking-compact .booking-choice input:checked+span{background:#6b2146;color:#fff;border-color:#6b2146}
+body.companion-premium.sathivo-2d.booking-page-view .booking-choice-group:has(input[name="booking-mode"]) input:checked+span{background:#f4e7eb;color:#6b2146;border-color:#6b2146}
+body.companion-premium.sathivo-2d.booking-page-view .booking-choice-group:has(input[name="booking-duration"]){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+body.companion-premium.sathivo-2d.booking-page-view .booking-compact .booking-total{background:#f4e7eb;border:1px solid #ead5df;border-radius:14px;padding:16px;color:#6b2146}
+body.companion-premium.sathivo-2d.booking-page-view .booking-total-amount{font-size:1.65rem}
+body.companion-premium.sathivo-2d.booking-page-view .booking-total-fees strong{color:#39745b;font-size:.78rem}
+body.companion-premium.sathivo-2d.booking-page-view .booking-total small{color:#74636a}
+body.companion-premium.sathivo-2d.booking-page-view .booking-compact .booking-category-safety{padding:0;color:#74636a;line-height:1.5}
+body.companion-premium.sathivo-2d.booking-page-view .booking-compact .booking-safety-details{background:#e5efe8;border:1px solid #d4e5d8;border-radius:12px;padding:4px 12px}
+body.companion-premium.sathivo-2d.booking-page-view .booking-compact .booking-safety-details summary{min-height:46px;color:#285d45;font-weight:700}
+body.companion-premium.sathivo-2d.booking-page-view .booking-compact .booking-safety-details summary::before{content:"";width:19px;height:19px;flex:none;background:currentColor;mask:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 3 7v5c0 5 5 8 9 10 4-2 9-5 9-10V7L12 3Z'/%3E%3Cpath d='m8 12 3 3 5-6'/%3E%3C/svg%3E")}
+body.companion-premium.sathivo-2d.booking-page-view .booking-compact .booking-safety-details p{color:#285d45;line-height:1.6;margin:0 0 10px}
+body.companion-premium.sathivo-2d.booking-page-view .booking-compact .booking-payment-short,body.companion-premium.sathivo-2d.booking-page-view .booking-compact .booking-confirmation-note{color:#74636a;line-height:1.5}
+body.companion-premium.sathivo-2d.booking-page-view .booking-compact .booking-submit-row button,body.companion-premium.sathivo-2d.booking-page-view .booking-compact>a.button-primary{min-height:50px;background:#6b2146;color:#fff;border:1px solid #6b2146;border-radius:12px;box-shadow:none;transform:none}
+body.companion-premium.sathivo-2d.booking-page-view .booking-compact .booking-submit-row button:disabled{opacity:.6;cursor:not-allowed}
+body.companion-premium.sathivo-2d.booking-page-view .booking-compact .booking-submit-row button:hover:not(:disabled){background:#57203b;transform:none;box-shadow:none}
+body.companion-premium.sathivo-2d.booking-page-view .booking-form.booking-unavailable-panel{background:#fff;border:1px solid #e8dfda;border-radius:14px;box-shadow:none;padding:18px!important}
+body.companion-premium.sathivo-2d.booking-page-view .booking-form :is(button,a,input,select,textarea,summary):focus-visible{outline:2px solid #6b2146;outline-offset:2px}
+body.companion-premium.sathivo-2d.booking-page-view .directory-footer{background:transparent;border-top:1px solid #e8ddd9;box-shadow:none;color:#74636a}
+body.companion-premium.sathivo-2d.booking-page-view #booking-skeleton{margin:8px 0 0;padding:0;background:transparent;border:0;border-radius:0}
+body.companion-premium.sathivo-2d.booking-page-view .booking-sk-person{display:grid;grid-template-columns:48px minmax(0,1fr) 70px;gap:10px;align-items:center;background:#fff;border:1px solid #e8dfda;border-radius:14px;padding:12px}
+body.companion-premium.sathivo-2d.booking-page-view #booking-skeleton .booking-sk-avatar{width:48px;height:48px;border-radius:50%}
+body.companion-premium.sathivo-2d.booking-page-view #booking-skeleton .booking-sk-listed-rate{height:16px}
+body.companion-premium.sathivo-2d.booking-page-view .booking-sk-durations{grid-template-columns:repeat(5,minmax(0,1fr))}
+body.companion-premium.sathivo-2d.booking-page-view .booking-sk-schedule{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:380px){
+ body.companion-premium.sathivo-2d.booking-page-view #main.directory{width:calc(100% - 24px)}
+ body.companion-premium.sathivo-2d.booking-page-view .booking-compact .booking-grid{padding:12px}
+ body.companion-premium.sathivo-2d.booking-page-view .booking-compact .booking-schedule,body.companion-premium.sathivo-2d.booking-page-view .booking-sk-schedule{grid-template-columns:1fr}
+}
+@media(max-width:340px){
+ body.companion-premium.sathivo-2d.booking-page-view .booking-choice-group:has(input[name="booking-duration"]){grid-template-columns:repeat(3,minmax(0,1fr))}
+ body.companion-premium.sathivo-2d.booking-page-view .booking-sk-durations{grid-template-columns:repeat(3,minmax(0,1fr))}
+ body.companion-premium.sathivo-2d.booking-page-view .booking-compact .booking-person{gap:8px;padding:10px}
+}
