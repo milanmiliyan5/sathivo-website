@@ -641,8 +641,10 @@ function bookingForm(r,access='checking'){
 // asynchronously and portrait() replaces its own children after signing its URL.
 function detailPhotoFrame(row){
  const frame=el('div',undefined,'detail-photo-frame');
- const portraitNode=portrait(row);
- frame.append(portraitNode);
+ frame.append(portrait(row));
+ return frame;
+}
+function profileAbout(row){
  const about=String(row.bio||'').trim();
  const extras=[
   ['Languages',row.languages],
@@ -650,12 +652,10 @@ function detailPhotoFrame(row){
   ['Usual availability',row.availability]
  ].map(([label,value])=>[label,Array.isArray(value)?value.filter(Boolean).join(' · '):String(value||'').trim()])
   .filter(([,value])=>value.length>0);
- if(!about&&!extras.length)return frame;
- const shade=el('div',undefined,'photo-info-shade');
- shade.setAttribute('aria-hidden','true');
- const info=el('section',undefined,'photo-info');
+ if(!about&&!extras.length)return null;
+ const info=el('section',undefined,'profile-about-card');
  info.setAttribute('aria-label','About and preferences for '+row.display_name);
- info.append(el('span','A LITTLE ABOUT ME ♡','photo-info-kicker'),el('strong',about?'About Me':'At a Glance','photo-info-title'));
+ info.append(el('h2',about?'About Me':'At a Glance','photo-info-title'));
  const normalized=about.replace(/\s+/g,' ').trim();
  const longAbout=normalized.length>155;
  const extraLength=extras.reduce((n,[label,value])=>n+label.length+value.length,0);
@@ -685,11 +685,9 @@ function detailPhotoFrame(row){
   if(longAbout)expanded.append(el('p',about,'photo-info-full'));
   addExtras(expanded);
   expandable.append(summary,expanded);
-  expandable.addEventListener('toggle',()=>frame.classList.toggle('is-expanded',expandable.open));
   info.append(expandable);
  }else addExtras(info);
- frame.append(shade,info);
- return frame;
+ return info;
 }
 
 // Compact profile notes: static outline artwork and native accessible disclosures.
@@ -734,7 +732,7 @@ async function detail(){
   // Optional public metadata must not block the primary profile.
   const access=await bookingAccess(r);
   const own=access==='own';
-  const copy=el('div',undefined,'detail-copy');copy.append(el('p','GOOD COMPANY, ON YOUR TERMS','eyebrow'));
+  const copy=el('div',undefined,'detail-copy');
   const titleRow=el('div',undefined,'detail-title-row'),favorite=favoriteButton(r,true);
   if(own){favorite.disabled=true;favorite.title='Your own profile';favorite.setAttribute('aria-label','Your own profile');}
   titleRow.append(namedHeading('h1',r),favorite);copy.append(titleRow);
@@ -742,11 +740,10 @@ async function detail(){
    if(own)copy.append(ownBadge);
    if(access==='checking')favorite.disabled=true;
   let experience=null;
-  // Keep the lightweight share action below the name; safety controls live
-  // together under Trust & account details so the profile header stays clean.
-  const shareRow=el('div',undefined,'profile-actions sathivo-profile-share-row'),share=el('button',own?'Share My Profile ↗':'Share Profile ↗','sathivo-profile-share-button');
+  // Keep share alongside the existing favorite, with text feedback for copying.
+  const shareRow=el('div',undefined,'profile-actions sathivo-profile-share-row'),share=el('button',own?'Share My Profile':'Share','sathivo-profile-share-button');
   const edit=el('a','Edit Profile ↗','text-link');edit.href='profile.html';
-   share.type='button';share.onclick=()=>void shareProfile(r,share);shareRow.append(share);if(own)shareRow.append(edit);copy.append(shareRow);
+   share.type='button';share.onclick=()=>void shareProfile(r,share);shareRow.append(share);if(own)shareRow.append(edit);titleRow.append(shareRow);
   const safetyControls=el('section',undefined,'sathivo-profile-safety-tools');
   safetyControls.setAttribute('aria-label','Safety and help actions');
   const safetyHeading=el('h3','Safety & Help','sathivo-profile-safety-heading');
@@ -805,12 +802,18 @@ async function detail(){
   if(!own)safetyActions.append(reportBtn,blockBtn);
    if(access==='checking')reportBtn.disabled=blockBtn.disabled=true;
   safetyControls.append(safetyHeading,safetyActions,safetyFeedback);
-  const locationLabel=el('p',locationName(r.location_id,r.city_name));
-  copy.append(locationLabel,el('div',rateText(r.hourly_rate),'detail-rate'),trustChips(r),tags(r));
+  const locationLabel=el('p',locationName(r.location_id,r.city_name),'profile-detail-location');
+  copy.append(locationLabel);
+  const rateRow=el('div',undefined,'profile-rate-row'),rateBox=el('div',undefined,'profile-rate-box');
+  rateBox.append(el('small','Hourly rate'),el('div',rateText(r.hourly_rate),'detail-rate'));
   // The profile contains only the booking entry point; the form lives in the dedicated booking view.
-  copy.append(profileBookingAction(r,access));
+  let bookingAction=profileBookingAction(r,access);
+  rateRow.append(rateBox,bookingAction);copy.append(rateRow);
+  const about=profileAbout(r);if(about)copy.append(about);
+  const activities=el('section',undefined,'profile-activities-card');
+  activities.append(el('h2','Activities'),tags(r));copy.append(activities);
+  copy.append(trustChips(r));
    // Auth restoration only updates viewer-dependent controls. Keep public DOM intact.
-   let bookingAction=copy.lastElementChild;
    refreshDetailAccount=async()=>{
     const settledAccess=await bookingAccess(r);
     if(!copy.isConnected)return;
@@ -819,10 +822,10 @@ async function detail(){
     if(isOwn){
      favorite.title='Your own profile';favorite.setAttribute('aria-label','Your own profile');
      if(!ownBadge.isConnected)titleRow.after(ownBadge);
-     share.textContent='Share My Profile ↗';if(!edit.isConnected)shareRow.append(edit);
+     share.textContent='Share My Profile';if(!edit.isConnected)shareRow.append(edit);
      reportBtn.remove();blockBtn.remove();
     }else{
-     ownBadge.remove();edit.remove();share.textContent='Share Profile ↗';
+     ownBadge.remove();edit.remove();share.textContent='Share';
      syncFavoriteButtons(r.public_id);
      if(!reportBtn.isConnected)safetyActions.append(reportBtn,blockBtn);
      reportBtn.disabled=blockBtn.disabled=settledAccess==='checking'||settledAccess==='unavailable';
@@ -837,8 +840,7 @@ async function detail(){
   const trustDisclosure=profileDisclosure('Trust, Safety & Account Details');
   trustDisclosure.content.append(trust,safetyControls);
   const reviewsDisclosure=profileDisclosure('Ratings & Reviews');
-  // About, languages, interests and availability appear on the photo overlay
-  // (with full text available through See More), instead of repeating below the form.
+  // About and preferences now have a separate readable section; no photo overlay.
   const reviews=el('section',undefined,'public-reviews');reviews.id='ratings-and-reviews';reviews.tabIndex=-1;
   const ratingSummary=el('p','Loading ratings…','public-reviews-summary');
   reviews.append(el('h2','Ratings & Reviews'),ratingSummary);
@@ -878,7 +880,7 @@ async function detail(){
    if(!copy.isConnected)return;
    const next=experienceAndRating(r);
    if(experience){if(next)experience.replaceWith(next);else experience.remove();}
-   else if(next)copy.insertBefore(next,shareRow);
+   else if(next)copy.insertBefore(next,rateRow);
    experience=next;
   }
   void (async()=>{try{

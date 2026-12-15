@@ -26,7 +26,8 @@ test('Book Now uses a separate booking URL and never embeds a form in profile de
  const id='550e8400-e29b-41d4-a716-446655440000';
  assert.equal(routing.bookingPageUrl(id),'companion.html?id='+id+'&view=booking');
  assert.equal(routing.profilePageUrl(id),'companion.html?id='+id);
- assert.match(source,/copy\.append\(profileBookingAction\(r,access\)\)/);
+ assert.match(source,/let bookingAction=profileBookingAction\(r,access\)/);
+ assert.match(source,/rateRow\.append\(rateBox,bookingAction\);copy\.append\(rateRow\)/);
  assert.doesNotMatch(source,/copy\.append\(bookingForm\(/);
  assert.match(source,/\$\('detail'\)\.replaceChildren\(bookingForm\(r,access\)\)/);
  const action=source.slice(source.indexOf('function profileBookingAction('),source.indexOf('function bookingForm('));
