@@ -64,7 +64,8 @@ test('main pages have first-paint navigation and do not wait for a module to hid
  const targets={'index.html':'./?view=home','companions.html':'companions.html','companion.html':'companions.html','profile.html':'account.html','requests.html':'requests.html','bookings.html':null,'chats.html':'chats.html','account.html':'account.html','notifications.html':null,'referrals.html':'account.html'};
  for(const [page,active] of Object.entries(targets)){
   const html=await read(page);
-  assert.match(html,/<body class="[^"]* static-mobile-nav"/,page);
+  const classes=html.match(/<body class="([^"]+)"/)?.[1]?.split(/\s+/)||[];
+  assert.ok(classes.includes('static-mobile-nav'),page);
   const navs=[...html.matchAll(/<nav class="mobile-bottom-nav" aria-label="Primary mobile navigation" data-static-mobile-nav>([\s\S]*?)<\/nav>/g)];
   assert.equal(navs.length,1,page);
   const nav=navs[0][1];
