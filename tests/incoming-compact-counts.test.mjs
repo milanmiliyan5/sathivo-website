@@ -107,29 +107,16 @@ test('Requests cards have vertical mobile layout, keyboard and safe-area accessi
 });
 
 
-test('Requests heading is static, left aligned and kept visible like Explore',async()=>{
- const html=await read('requests.html');
- const css=await read('requests-compact.css');
- const js=await read('js/requests-page.js');
+test('Requests retains a static accessible heading without consuming visible space',async()=>{
+ const html=await read('requests.html'),css=await read('requests-premium.css'),js=await read('js/requests-page.js');
  const title='<section class="request-page-intro" aria-labelledby="requests-title"><h1 id="requests-title" class="incoming-compact-title">Requests</h1></section>';
  assert.ok(html.includes(title));
  assert.ok(html.indexOf(title)<html.indexOf('id="request-menu"'));
  assert.ok(html.indexOf('id="request-menu"')<html.indexOf('id="request-detail"'));
- const match=css.match(/body\.sathivo-2d \.incoming-compact-page \.request-page-intro h1\{([^}]+)\}/);
- assert.ok(match,'Scoped heading rule exists');
- const style=match[1];
- for(const declaration of [
-  'font-family:var(--serif)',
-  'font-size:clamp(1.45rem,3.3vw,2rem)!important',
-  'text-align:left!important',
-  'visibility:visible!important',
-  'opacity:1!important',
-  'transform:none!important',
-  'background:transparent!important',
-  'border:0!important',
-  'box-shadow:none!important'
- ])assert.ok(style.includes(declaration),declaration);
- assert.match(css,/\.request-page-intro h1\{\s*font-size:1\.45rem!important;line-height:1\.18/);
+ const rule=css.match(/body\.requests-premium\.sathivo-2d \.incoming-compact-page \.request-page-intro\{([^}]+)\}/)?.[1];
+ assert.ok(rule);
+ for(const declaration of ['position:absolute!important','width:1px!important','height:1px!important','clip-path:inset(50%)','overflow:hidden!important'])assert.ok(rule.includes(declaration),declaration);
+ assert.doesNotMatch(rule,/display:none|visibility:hidden/);
  assert.doesNotMatch(js,/getElementById\('requests-title'\)/);
 });
 

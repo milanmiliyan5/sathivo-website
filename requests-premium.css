@@ -1,0 +1,73 @@
+/* Requests 2.0 — presentation only. No shared page or booking logic changes. */
+body.requests-premium.sathivo-2d{color-scheme:light;background:#fcf9f4;color:#36212b}
+body.requests-premium.sathivo-2d .site-header{background:#fcf9f4;border-bottom:1px solid #e8ddd9;box-shadow:none}
+body.requests-premium .site-header .brand{color:#38212d}
+body.requests-premium .site-header .brand-mark,body.requests-premium .site-header .brand-period{color:#6b2146}
+body.requests-premium .site-header .notification-shortcut{background:transparent;color:#6b2146;border:0;box-shadow:none}
+body.requests-premium.sathivo-2d .incoming-compact-page{width:min(780px,calc(100% - 40px));padding-top:16px;padding-bottom:24px;min-height:0}
+body.requests-premium.sathivo-2d .incoming-compact-page .request-page-intro{
+ position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;
+ overflow:hidden!important;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0!important;
+}
+body.requests-premium.sathivo-2d .incoming-compact-page .request-hub{position:static;inset:auto;gap:9px;max-width:780px}
+body.requests-premium.sathivo-2d .incoming-compact-page .request-hub .request-hub-group-title{color:#74636a;font-size:.72rem!important;letter-spacing:.065em;margin:3px 0 1px!important}
+body.requests-premium.sathivo-2d .incoming-compact-page .request-hub .request-hub-group-divider{margin-top:10px!important;padding-top:8px!important;border:0}
+body.requests-premium.sathivo-2d .incoming-compact-page .request-hub-card{min-height:67px;padding:10px 12px;gap:11px;border:1px solid #e8dfda;background:#fff;border-radius:15px;box-shadow:none;transform:none}
+body.requests-premium.sathivo-2d .incoming-compact-page .request-hub-card:hover{border-color:#cfaeba;box-shadow:none;transform:none}
+body.requests-premium.sathivo-2d .incoming-compact-page .request-hub-name{color:#38212d;font-size:.95rem;line-height:1.35;font-weight:650;overflow-wrap:anywhere}
+body.requests-premium.sathivo-2d .incoming-compact-page .request-hub-icon{width:42px;height:42px;flex:0 0 42px;border-radius:12px;box-shadow:none}
+body.requests-premium.sathivo-2d .incoming-compact-page .request-hub-icon svg{width:22px;height:22px}
+body.requests-premium.sathivo-2d .incoming-compact-page .request-hub-card[data-view="sent"]{--request-tone:#365d80;--request-tint:#e8eff6}
+body.requests-premium.sathivo-2d .incoming-compact-page .request-hub-card[data-view="received"]{--request-tone:#6b2146;--request-tint:#f4e7eb}
+body.requests-premium.sathivo-2d .incoming-compact-page .request-hub-card[data-view="ongoing"]{--request-tone:#805925;--request-tint:#f5ead6}
+body.requests-premium.sathivo-2d .incoming-compact-page .request-hub-card[data-view="completed"]{--request-tone:#39745b;--request-tint:#e5efe8}
+body.requests-premium.sathivo-2d .incoming-compact-page .request-hub-card[data-view="cancelled"]{--request-tone:#914653;--request-tint:#f5e6e7}
+body.requests-premium.sathivo-2d .incoming-compact-page .request-hub-card[data-view] .request-hub-icon,
+body.requests-premium.sathivo-2d .incoming-compact-page .request-hub-card[data-view] .request-hub-count{color:var(--request-tone);background:var(--request-tint)}
+body.requests-premium.sathivo-2d .incoming-compact-page .request-hub-count{min-width:30px;min-height:28px;padding:0 8px;font-size:.78rem;line-height:1.25;font-weight:750}
+body.requests-premium.sathivo-2d .incoming-compact-page .request-hub-chevron{stroke:#887680;width:15px;height:15px}
+body.requests-premium.sathivo-2d .incoming-compact-page .request-sk-card[data-skeleton-tone="blue"] .request-hub-icon{background:#e8eff6}
+body.requests-premium.sathivo-2d .incoming-compact-page .request-sk-card[data-skeleton-tone="green"] .request-hub-icon{background:#e5efe8}
+body.requests-premium.sathivo-2d .incoming-compact-page .request-sk-card[data-skeleton-tone="amber"] .request-hub-icon{background:#f5ead6}
+body.requests-premium.sathivo-2d .incoming-compact-page .request-sk-card[data-skeleton-tone="rose"] .request-hub-icon{background:#f4e7eb}
+body.requests-premium.sathivo-2d .incoming-compact-page #referral-rewards .request-hub-card{background:#f1e6d7;border-color:#e4d6c3;margin-top:7px}
+body.requests-premium.sathivo-2d .incoming-compact-page #referral-rewards .request-hub-name{color:#75532c}
+body.requests-premium.sathivo-2d .incoming-compact-page #referral-rewards .request-hub-copy small{color:#755d40;font-size:.74rem}
+body.requests-premium.sathivo-2d .incoming-compact-page #referral-rewards .request-hub-count{color:#75532c;background:#fff8ed}
+body.requests-premium.sathivo-2d .incoming-compact-page .request-detail-top{flex-direction:row;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+body.requests-premium.sathivo-2d .incoming-compact-page .request-back{min-height:44px;padding:6px 4px;flex:none}
+body.requests-premium.sathivo-2d .incoming-compact-page .request-detail-title{font-size:1.12rem;flex:1;min-width:0;justify-content:space-between;overflow-wrap:anywhere}
+body.requests-premium.sathivo-2d .incoming-compact-page .request-detail-count{flex:none;background:#f4e7eb}
+body.requests-premium.sathivo-2d .incoming-compact-page .booking-list{gap:10px}
+body.requests-premium.sathivo-2d .incoming-compact-page .booking-card.booking-card-compact{background:#fff;border:1px solid #e8dfda;border-radius:16px;padding:13px;gap:10px;box-shadow:none;transform:none}
+body.requests-premium.sathivo-2d .incoming-compact-page .booking-card.booking-card-compact:hover{box-shadow:none;transform:none}
+body.requests-premium.sathivo-2d .incoming-compact-page .booking-card.booking-card-compact.request-highlight{border-color:#b77c99;box-shadow:0 0 0 2px #f4e7eb}
+body.requests-premium.sathivo-2d .incoming-compact-page .booking-card-compact .request-avatar{width:42px;height:42px;border-radius:50%;background:#f4e7eb;color:#6b2146;font-size:1rem}
+body.requests-premium.sathivo-2d .incoming-compact-page .booking-card-compact h2{color:#38212d;font-size:1rem!important}
+body.requests-premium.sathivo-2d .incoming-compact-page .booking-card-compact .booking-meta{color:#74636a;font-size:.75rem;gap:4px 8px}
+body.requests-premium.sathivo-2d .incoming-compact-page .booking-card-compact .status-pill{border-radius:999px;box-shadow:none}
+body.requests-premium.sathivo-2d .incoming-compact-page .booking-card-compact .booking-progress-compact{border-color:#eee5df}
+body.requests-premium.sathivo-2d .incoming-compact-page .booking-card-compact .compact-rate{border-color:#e8dfda;border-radius:10px;background:#f8f4f0;padding:8px 4px}
+body.requests-premium.sathivo-2d .incoming-compact-page .booking-card-compact .compact-rate-offer{background:#f5ead6;border-color:#ebdcc1;color:#805925}
+body.requests-premium.sathivo-2d .incoming-compact-page .booking-card-compact .compact-rate-agreed{background:#e5efe8;border-color:#d3e3d8;color:#39745b}
+body.requests-premium.sathivo-2d .incoming-compact-page .booking-card-compact .booking-actions>.button{border:1px solid #6b2146;border-radius:10px;box-shadow:none;transform:none;min-height:44px}
+body.requests-premium.sathivo-2d .incoming-compact-page .booking-card-compact .booking-actions>.button-primary{background:#6b2146;color:#fff}
+body.requests-premium.sathivo-2d .incoming-compact-page .booking-card-compact .booking-actions>.button-outline{background:#fff;color:#6b2146;border-color:#d9c4ce}
+body.requests-premium.sathivo-2d .incoming-compact-page .booking-card-compact .booking-actions>.button:disabled{opacity:.55;cursor:not-allowed}
+body.requests-premium.sathivo-2d .incoming-compact-page .request-sk-list-card{border-color:#e8dfda;border-radius:16px;padding:13px}
+body.requests-premium.sathivo-2d .incoming-compact-page .request-sk-shape{background:#eae0dc}
+body.requests-premium.sathivo-2d .directory-footer{background:transparent;border-top:1px solid #e8ddd9;color:#74636a;box-shadow:none}
+@media(max-width:640px){
+ body.requests-premium:has(.mobile-bottom-nav) .site-header .compact-header>.mobile-header-menu{display:none!important}
+ body.requests-premium.sathivo-2d .incoming-compact-page{width:calc(100% - 24px);padding-top:10px;padding-bottom:24px}
+ body.requests-premium.sathivo-2d .incoming-compact-page .request-hub-card{min-height:64px;padding:10px 11px;gap:9px}
+ body.requests-premium.sathivo-2d .incoming-compact-page .request-hub-name{font-size:.91rem}
+ body.requests-premium.sathivo-2d .incoming-compact-page .request-detail-top{gap:6px}
+ body.requests-premium.sathivo-2d .incoming-compact-page .request-back{font-size:.73rem}
+ body.requests-premium.sathivo-2d .incoming-compact-page .request-detail-title{font-size:1rem}
+}
+@media(max-width:350px){
+ body.requests-premium.sathivo-2d .incoming-compact-page .request-hub-icon{width:37px;height:37px;flex-basis:37px}
+ body.requests-premium.sathivo-2d .incoming-compact-page .request-hub-card{padding:9px;gap:7px}
+ body.requests-premium.sathivo-2d .incoming-compact-page .request-detail-title{flex-basis:100%}
+}
