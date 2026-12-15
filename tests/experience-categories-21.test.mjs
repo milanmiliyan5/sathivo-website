@@ -148,7 +148,7 @@ test('Explore begins with compact Top Companions and filter controls, followed b
  assert.ok(headingAt>=0&&filtersAt>headingAt&&resultsAt>filtersAt);
  assert.doesNotMatch(main,/Find company for your favourite activities\./);
  assert.match(main,/href="top-companions\.html"/);
- assert.match(main,/<summary><span class="directory-filter-copy"><strong>Filter companions<\/strong>/);
+ assert.match(main,/<summary><span class="directory-filter-copy"><strong>Filters<\/strong>/);
  assert.doesNotMatch(main.slice(0,filtersAt),/A LITTLE COMPANY|New to Sathivo|Want to earn as a companion/);
  assert.match(main,/<form id="filters" class="filters">/);
  for(const field of ['state','district','category','mode','gender-filter','sort','saved-only'])assert.match(main,new RegExp('id="'+field+'"'));
