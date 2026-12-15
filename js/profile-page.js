@@ -1,3 +1,4 @@
+import {createProfileActivityIcon} from './profile-activity-icons.js?v=20261215-1';
 import {requestNewProfileAge} from './age-screening.js?v=20261211-2';
 import {bioContainsRestrictedContent,bioModerationMessage} from './bio-moderation.js?v=20261210-2';
 import {createProfileScrollReset} from './profile-scroll.js?v=20261125-profile-scroll-1';
@@ -197,9 +198,9 @@ for(const [index,group] of experienceCategoryGroups.entries()){
   input.type='checkbox';input.name='categories';input.value=value;
   const visual=experienceVisual(value);
   label.dataset.activityTone=visual.tone;
-  const icon=el('i',visual.icon,'category-choice-icon');
-  icon.setAttribute('aria-hidden','true');
-  label.append(input,icon,document.createTextNode(experienceLabel(value)));
+  const icon=createProfileActivityIcon(value,document);
+  const name=el('span',experienceLabel(value),'category-choice-name');
+  label.append(input,icon,name);
   label.title=experienceSafetyNote(value);
   choices.append(label);
  }

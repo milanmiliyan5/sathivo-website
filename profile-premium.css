@@ -94,3 +94,12 @@ body.profile-premium.profile-clean.sathivo-2d #kind-dialog #kind-confirm{backgro
 @media(max-width:380px){body.profile-premium.profile-clean.sathivo-2d .profile-premium-summary,body.profile-premium.profile-clean.sathivo-2d .profile-personal-card,body.profile-premium.profile-clean.sathivo-2d .profile-location-card,body.profile-premium.profile-clean.sathivo-2d .profile-card #profile-panel-companion{padding:12px} body.profile-premium.profile-clean.sathivo-2d .profile-card #profile-panel-personal .two-col{grid-template-columns:minmax(0,1fr);gap:0}}
 @media(max-width:340px){body.profile-premium.profile-clean.sathivo-2d .profile-card #categories .category-group-choices{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){body.profile-premium.profile-clean.sathivo-2d .profile-progress-track i{transition:none}}
+
+/* Local outline icons and native accessible selection marks. */
+body.profile-premium.profile-clean.sathivo-2d .profile-card #categories .category-group-choices label[data-activity-tone]{display:grid;grid-template-columns:30px minmax(0,1fr) 16px;align-items:center;gap:6px;padding:7px;min-height:48px}
+body.profile-premium.profile-clean.sathivo-2d .profile-card #categories .category-group-choices .category-choice-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--activity-bg,#f4e7eb);color:var(--activity-text,#6b2146);grid-column:1;grid-row:1}
+body.profile-premium.profile-clean.sathivo-2d .profile-card #categories .category-group-choices .category-choice-icon svg{display:block;width:20px;height:20px;overflow:visible}
+body.profile-premium.profile-clean.sathivo-2d .profile-card #categories .category-group-choices .category-choice-name{grid-column:2;grid-row:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
+body.profile-premium.profile-clean.sathivo-2d .profile-card #categories .category-group-choices input[type=checkbox]{appearance:auto;grid-column:3;grid-row:1;justify-self:end;width:16px;height:16px;margin:0;accent-color:var(--activity-text,#6b2146)}
+body.profile-premium.profile-clean.sathivo-2d .profile-card #categories .category-group-choices label:focus-within{outline:2px solid #6b2146;outline-offset:2px}
+@media(max-width:360px){body.profile-premium.profile-clean.sathivo-2d .profile-card #categories .category-group-choices{grid-template-columns:minmax(0,1fr)}}
