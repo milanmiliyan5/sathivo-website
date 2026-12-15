@@ -1,0 +1,60 @@
+/* Guest authentication only. The signed-in Account and initial session gate are untouched. */
+.auth-premium-brand,.auth-premium-trust,.auth-premium-legal{display:none}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending){color-scheme:light;background:#fcf9f4;color:#38212d;padding-bottom:0}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .site-header,body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .mobile-bottom-nav,body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .account-story,body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .account-footer{display:none!important}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .account-layout{display:block;width:min(100% - 40px,460px);max-width:460px;min-height:0;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 0 calc(22px + env(safe-area-inset-bottom));}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .account-layout>.account-card{width:100%;max-width:100%;margin:0;padding:0!important;background:transparent!important;border:0!important;border-radius:0;box-shadow:none!important;transform:none!important;opacity:1;visibility:visible}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .auth-premium-brand{display:block;margin:0 0 22px;text-align:center}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .auth-premium-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .auth-premium-top a{display:inline-flex;align-items:center;gap:6px;color:#6b2146;font-size:.82rem;font-weight:650;min-height:44px}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .auth-home-back svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .auth-create-top{display:none}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending):has([data-panel="login"]:not([hidden])) .auth-create-top{display:inline-flex}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .auth-premium-logo{display:grid;justify-items:center;gap:3px;width:max-content;margin:auto;color:#6b2146;text-decoration:none;font-size:1.7rem;font-weight:750;letter-spacing:-.045em}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .auth-premium-logo svg{width:64px;height:64px;fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .auth-premium-brand p{font-size:.78rem;color:#74636a;margin:5px 0 0}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .account-tabs{border:1px solid #e8dfda;border-radius:13px;background:#f1e9e6;padding:4px;gap:4px;margin:0 0 18px}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .account-tabs a{min-height:44px;display:grid;place-items:center;color:#69545e;border:0;box-shadow:none}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .account-tabs [aria-current=page]{background:#6b2146;color:#fff;border:0;box-shadow:none}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending):has([data-panel="login"]:not([hidden])) #account-tabs{display:none}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .account-card [data-panel] h2{font-family:inherit;font-size:clamp(1.5rem,5.8vw,1.85rem)!important;line-height:1.24;letter-spacing:-.035em;color:#38212d;margin:0}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .account-card [data-panel] h2 em{color:#6b2146;font-style:normal}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .account-card .eyebrow{font-size:.67rem;color:#6b2146;margin:0 0 7px}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .panel-intro{font-size:.85rem;color:#74636a;margin:7px 0 18px;line-height:1.5}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .google-signin{height:50px;border:1px solid #d5ccc8;border-radius:12px;background:#fff;color:#38212d;box-shadow:none;transform:none;gap:10px}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .google-divider{font-size:.76rem;color:#74636a;margin:16px 0}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .google-divider::before,body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .google-divider::after{background:#e8dfda;opacity:1}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .account-card label:not(.check-label){font-size:.82rem;color:#38212d;font-weight:650;margin:15px 0 7px}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .account-card input:not([type=checkbox]),body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .account-card select{
+ box-sizing:border-box;min-height:50px;border:1px solid #d9ceca;border-radius:12px;background:#fff;color:#38212d;box-shadow:none;font-size:16px
+}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .account-card input::placeholder{color:#74636a}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .account-card input:disabled,body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .account-card select:disabled{background:#f1ece9;color:#74636a}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .password-field button{min-width:48px;min-height:44px;top:3px;bottom:3px;color:#6b2146;border:0;box-shadow:none;transform:none;background:transparent}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .form-link{color:#6b2146;font-weight:600}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .forgot-link{min-height:44px;display:flex;align-items:center;justify-content:flex-end;margin-top:3px;padding:4px 0}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .form-submit{min-height:50px;border:0;border-radius:12px;background:#6b2146;color:#fff;box-shadow:none;transform:none;font-size:.94rem;font-weight:700;margin-top:14px}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .form-submit:hover:not(:disabled){background:#57203b;box-shadow:none;transform:none}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .form-submit:disabled,body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .google-signin:disabled{opacity:.55;cursor:not-allowed}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .check-label{color:#59454f;line-height:1.6;gap:10px}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .check-label input{accent-color:#6b2146}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .field-hint,body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .panel-note{color:#74636a;line-height:1.55}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .panel-note{margin-top:12px;text-align:center}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .auth-new-account{font-size:.82rem;color:#74636a;text-align:center;margin:14px 0 0}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .auth-new-account a{font-size:inherit}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .account-notice{background:#f4e7eb;border:1px solid #e8d5de;border-radius:12px;color:#59374a;box-shadow:none;padding:12px 14px}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .account-card .otp-input{height:60px;font-size:1.5rem;letter-spacing:.25em}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .account-card .otp-input::placeholder{font-size:1.5rem}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .panel-back{margin-bottom:12px;min-height:44px}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .auth-premium-trust{display:flex;align-items:center;justify-content:center;gap:6px;border-top:1px solid #e8dfda;color:#39745b;font-size:.76rem;font-weight:600;margin-top:20px;padding-top:16px}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .auth-premium-trust svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .auth-premium-legal{display:flex;justify-content:center;flex-wrap:wrap;align-items:center;gap:8px;font-size:.76rem;color:#74636a;margin:12px 0 0}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .auth-premium-legal a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) #account-boundaries{margin:14px 0 0;padding-top:12px;border-top:1px solid #e8dfda;color:#74636a}
+body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) :is(a,button,input,select,summary):focus-visible{outline:2px solid #6b2146;outline-offset:3px}
+@media(max-width:360px){
+ body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .account-layout{width:calc(100% - 28px)}
+ body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .auth-premium-brand{margin-bottom:16px}
+ body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .auth-premium-top{margin-bottom:12px}
+ body.account-page.sathivo-2d:not(.account-hub-active,.auth-pending) .auth-premium-logo svg{width:52px;height:52px}
+}
