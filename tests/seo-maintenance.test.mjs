@@ -17,7 +17,7 @@ test('directory is accessible on mobile and does not wait for user login',async(
  const html=await read('companions.html'),source=await read('js/companions-page.js'),css=await read('companions.css');
  assert.match(html,/id="directory-filters"/);
  assert.doesNotMatch(html,/id="directory-filters" open/,'Explore-first filters should start collapsed');
- assert.match(html,/<summary>\s*<span[^>]*>\s*<strong>Filter companions/);
+ assert.match(html,/<summary>\s*<span[^>]*>\s*<strong>Filters/);
  assert.match(html,/<noscript>/);
  assert.match(css,/@media\(max-width:640px\)/);
  const init=source.slice(source.indexOf('async function init(){'),source.indexOf('export async function loadOwnPublicPreview'));
