@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
 test('guest login theme preserves all auth routes, forms and consent gates',async()=>{
  const h=await read('account.html'),css=await read('auth-premium.css');
- assert.match(h,/auth-premium\.css\?v=20261215-google-2/);
+ assert.match(h,/auth-premium\.css\?v=20261215-create-account-1/);
  assert.match(css,/body\.account-page\.sathivo-2d:not\(\.account-hub-active,\.auth-pending\)\{color-scheme:light;background:#fcf9f4/);
  assert.match(css,/\.auth-premium-brand,\.auth-premium-trust,\.auth-premium-legal\{display:none\}/);
  for(const panel of ['login','signup','forgot','verify-email','otp','new-password','account'])assert.equal((h.match(new RegExp('data-panel="'+panel+'"','g'))||[]).length,1,panel);
@@ -42,4 +42,15 @@ test('compact Google recommendation stays outside the official button and within
  assert.match(css,/\.google-recommendation\{[^}]*font-size:\.72rem/);
  const js=await read('js/account-page.js');
  assert.match(js,/for\(const control of googleControls\)control\.hidden=!googleEnabled/);
+});
+
+test('login puts the full-width signup link below sign in and hides the redundant branding only on login',async()=>{
+ const h=await read('account.html'),css=await read('auth-premium.css');
+ const login=h.slice(h.indexOf('<section data-panel="login"'),h.indexOf('<section data-panel="signup"'));
+ assert.doesNotMatch(h,/class="auth-create-top"/);
+ assert.match(login,/type="submit">Sign in<\/button>[\s\S]*?<\/form>[\s\S]*?class="auth-new-account"[\s\S]*?href="#signup" data-route="signup" class="auth-create-account form-link"[\s\S]*?Create New Account<\/a>/);
+ assert.match(login,/href="#verify-email" data-route="verify-email"/);
+ assert.match(css,/:has\(\[data-panel="login"\]:not\(\[hidden\]\)\) \.auth-premium-logo,[^{}]*\.auth-premium-brand>p\{display:none\}/);
+ assert.match(css,/a\.auth-create-account\{[^}]*width:100%;min-height:50px/);
+ assert.match(h,/class="auth-home-back"/);
 });
