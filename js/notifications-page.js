@@ -9,6 +9,8 @@ const el=(tag,text,className)=>{
  return node;
 };
 import {notificationDate,notificationAge} from './notification-time.js?v=20261117-1';
+import {groupNotifications,localDayKey} from './notification-groups.js?v=20261215-1';
+let renderedDay='';
 const uuid='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const linkPattern=new RegExp('^(?:requests\\.html\\?id=|bookings\\.html\\?id=|chat\\.html\\?booking=|companion\\.html\\?id=)'+uuid+'$','i');
 const simpleRoutes=new Set(['requests.html','bookings.html','chats.html','support.html','support-chat.html','companions.html','profile.html','account.html']);
@@ -22,6 +24,7 @@ function safeLink(raw){
  return '';
 }
 function updateRelativeTimes(){
+ if(notificationsLoaded&&renderedDay!==localDayKey(new Date())&&!busy&&!document.querySelector('.notify-row[aria-busy="true"]'))render();
  document.querySelectorAll('.notify-card-date[data-created-at]').forEach(t=>{
   const value=t.dataset.createdAt;
   t.textContent=notificationAge(value)||notificationDate(value);
@@ -97,7 +100,18 @@ function renderCard(r){
 function render(){
  if(!notificationsLoaded)return;
  const visible=filter==='unread'?rows.filter(r=>!r.read_at):rows;
- $('notifications').replaceChildren(...visible.map(renderCard));
+ const now=new Date();
+ const sections=groupNotifications(visible,now).map(({label,items})=>{
+  const section=el('section',undefined,'notify-day-section');
+  section.setAttribute('aria-label',label);
+  const list=el('div',undefined,'notify-day-list');
+  list.append(...items.map(renderCard));
+  section.append(el('h2',label,'notify-day-heading'),list);
+  return section;
+ });
+ $('notifications').replaceChildren(...sections);
+ renderedDay=localDayKey(now);
+ $('notify-skeleton').hidden=true;
  const empty=$('empty');
  empty.hidden=visible.length>0||!websiteNoticesAvailable;
  if(!visible.length){
@@ -155,7 +169,7 @@ async function init(){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)void load().catch(()=>{})});
  }catch(error){
   $('status').textContent=error.message||'Could not load notifications.';
- }
+ }finally{$('notify-skeleton').hidden=true;}
 }
 window.addEventListener('pagehide',()=>{clearInterval(timeTicker);if(channel&&client)void client.removeChannel(channel)});
 void init();
