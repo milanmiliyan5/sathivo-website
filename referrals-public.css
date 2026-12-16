@@ -1,0 +1,37 @@
+/* Public wallet: premium design scoped to real rewards only. */
+#ref-public-content .rp-panel{padding:15px;border-radius:17px;margin:12px 0;box-shadow:0 3px 12px #6b214608}
+#ref-public-content .rp-hero{padding:18px;border-radius:20px}
+#ref-public-content .rp-kicker{font-size:10px;letter-spacing:.11em;color:var(--ref-gold);font-weight:700}
+#ref-public-content .rp-tagline{margin:3px 0 12px;font-size:12px}
+#ref-public-content .rp-breakdown{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-top:1px solid #ffffff30;padding-top:12px}
+#ref-public-content .rp-breakdown strong{display:block;color:var(--ref-gold);font-size:21px;line-height:1.3}
+#ref-public-content .rp-breakdown small{display:block;color:#f6dfe9;font-size:11px}
+#ref-public-content .rp-heading{display:flex;align-items:center;gap:8px;margin-bottom:13px}
+#ref-public-content .rp-heading svg{color:var(--ref-accent)}
+#ref-public-content .rp-balances{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:14px}
+#ref-public-content .rp-balances>div{padding:11px;border:1px solid var(--ref-border);border-radius:12px;min-width:0}
+#ref-public-content .rp-balances small{display:block;font-size:11px;color:var(--ref-muted)}
+#ref-public-content .rp-balances strong{display:block;font-size:27px;color:var(--ref-ink);line-height:1.4;overflow-wrap:anywhere}
+#ref-public-content .rp-available strong{color:var(--ref-approved)}
+#ref-public-content .rp-hint{display:block;text-align:center;color:var(--ref-muted);font-size:11px;margin-top:7px}
+#ref-public-content .rp-form{margin:12px 0 0;padding:12px;border:1px solid var(--ref-border);border-radius:12px;background:var(--ref-soft);display:grid;gap:8px}
+#ref-public-content .rp-form label{font-size:12px;font-weight:650;color:var(--ref-ink)}
+#ref-public-content .rp-form input{min-height:44px;width:100%;min-width:0;margin:0;padding:10px;border:1px solid var(--ref-border);border-radius:9px;background:var(--ref-panel);color:var(--ref-ink);font:inherit}
+#ref-public-content .rp-feedback{font-size:12px;color:var(--ref-muted);margin-top:7px;overflow-wrap:anywhere}
+#ref-public-content .rp-feedback:empty{display:none}
+#ref-public-content .rp-history{border-top:1px solid var(--ref-border);margin-top:12px}
+#ref-public-content .rp-count{color:var(--ref-accent);font-weight:650;font-size:12px}
+#ref-public-content .ref-friend-slot{cursor:default;min-height:104px}
+#ref-public-content .rp-copy{font-size:0;padding:0}
+#ref-public-content .rp-copy svg{width:19px;height:19px}
+#ref-public-content .rp-refresh{margin-left:auto;min-width:40px;min-height:40px}
+#ref-public-content .rp-refresh span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#ref-public-content .rp-record{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-top:1px solid var(--ref-border);font-size:13px}
+#ref-public-content .rp-empty{display:grid;justify-items:center;text-align:center;gap:5px;color:var(--ref-muted);padding:16px 4px}
+#ref-public-content .rp-empty svg{width:31px;height:31px;color:var(--ref-accent)}
+#ref-public-content .rp-empty small{font-size:11px}
+#ref-public-content .rp-rules{padding:4px 15px}
+#ref-public-content .rp-rules p{font-size:12px;color:var(--ref-muted);padding-bottom:12px}
+#ref-public-content .rp-footer{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--ref-muted);font-size:11px;margin:14px 0}
+#ref-public-content .rp-footer svg{width:16px;height:16px}
+@media(max-width:360px){#ref-public-content .rp-panel{padding:12px}#ref-public-content .rp-balances strong{font-size:23px}#ref-public-content .ref-friend-slot{min-height:96px}}
