@@ -19,6 +19,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -34,3 +36,5 @@ jobs:
           sudo -u postgres createdb sathivo_free_rate_ci
           sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d sathivo_free_rate_ci -f tests/free-companionship-db.sql
       - run: npm run check:live
+        env:
+          SATHIVO_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
