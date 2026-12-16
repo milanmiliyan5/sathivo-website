@@ -7,6 +7,8 @@ import { getSathivoClient, ensureSupabaseSdk, onAuthTransport } from './supabase
 
 import {googleRedirect,inspectGoogleReturn,createGooglePkceClient,beginGoogle,finishGoogle,clearGoogleAttempt} from './google-auth.js?v=20261204-test-2';
 
+import {prepareGoogleReferral,captureGoogleReferral,clearGoogleReferral} from './google-referral.js?v=20261216-1';
+
 const panels = [...document.querySelectorAll('[data-panel]')];
 const tabs = document.querySelector('#account-tabs');
 const status = document.querySelector('#account-status');
@@ -522,7 +524,7 @@ window.addEventListener('hashchange', () => {
 // Only an initiated Google PKCE code exchange is accepted; email recovery stays typed OTP only.
 const googleReturn=inspectGoogleReturn(location.href,{getItem:key=>sessionStorage.getItem(key)});
 const referralSignupPending=!!pendingReferralCode();
-const googleEnabled=authConfig.accountsEnabled&&location.origin===new URL(googleRedirect).origin&&!referralSignupPending;
+const googleEnabled=authConfig.accountsEnabled&&location.origin===new URL(googleRedirect).origin;
 const googleControls=document.querySelectorAll('[data-google-entry]');
 for(const control of googleControls)control.hidden=!googleEnabled;
 for(const note of document.querySelectorAll('[data-google-referral]'))note.hidden=!referralSignupPending;
@@ -530,7 +532,15 @@ const googleClient=()=>createGooglePkceClient(globalThis.supabase,authConfig,ses
 for(const button of document.querySelectorAll('[data-google-signin]'))button.addEventListener('click',()=>{
  if(!googleEnabled||!appClient||busy)return;
  void run(async()=>{
-  const target=await beginGoogle({client:googleClient(),mainAuth:appClient.auth,storage:sessionStorage,backendUrl:authConfig.supabaseUrl});
+  const referral=await prepareGoogleReferral(appClient,sessionStorage,pendingReferralCode());
+  if(referral==='closed'){
+   try{localStorage.removeItem('sathivo.referral.v1')}catch{}
+   for(const note of document.querySelectorAll('[data-google-referral]'))note.hidden=true;
+   throw Error('This invitation is not active. Select Google again to sign in without a referral.');
+  }
+  let target;
+  try{target=await beginGoogle({client:googleClient(),mainAuth:appClient.auth,storage:sessionStorage,backendUrl:authConfig.supabaseUrl});}
+  catch(error){clearGoogleReferral(sessionStorage);throw error;}
   if(emailBookingReturnRoute)sessionStorage.setItem('sathivo.returnAfterLogin.v1',emailBookingReturnRoute);
   clearSecrets();window.location.assign(target);
  },'Opening Google sign-in…');
@@ -582,6 +592,8 @@ async function initialize() {
     if(googleReturn.callback){
       try{
         const result=await finishGoogle({client:googleClient(),mainAuth:client.auth,storage:sessionStorage,code:googleReturn.code});
+        const referral=await captureGoogleReferral(client,sessionStorage);
+        if(referral!=='retry'){try{localStorage.removeItem('sathivo.referral.v1')}catch{}}
         if(result.needsSetup){navigating=true;window.location.replace(new URL('profile.html?setup=1',googleRedirect).href);return;}
         const pending=sessionStorage.getItem('sathivo.returnAfterLogin.v1')||'';
         sessionStorage.removeItem('sathivo.returnAfterLogin.v1');
@@ -589,9 +601,13 @@ async function initialize() {
           navigating=true;window.location.replace(new URL(pending,googleRedirect).href);return;
         }
         renderAccount(result.user);return;
-      }catch(error){clearGoogleAttempt(sessionStorage);announce(error.message,'error',true);return;}
+      }catch(error){clearGoogleAttempt(sessionStorage);clearGoogleReferral(sessionStorage);announce(error.message,'error',true);return;}
     }
     const user = await flow.currentUser();
+    if(user&&user.app_metadata?.provider==='google'){
+      const referral=await captureGoogleReferral(client,sessionStorage);
+      if(referral==='captured'||referral==='not-eligible'){try{localStorage.removeItem('sathivo.referral.v1')}catch{}}
+    }
     if (user && emailBookingReturnRoute && !['forgot','verify-email'].includes(initialRoute)) {
       navigating = true;
       window.location.replace(new URL(emailBookingReturnRoute,window.location.href).href);
