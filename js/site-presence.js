@@ -40,11 +40,11 @@ let referralActivityInFlight=false;
 async function recordReferralActivity(){
  if(referralActivityInFlight||document.visibilityState!=='visible')return;
  // Reuse existing session; ordinary visitors never make a referral RPC.
- try{const cached=JSON.parse(localStorage.getItem('sathivo.auth.v1')||'null');if(!cached?.user?.user_metadata?.referral_code)return;}catch{return;}
+ try{const cached=JSON.parse(localStorage.getItem('sathivo.auth.v1')||'null');if(!cached?.user?.user_metadata?.referral_code&&cached?.user?.app_metadata?.provider!=='google')return;}catch{return;}
  referralActivityInFlight=true;
  try{
   const client=await getSathivoClient();const {data}=await client.auth.getSession();const user=data.session?.user;
-  if(!user?.user_metadata?.referral_code)return;
+  if(!user?.user_metadata?.referral_code&&user?.app_metadata?.provider!=='google')return;
   const key='sathivo.referral.activity:'+user.id,date=indiaDate();
   if(localStorage.getItem(key)===date||document.visibilityState!=='visible')return;
   const {error}=await client.rpc('sathivo_referral_activity');

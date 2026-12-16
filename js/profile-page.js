@@ -10,6 +10,7 @@ import { authConfig } from './auth-config.js?v=20260926-1';
 import { getSathivoClient } from './supabase-client.js?v=20261025-polish-1';
 import { avatarOptions, avatarMarker, avatarAsset, isBuiltinAvatar } from './avatar-utils.js?v=20261121-avatars-1';
 import { compressImageFile } from './image-compress.js?v=20261126-safari-photo-1';
+import {captureGoogleReferral} from './google-referral.js?v=20261216-1';
 const $ = id => document.getElementById(id);
 const form = $('profile-form');
 const kindSelect=$('profile_kind'),kindDialog=$('kind-dialog'),kindOpen=$('kind-open');
@@ -434,6 +435,10 @@ form.addEventListener('submit',async event=>{
     if(finish.error||!finish.data)throw Error('Visibility saved, but setup completion could not be recorded. Save again to retry.');
     savedSectionProfile=finish.data;
    }
+    if(visibility.published&&visibility.active&&companion&&data.gender==='female'&&user.app_metadata?.provider==='google'){
+     // The server checks immutable attribution and full eligibility.
+     try{await captureGoogleReferral(client,sessionStorage);await client.rpc('sathivo_referral_claim',{p_code:null});}catch{}
+    }
    message(visibility.published?(visibility.active?'Profile saved and published.':'Profile saved. Public listing is subject to moderation.'):'Profile saved and kept private.');
    if(!companion&&wasNew)window.setTimeout(()=>location.assign('companions.html'),450);
   }else{
@@ -470,6 +475,10 @@ async function init(){
     client=await getSathivoClient();
     const result=await client.auth.getUser();user=result.data?.user;
     if(!user){message('Sign in to create or edit your free profile.');$('signin').hidden=false;return;}
+     if(user.app_metadata?.provider==='google'){
+      const referral=await captureGoogleReferral(client,sessionStorage);
+      if(referral==='captured'||referral==='not-eligible'){try{localStorage.removeItem('sathivo.referral.v1')}catch{}}
+     }
     const [loc,profile,activeBadge]=await Promise.all([client.from('profile_locations').select('*').order('state'),client.from('member_profiles').select('*').eq('user_id',user.id).maybeSingle(),client.from('active_member_badges').select('user_id').eq('user_id',user.id).maybeSingle()]);
     if(loc.error||profile.error)throw Error('Your profile could not load. Refresh to retry; your saved details are safe.');
     // A public community-activity badge is independent from account email verification.
