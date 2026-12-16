@@ -1,4 +1,4 @@
-import {renderPublicRewards} from './referrals-public.js?v=1';
+import {renderPublicRewards} from './referrals-public.js?v=20261217-premium-1';
 import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
 const $=id=>document.getElementById(id);let client,busy=false,testMode=false,canInvite=false,refreshing=false,demoAvailable=0,demoMinimum=25;
 const money=n=>'₹'+Number(n||0).toLocaleString('en-IN');
