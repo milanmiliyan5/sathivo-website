@@ -9,7 +9,7 @@ test('mobile nav keeps all five tabs and live counts',async()=>{
  assert.match(js,/get_unread_chat_count/);
  assert.match(js,/mobile-nav-badge/);
  assert.match(js,/ensureMobileNavStyles/);
- assert.match(js,/mobile-nav-clean\.css\?v=20261216-friendship-nav-1/);
+ assert.match(js,/mobile-nav-clean\.css\?v=20261216-nav-motion-1/);
 });
 test('new CSS removes thick borders and raised active tabs',async()=>{
  const css=await read('mobile-nav-clean.css');
@@ -19,7 +19,7 @@ test('new CSS removes thick borders and raised active tabs',async()=>{
  assert.match(css,/safe-area-inset-bottom/);
  assert.match(css,/:focus-visible/);
  assert.match(css,/@media\(max-width:360px\)/);
- assert.match(await read('index.html'),/js\/mobile-nav\.js\?v=20261216-friendship-nav-1/);
+ assert.match(await read('index.html'),/js\/mobile-nav\.js\?v=20261216-nav-motion-1/);
 });
 
 test('Modern Friendship highlights only the active tab with a readable colored pill and dot',async()=>{
@@ -28,4 +28,17 @@ test('Modern Friendship highlights only the active tab with a readable colored p
  assert.match(css,/\[aria-current=page\] \.mobile-nav-icon\{background:var\(--tab-soft/);
  assert.match(css,/\[aria-current=page\]::after\{content:/);
  assert.match(css,/background:transparent;color:#6C646A/);
+});
+
+test('tap motion is scoped to all five routes and respects reduced motion',async()=>{
+ const css=await read('mobile-nav-clean.css'),js=await read('js/mobile-nav.js');
+ for(const name of ['home','compass','request','lines','chat','head','body'])assert.ok(css.includes('@keyframes stv-nav-'+name));
+ assert.match(css,/prefers-reduced-motion:no-preference/);
+ assert.match(css,/prefers-reduced-motion:reduce/);
+ const motion=js.slice(js.indexOf('function bindNavMotion('),js.indexOf('async function init('));
+ assert.match(motion,/sessionStorage.removeItem\(key\)/);
+ assert.match(motion,/pending.target===location.pathname\+location.search/);
+ assert.match(motion,/event.metaKey\|\|event.ctrlKey/);
+ assert.doesNotMatch(motion,/preventDefault\(|setTimeout\(|location\.assign\(/);
+ assert.match(js,/bindNavMotion\(nav\);\s*if\(!refs.Requests/);
 });
