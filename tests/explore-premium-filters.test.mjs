@@ -22,3 +22,12 @@ test('choice buttons update the actual select and dispatch one bubbling change; 
  buttons[2].dispatchEvent(new Event('click'));assert.equal(changes,1);
  select.value='';sync();assert.equal(buttons[0].pressed,'true');assert.equal(buttons[2].pressed,'false');
 });
+
+test('Explore filter background preserves the shared dropdown arrow',async()=>{
+ const css=await read('explore-premium-filters.css'),html=await read('companions.html');
+ const rule=css.match(/body\.sathivo-2d:not\(\.home-2d\) #filters select,body[^{}]+\{([^}]+)\}/)?.[1];
+ assert.ok(rule);assert.match(rule,/background-color:#fff!important/);assert.doesNotMatch(rule,/(?:^|;)background\s*:/);
+ assert.match(css,/#filters select:not\(\[multiple\]\).*padding-right:38px!important;background-position:right 9px center!important/);
+ assert.match(html,/explore-premium-filters\.css\?v=20261216-chevron-fix-1/);
+ assert.ok(html.indexOf('dropdown-chevron.css')>html.indexOf('explore-premium-filters.css'));
+});

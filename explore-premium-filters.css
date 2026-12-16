@@ -12,7 +12,7 @@ body.sathivo-2d .directory-explore-first .explore-compact-tools #directory-filte
 #filters .premium-filter-location-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:9px}
 #filters .premium-filter-location-grid>div,#filters .premium-filter-state,#filters .premium-filter-choice,#filters .premium-filter-field{min-width:0}
 #filters label:not(.saved-filter){font-size:.76rem;font-weight:650;line-height:1.35;color:#523246;margin:0 0 5px}
-body.sathivo-2d:not(.home-2d) #filters select,body.sathivo-2d:not(.home-2d) #filters input[type=text]{box-sizing:border-box;width:100%;min-width:0;min-height:44px;height:auto;padding:8px 9px;border:1px solid #D9C4D0!important;border-radius:9px!important;background:#fff!important;box-shadow:none;font-size:.82rem!important;line-height:1.35;text-overflow:ellipsis;color:#43283A}
+body.sathivo-2d:not(.home-2d) #filters select,body.sathivo-2d:not(.home-2d) #filters input[type=text]{box-sizing:border-box;width:100%;min-width:0;min-height:44px;height:auto;padding:8px 9px;border:1px solid #D9C4D0!important;border-radius:9px!important;background-color:#fff!important;box-shadow:none;font-size:.82rem!important;line-height:1.35;text-overflow:ellipsis;color:#43283A}
 body.sathivo-2d:not(.home-2d) #filters select:disabled{opacity:.66;color:#766871}
 body.sathivo-2d:not(.home-2d) #filters select:focus-visible,body.sathivo-2d:not(.home-2d) #filters input[type=text]:focus-visible{outline:2px solid #A13A63!important;outline-offset:2px;box-shadow:none!important}
 #filters #city-custom{margin-top:6px}
@@ -30,3 +30,7 @@ body.sathivo-2d:not(.home-2d) #filters .premium-filter-actions .button-outline{b
 body.sathivo-2d:not(.home-2d) #filters .premium-filter-actions .button:active{box-shadow:none!important}
 @media(min-width:760px){body.sathivo-2d .directory-explore-first .explore-compact-tools #directory-filters>#filters{grid-template-columns:repeat(2,minmax(0,1fr));padding:18px;gap:14px 18px}#filters .premium-filter-header,#filters .premium-filter-location,#filters .premium-filter-actions{grid-column:1/-1}#filters .premium-filter-location{display:grid;grid-template-columns:1fr 2fr;gap:8px 12px;align-items:end}#filters .premium-filter-location h2{grid-column:1/-1;margin:0}#filters .premium-filter-location-grid{margin:0}}
 @media(max-width:350px){#filters .premium-choice-buttons button{font-size:.68rem}#filters .premium-filter-location{padding:8px}body.sathivo-2d .directory-explore-first .explore-compact-tools #directory-filters>#filters{padding:10px}}
+
+/* Keep the shared bold chevron visible and leave room for compact filter labels. */
+#filters select:not([multiple]):is(:not([size]),[size="1"]){padding-right:38px!important;background-position:right 9px center!important}
+@media(forced-colors:active){#filters select:not([multiple]):is(:not([size]),[size="1"]){padding-right:12px!important}}
