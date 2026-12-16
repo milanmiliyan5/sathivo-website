@@ -55,7 +55,9 @@ test('Google first profile requires explicit safety declarations; public login p
  const html=await readFile(new URL('../account.html',import.meta.url),'utf8');
  assert.match(profile,/adult_confirmed\.checked=!googleFirst&&/);
  assert.match(profile,/boundaries_accepted\.checked=!googleFirst&&/);
- assert.match(account,/const googleEnabled=authConfig\.accountsEnabled&&location\.origin===new URL\(googleRedirect\)\.origin&&!referralSignupPending/);
+ assert.match(account,/const googleEnabled=authConfig\.accountsEnabled&&location\.origin===new URL\(googleRedirect\)\.origin;/);
+ assert.match(account,/sathivo_referral_google_start/);
+ assert.match(account,/sathivo_referral_google_capture/);
  assert.match(account,/result\.needsSetup/);
  assert.equal((html.match(/data-google-entry hidden/g)||[]).length,2);
  assert.equal((html.match(/data-google-referral hidden/g)||[]).length,2);
