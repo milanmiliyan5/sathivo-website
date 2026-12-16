@@ -90,3 +90,16 @@ html[data-theme=dark] .referral-page{--ref-ink:#f6edf2;--ref-muted:#c4afbb;--ref
 .ref-actual-head,.ref-actual-line{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .ref-actual-head>div{min-width:0;overflow-wrap:anywhere}.ref-actual-head strong{font-size:14px}.ref-actual-line{font-size:12px}
 .ref-actual-status{font-size:11px;font-weight:650;white-space:nowrap;background:var(--ref-soft);color:var(--ref-accent);padding:4px 8px;border-radius:8px}.ref-actual-status[data-status=approved]{color:#26775e;background:#e4f1eb}
+
+/* Actual invitation journey is the primary view; simulation stays collapsed. */
+.ref-journey{padding:14px;box-shadow:0 3px 14px #6b21460a}
+.ref-section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.referral-shell .ref-section-head h2{margin:0;font-size:16px}
+.referral-shell .ref-refresh{display:grid;place-items:center;min-width:40px;min-height:40px;padding:6px;border:1px solid var(--ref-border);border-radius:10px;background:var(--ref-panel);color:var(--ref-brand);cursor:pointer}
+.ref-refresh:disabled{opacity:.5}
+.ref-joined-head{display:flex;align-items:baseline;gap:8px;margin:2px 0 9px}.ref-joined-head strong{font-size:28px;line-height:1.2;color:var(--ref-brand);font-variant-numeric:tabular-nums}.ref-joined-head span{color:var(--ref-muted);font-size:12px}
+.ref-journey #ref-joined-progress{height:8px;margin-bottom:12px}
+.ref-overview{display:grid;grid-template-columns:1fr 1fr 1fr;background:var(--ref-soft);border-radius:12px;padding:10px 4px;margin-bottom:10px;gap:0}.ref-overview>div{padding:0 7px;min-width:0}.ref-overview>div+div{border-left:1px solid var(--ref-border)}.ref-overview small{display:block;color:var(--ref-muted);font-size:10px;line-height:1.25;min-height:25px}.ref-overview strong{display:block;color:var(--ref-ink);font-size:20px;line-height:1.3;font-variant-numeric:tabular-nums}
+.ref-journey .ref-actual-card{border:1px solid var(--ref-border);padding:11px;border-radius:12px;margin:8px 0 10px;gap:8px}.ref-journey .ref-actual-line{padding-top:5px}.ref-actual-status[data-status=pending]{background:#fff2df;color:#8b571b}.ref-actual-status[data-status=rejected]{background:var(--ref-soft);color:var(--ref-muted)}
+.referral-shell .ref-invite-hint{font-size:12px;color:var(--ref-muted);margin:-3px 0 10px}.ref-sim-wallet{margin:10px 0;padding:10px;border-radius:12px;background:var(--ref-soft)}.ref-sim-wallet ul{padding-left:18px;color:var(--ref-muted);font-size:12px}.ref-sim-wallet .ref-stats{margin-bottom:8px}.ref-sim-wallet .ref-stats>div{border-bottom:0}.ref-sim-wallet details{border-top:1px solid var(--ref-border)}
+@media(max-width:340px){.ref-overview>div{padding:0 4px}.ref-overview strong{font-size:18px}}
