@@ -1,0 +1,20 @@
+.referral-launch-dialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:calc(100% - 30px);max-width:360px;max-height:calc(100dvh - 28px);overflow:auto;padding:20px;border:1px solid #ead9e3;border-radius:24px;background:#fff;color:#6b2146;box-shadow:0 18px 70px #35182745;text-align:center;font-family:Inter,system-ui,sans-serif;z-index:9999}
+.referral-launch-dialog::backdrop{background:#26132188}
+.referral-launch-dialog *{box-sizing:border-box}
+.referral-launch-dialog .rln-close{position:absolute;right:12px;top:10px;width:36px;height:36px;border:0;border-radius:50%;background:#fdf6f9;color:#6b2146;font-size:24px;cursor:pointer}
+.referral-launch-dialog .rln-art svg{width:132px;height:114px;display:block;margin:0 auto 6px}
+.referral-launch-dialog .rln-kicker{display:block;font-size:10px;letter-spacing:.08em;font-weight:750;color:#9b4169}
+.referral-launch-dialog h2{font:750 25px/1.14 Inter,system-ui,sans-serif;color:#6b2146;margin:9px 0}
+.referral-launch-dialog p{font-size:13px;color:#79636e;margin:8px 0}
+.referral-launch-dialog .rln-reward{display:block;font-size:38px;line-height:1.2;margin:4px 0 13px;color:#6b2146}
+.referral-launch-dialog .rln-breakdown{padding:10px 12px;border-radius:12px;background:#fdf6f9;text-align:left}
+.referral-launch-dialog .rln-breakdown>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;font-size:12px}
+.referral-launch-dialog .rln-breakdown>div+div{border-top:1px solid #ead9e3}
+.referral-launch-dialog .rln-cta{display:flex;justify-content:center;align-items:center;min-height:46px;margin-top:14px;border-radius:12px;background:#6b2146;color:white;text-decoration:none;font-size:14px;font-weight:700}
+.referral-launch-dialog .rln-later{display:block;margin:6px auto 0;background:none;border:0;color:#79636e;font-size:13px;min-height:40px;cursor:pointer}
+.referral-launch-dialog>small{display:block;font-size:10px;color:#79636e}
+.referral-launch-dialog :is(a,button):focus-visible{outline:2px solid #9b4169;outline-offset:3px}
+html[data-theme=dark] .referral-launch-dialog{background:#211922;border-color:#493541;color:#f6edf2}
+html[data-theme=dark] .referral-launch-dialog :is(h2,.rln-reward){color:#f4d38b}
+html[data-theme=dark] .referral-launch-dialog :is(p,small,.rln-later){color:#c4afbb}
+html[data-theme=dark] .referral-launch-dialog .rln-breakdown{background:#352330}
