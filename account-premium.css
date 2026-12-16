@@ -45,8 +45,6 @@ body.account-premium .account-hub-icon.green{background:#e5efe8;color:#39745b}
 body.account-premium .account-hub-icon.danger{background:#f5e6e7;color:#a04450}
 body.account-premium .account-hub-copy strong{font-size:.9rem;font-weight:650}
 body.account-premium .account-hub-chevron{color:#887680;width:15px;height:15px}
-body.account-premium.account-page.sathivo-2d [data-account-screen="home"] #private-referral-entry{background:#f1e6d7;border-color:#e4d6c3;color:#805925}
-body.account-premium #private-referral-entry .account-hub-icon{background:#f8efe1;color:#805925}
 body.account-premium #private-referral-entry[hidden]{display:none!important}
 body.account-premium.account-page .account-hub-signout{border:1px solid #e4c8ce;background:transparent;color:#a04450;min-height:44px;box-shadow:none}
 body.account-premium .account-hub-footnote{color:#74636a}
@@ -62,3 +60,27 @@ body.account-premium .account-skeleton-icon{width:36px;height:36px;flex-basis:36
  body.account-premium.account-page .account-public-preview-pill{padding:5px 7px;font-size:.66rem}
  body.account-premium .account-identity-name-row{justify-content:flex-start}
 }
+
+/* Private invitation preview. Never shown until the authenticated RPC authorizes it. */
+body.account-premium.account-page.sathivo-2d .account-hub-screen a.account-referral-card{
+ box-sizing:border-box;display:flex;flex-direction:column;gap:10px;margin:0 0 16px;padding:16px;
+ border:1px solid #6b2146;border-radius:16px;background:#6b2146;color:#fff;text-decoration:none;box-shadow:none;min-width:0
+}
+body.account-premium.account-page.sathivo-2d .account-hub-screen a.account-referral-card:hover{background:#6b2146;color:#fff;box-shadow:none;transform:none}
+body.account-premium.account-page.sathivo-2d .account-hub-screen a.account-referral-card:focus-visible{outline:3px solid #9d4269;outline-offset:3px}
+.account-referral-main{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.account-referral-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
+.account-referral-label{font-size:.85rem;font-weight:650;color:#f9dfeb}
+.account-referral-copy>strong{font-size:clamp(1.25rem,5.3vw,1.65rem);font-weight:750;line-height:1.2;color:#fff}
+.account-referral-description{font-size:.76rem;line-height:1.4;color:#f9dfeb}
+.account-referral-gift{width:68px;height:68px;flex:0 0 68px}
+.account-referral-progress-label{display:flex;align-items:center;justify-content:space-between;font-size:.76rem;color:#f9dfeb}
+.account-referral-progress-label strong{color:#fff;font-variant-numeric:tabular-nums}
+.account-referral-card progress{appearance:none;width:100%;height:5px;border:0;border-radius:99px;overflow:hidden;background:#945477;accent-color:#fff;display:block}
+.account-referral-card progress::-webkit-progress-bar{background:#945477;border-radius:99px}
+.account-referral-card progress::-webkit-progress-value{background:#fff;border-radius:99px}
+.account-referral-card progress::-moz-progress-bar{background:#fff;border-radius:99px}
+.account-referral-cta{display:flex;min-height:40px;align-items:center;justify-content:center;gap:8px;border-radius:10px;background:#fff;color:#6b2146;font-size:.88rem;font-weight:750}
+.account-referral-cta svg{width:18px;height:18px}
+.account-referral-test{color:#f9dfeb;font-size:.67rem;text-align:center;line-height:1.4}
+@media(max-width:360px){body.account-premium.account-page.sathivo-2d .account-hub-screen a.account-referral-card{padding:12px}.account-referral-gift{width:56px;height:56px;flex-basis:56px}}
