@@ -435,6 +435,10 @@ form.addEventListener('submit',async event=>{
     if(finish.error||!finish.data)throw Error('Visibility saved, but setup completion could not be recorded. Save again to retry.');
     savedSectionProfile=finish.data;
    }
+    if(visibility.published&&visibility.active&&companion&&data.gender==='female'&&user.app_metadata?.provider==='google'){
+     // The server checks immutable attribution and full eligibility.
+     try{await captureGoogleReferral(client,sessionStorage);await client.rpc('sathivo_referral_claim',{p_code:null});}catch{}
+    }
    message(visibility.published?(visibility.active?'Profile saved and published.':'Profile saved. Public listing is subject to moderation.'):'Profile saved and kept private.');
    if(!companion&&wasNew)window.setTimeout(()=>location.assign('companions.html'),450);
   }else{
