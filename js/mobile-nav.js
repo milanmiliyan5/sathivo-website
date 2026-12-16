@@ -2,9 +2,9 @@ import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
 
 const items=[
   ['Home','./?view=home','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.6l8.5 6.9v9.1a1.4 1.4 0 0 1-1.4 1.4h-5.2v-6.1h-3.8V21H4.9a1.4 1.4 0 0 1-1.4-1.4z"/></svg>'],
-  ['Explore','companions.html','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.6c0 5-8.8 10.9-8.8 10.9S3.2 13.6 3.2 8.6A4.6 4.6 0 0 1 12 6.8a4.6 4.6 0 0 1 8.8 1.8Z"/></svg>'],
-  ['Requests','requests.html','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.8h8.1L20 8.7v10.6a1.7 1.7 0 0 1-1.7 1.7H7a1.7 1.7 0 0 1-1.7-1.7V5.5A1.7 1.7 0 0 1 7 3.8Z"/><path d="M14.7 3.9v5h5M8.6 13h6.8M8.6 16.4h4.6"/></svg>'],
-  ['Chats','chats.html','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.2h16v11.2a2 2 0 0 1-2 2H9l-4.8 2.7.8-4.7H4a2 2 0 0 1-2-2V7.2a2 2 0 0 1 2-2Z"/><path d="M7.2 10.5h9.6M7.2 13.7h6.4"/></svg>'],
+  ['Explore','companions.html','<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2.4 5.2-5.2 2.4 2.4-5.2z"/></svg>'],
+  ['Requests','requests.html','<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4.5" width="14" height="16" rx="2"/><rect x="9" y="2.5" width="6" height="4" rx="1"/><path d="M9 11h6M9 15h6"/></svg>'],
+  ['Chats','chats.html','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.6a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-3.4-.7L3 21l1.6-5.4a8.5 8.5 0 1 1 15.9-4Z"/><path d="M8.5 11h7M8.5 14h4.5"/></svg>'],
   ['Account','account.html','<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.2"/><path d="M5.5 20c.6-3.5 3-5.5 6.5-5.5s5.9 2 6.5 5.5"/></svg>']
 ];
 
@@ -21,7 +21,7 @@ function ensureMobileNavStyles(){
  if(existing)return;
  const link=document.createElement('link');
  link.rel='stylesheet';
- link.href='mobile-nav-clean.css?v=20261124-1';
+ link.href='mobile-nav-clean.css?v=20261216-friendship-nav-1';
  link.dataset.mobileNavClean='true';
  document.head.append(link);
 }
