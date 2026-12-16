@@ -298,7 +298,7 @@ async function refreshAccountActions(user,epoch){
     const {data,error}=await appClient.from('member_profiles')
       .select('display_name,avatar_path,safety_id,gender,adult_confirmed').eq('user_id',user.id).maybeSingle();
     if(error||!current())return;
-    if(data?.safety_id==='STV-FFDDCA24'&&data.gender==='female'&&data.adult_confirmed===true){try{const r=await appClient.rpc('sathivo_referral_status');if(current()&&r.data?.test_mode===true)document.querySelector('#private-referral-entry').hidden=false;}catch{}}
+    if(data?.safety_id==='STV-E5883C60'&&data.gender==='female'&&data.adult_confirmed===true){try{const r=await appClient.rpc('sathivo_referral_status');if(current()&&r.data?.test_mode===true&&r.data?.preview_version===2)document.querySelector('#private-referral-entry').hidden=false;}catch{}}
     const latestName=typeof data?.display_name==='string'?data.display_name.trim():'';
     if(latestName){document.querySelector('#account-name').textContent=latestName;resetAccountPhoto(latestName);}
     const path=data?.avatar_path;
