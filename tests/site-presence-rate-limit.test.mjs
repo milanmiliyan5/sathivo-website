@@ -33,5 +33,5 @@ test('every public page using visitor Presence loads rate-safe code',async()=>{
 });
 
 test('primary pages load visibility-aware tracking',async()=>{
- for(const file of ['index.html','companions.html','companion.html','account.html'])assert.ok((await read(file)).includes('js/site-presence.js?v=20261203-visible-1'),file);
+ for(const file of ['index.html','companions.html','companion.html','account.html'])assert.ok((await read(file)).includes('js/site-presence.js?v=20261216-public-referral-1'),file);
 });
