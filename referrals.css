@@ -186,3 +186,23 @@ html[data-theme=dark] .ref-premium .referral-shell{background:transparent}
 .ref-premium .ref-eligibility-note{display:flex;align-items:flex-start;gap:9px;margin:10px 0;padding:11px 12px;border:1px solid var(--ref-border);border-radius:12px;background:var(--ref-panel);color:var(--ref-ink)}.ref-premium .ref-eligibility-note>svg{width:18px;height:18px;flex:0 0 18px;color:var(--ref-accent);margin-top:1px}.ref-eligibility-note strong{font-size:12px}.ref-eligibility-note p{font-size:12px;line-height:1.45;margin:3px 0 0;color:var(--ref-muted)}
 
 .referral-shell #ref-launch-pending[hidden]{display:none!important}.ref-launch-pending h2{font-size:19px}.ref-launch-pending .ref-eligibility-note{margin:12px 0}.ref-launch-pending .ref-button{width:100%}
+
+/* Upcoming rewards: no amounts or interactive payment controls before launch. */
+.ref-premium .ref-launch-pending{display:grid;gap:12px;margin:12px 0}
+.ref-premium .ref-soon-hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding:26px 20px 24px;gap:8px;margin:0}
+.ref-premium .referral-shell .ref-soon-hero .ref-gold-gift{width:132px;height:136px;flex:0 0 auto;margin:0 auto 4px}
+.ref-premium .ref-soon-hero .ref-soon-eyebrow{font-size:10px;font-weight:750;letter-spacing:1.5px;color:var(--ref-gold)}
+.ref-premium .referral-shell .ref-soon-hero h2{font-size:28px;line-height:1.2;color:#fff;margin:0;font-weight:750}
+.ref-premium .ref-soon-hero .ref-soon-tagline{font-size:15px;color:var(--ref-gold);font-weight:650;margin:2px 0}
+.ref-premium .ref-soon-hero .ref-soon-description{font-size:13px;color:#f6dfe9;line-height:1.5;max-width:260px;margin:0}
+.ref-premium .ref-soon-how{padding:16px;margin:0}
+.ref-premium .ref-soon-how h2{font-size:16px;margin:0 0 12px}
+.ref-premium .ref-soon-how ul{list-style:none;display:grid;gap:12px;padding:0;margin:0}
+.ref-premium .ref-soon-how li{display:flex;align-items:center;gap:12px;margin:0;font-size:13px}
+.ref-premium .ref-soon-icon{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border-radius:10px;color:var(--ref-accent);background:var(--ref-soft)}
+.ref-premium .ref-soon-icon svg,.ref-premium .ref-soon-launch svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ref-premium .ref-soon-rule{border-top:1px solid var(--ref-border);padding-top:12px;margin:14px 0 0;font-size:12px;line-height:1.5;color:var(--ref-muted)}
+.ref-premium .ref-soon-launch{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--ref-soft);color:var(--ref-accent);border-radius:12px;min-height:48px;font-size:14px}
+.ref-premium .ref-soon-footer,.ref-premium .ref-soon-availability{text-align:center;color:var(--ref-muted);font-size:12px;line-height:1.5;margin:0}
+.ref-premium .ref-soon-availability{font-size:11px;margin-top:-8px}
+@media(max-width:360px){.ref-premium .ref-soon-hero{padding:20px 14px}.ref-premium .referral-shell .ref-soon-hero .ref-gold-gift{width:110px;height:114px}.ref-premium .referral-shell .ref-soon-hero h2{font-size:25px}}
