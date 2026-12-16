@@ -305,12 +305,12 @@ async function refreshAccountActions(user,epoch){
       const gate=await appClient.rpc('sathivo_referral_access');
       if(current()&&!gate.error&&gate.data?.eligible===true){
         const card=document.querySelector('#private-referral-entry');
-        card.querySelector('.account-referral-copy strong').textContent='Coming soon';
+        const status=await appClient.rpc('sathivo_referral_status');if(!current())return;const live=!status.error&&status.data?.visible===true&&status.data?.test_mode!==true;card.querySelector('.account-referral-copy strong').textContent=live?'Invite & Earn':'Coming soon';
         card.querySelector('.account-referral-description').textContent='Good friendships. Great rewards.';
         card.querySelector('.account-referral-progress-label').hidden=true;
         card.querySelector('#account-referral-progress').hidden=true;
         card.querySelector('.account-referral-cta').firstChild.textContent='View Details ';
-        card.querySelector('.account-referral-test').textContent='Invitations are not open yet';
+        card.querySelector('.account-referral-test').textContent=live?(status.data.can_invite?'Invite friends · Manual rewards':'View your rewards'):'Invitations are not open yet';
         card.hidden=false;
       }
     }catch{}}
