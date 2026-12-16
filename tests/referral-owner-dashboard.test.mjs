@@ -1,0 +1,5 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
+test('owner referral dashboard separates V2 simulation from disabled live campaign',async()=>{const h=await read('admin.html'),j=await read('js/admin-referrals.js'),s=await read('backend/referral-owner-review-staged.sql');assert.match(h,/₹25 per referral × 3 \+ ₹25 bonus = ₹100 maximum/);assert.match(h,/Minimum simulated withdrawal ₹25/);assert.doesNotMatch(h,/₹35 × 3 \+ ₹45 bonus/);assert.match(h,/id="ref-admin-preview"/);assert.match(h,/Daily active minutes and real signup attribution are not yet available/);assert.match(j,/a.data\?\.role!=='owner'/);assert.match(j,/data.preview_accounts/);assert.match(j,/disabled=!data.launch_ready/);assert.match(j,/confirm\('Have you personally reviewed/);assert.match(s,/perform sathivo_referrals.owner_check\(\)/);assert.match(s,/STV-E5883C60/);assert.match(s,/p.approved\*25/);assert.match(s,/requests_completed/);assert.match(s,/last_recorded_day/);});
