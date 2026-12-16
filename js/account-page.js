@@ -300,15 +300,16 @@ async function refreshAccountActions(user,epoch){
     if(error||!current())return;
     // Eligibility is authoritative on the server and follows profile changes for all current/future members.
     if(data?.gender==='female'&&data.adult_confirmed===true){try{
-      const gate=await appClient.rpc('sathivo_referral_access');
+      const [gate,campaign]=await Promise.all([appClient.rpc('sathivo_referral_access'),appClient.rpc('sathivo_referral_open')]);
       if(current()&&!gate.error&&gate.data?.eligible===true){
         const card=document.querySelector('#private-referral-entry');
-        card.querySelector('.account-referral-copy strong').textContent='Coming soon';
+        const open=!campaign.error&&campaign.data===true;
+        card.querySelector('.account-referral-copy strong').textContent=open?'Invite & Earn':'Coming soon';
         card.querySelector('.account-referral-description').textContent='Good friendships. Great rewards.';
         card.querySelector('.account-referral-progress-label').hidden=true;
         card.querySelector('#account-referral-progress').hidden=true;
         card.querySelector('.account-referral-cta').firstChild.textContent='View Details ';
-        card.querySelector('.account-referral-test').textContent='Invitations are not open yet';
+        card.querySelector('.account-referral-test').textContent=open?'Rewards subject to approval':'Invitations are not open yet';
         card.hidden=false;
       }
     }catch{}}
@@ -522,14 +523,18 @@ window.addEventListener('hashchange', () => {
 // Only an initiated Google PKCE code exchange is accepted; email recovery stays typed OTP only.
 const googleReturn=inspectGoogleReturn(location.href,{getItem:key=>sessionStorage.getItem(key)});
 const referralSignupPending=!!pendingReferralCode();
-const googleEnabled=authConfig.accountsEnabled&&location.origin===new URL(googleRedirect).origin&&!referralSignupPending;
+const googleEnabled=authConfig.accountsEnabled&&location.origin===new URL(googleRedirect).origin;
+const referralTicketKey='sathivo.referral.google.ticket.v1';
 const googleControls=document.querySelectorAll('[data-google-entry]');
 for(const control of googleControls)control.hidden=!googleEnabled;
-for(const note of document.querySelectorAll('[data-google-referral]'))note.hidden=!referralSignupPending;
+for(const note of document.querySelectorAll('[data-google-referral]')){note.hidden=!referralSignupPending;note.textContent='Your invitation can be applied when you create a new account with Google or email.';}
 const googleClient=()=>createGooglePkceClient(globalThis.supabase,authConfig,sessionStorage);
 for(const button of document.querySelectorAll('[data-google-signin]'))button.addEventListener('click',()=>{
  if(!googleEnabled||!appClient||busy)return;
  void run(async()=>{
+  sessionStorage.removeItem(referralTicketKey);
+  const referralCode=pendingReferralCode();
+  if(referralCode){const ticket=await appClient.rpc('sathivo_referral_google_start',{p_code:referralCode});if(ticket.error||!ticket.data)throw Error('Invitation is unavailable. You can continue without a referral using the invitation page.');sessionStorage.setItem(referralTicketKey,ticket.data);}
   const target=await beginGoogle({client:googleClient(),mainAuth:appClient.auth,storage:sessionStorage,backendUrl:authConfig.supabaseUrl});
   if(emailBookingReturnRoute)sessionStorage.setItem('sathivo.returnAfterLogin.v1',emailBookingReturnRoute);
   clearSecrets();window.location.assign(target);
@@ -582,6 +587,8 @@ async function initialize() {
     if(googleReturn.callback){
       try{
         const result=await finishGoogle({client:googleClient(),mainAuth:client.auth,storage:sessionStorage,code:googleReturn.code});
+        const ticket=sessionStorage.getItem(referralTicketKey);
+        if(ticket){try{const capture=await client.rpc('sathivo_referral_google_capture',{p_ticket:ticket});if(!capture.error&&capture.data===true){localStorage.setItem('sathivo.referral.google.member:'+result.user.id,'1');}else{sessionStorage.setItem('sathivo.referral.notice.v1','Your invitation could not be confirmed. Please contact support if you believe this is an error.');}}catch{sessionStorage.setItem('sathivo.referral.notice.v1','Your invitation could not be confirmed. Please contact support.');}finally{sessionStorage.removeItem(referralTicketKey);localStorage.removeItem('sathivo.referral.v1');}}
         if(result.needsSetup){navigating=true;window.location.replace(new URL('profile.html?setup=1',googleRedirect).href);return;}
         const pending=sessionStorage.getItem('sathivo.returnAfterLogin.v1')||'';
         sessionStorage.removeItem('sathivo.returnAfterLogin.v1');

@@ -452,6 +452,8 @@ form.addEventListener('submit',async event=>{
   }
   dirty=profileDraftChanged(savedSectionProfile,currentDraft(),{pendingPhoto:!!$('photo').files[0]})||publishing.hasPendingChanges();
   saveSucceeded=true;updateCompleteness();
+  // Retry server-side attribution immediately after profile eligibility changes.
+  if(user?.app_metadata?.provider==='google'||user?.user_metadata?.referral_code){try{await client.rpc('sathivo_referral_activity');}catch{}}
  }catch(error){
   await publishing.recover();
   if(error.message?.includes('Visibility changed in another session'))showProfileTab('privacy',{record:true});
