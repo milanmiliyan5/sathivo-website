@@ -15,11 +15,12 @@
 .ref-hero-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .ref-hero-top small{font-size:10px;letter-spacing:.07em;font-weight:700;color:#f5dce8}
 .ref-hero-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#ffffff1a}
-.referral-shell .ref-hero h2{font-size:22px;line-height:1.2;font-weight:750;margin:6px 0 9px;color:#fff}
-.ref-hero>strong{display:block;font-size:29px;line-height:1.2;letter-spacing:-.04em;color:#fff}
-.ref-hero>strong span{font-size:16px;letter-spacing:normal;font-weight:650}
-.ref-hero p{font-size:12px;margin-top:7px;color:#f5dce8}
-.ref-preview-label{display:inline-block;margin-top:10px;font-size:10px;color:#f9dfea;border:1px solid #ffffff40;padding:3px 7px;border-radius:6px}
+.referral-shell .ref-hero h2.ref-reward-amount{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 7px;font-size:32px;line-height:1.1;font-weight:750;margin:4px 0 6px;letter-spacing:-.035em;color:#fff}
+.ref-reward-amount span{font-size:14px;letter-spacing:normal;font-weight:600;color:#f9e0ec}
+.referral-shell .ref-hero p{font-size:12px;margin-top:4px;color:#f5dce8;line-height:1.35}
+.referral-shell .ref-hero-description{font-weight:650;color:#fff}
+.referral-shell .ref-hero .ref-reward-breakdown{font-size:11px}
+.ref-preview-label{display:block;margin-top:7px;font-size:10px;color:#f9dfea;line-height:1.4}
 .ref-panel{background:var(--ref-panel);border:1px solid var(--ref-border);min-width:0}
 .referral-shell .ref-panel h2{font-size:15px;font-weight:750;line-height:1.3;margin-bottom:10px;color:var(--ref-ink)}
 .ref-stats{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-bottom:10px}
@@ -72,6 +73,13 @@ html[data-theme=dark] .referral-page{--ref-ink:#f6edf2;--ref-muted:#c4afbb;--ref
 @media(max-width:340px){.referral-page .referral-shell{padding-inline:10px}.ref-milestone{gap:7px}.ref-milestone .ref-value{font-size:15px}}
 
 /* Concise eligibility notes on the private reward preview. */
-.ref-hero-rules{list-style:none;margin:12px 0 0;padding:10px 0 0;border-top:1px solid #ffffff33;display:grid;gap:7px}
-.ref-hero-rules li{display:flex;align-items:flex-start;gap:7px;color:#fff;font-size:12px;line-height:1.45}
+.ref-hero-rules{list-style:none;margin:9px 0 0;padding:7px 0 0;border-top:1px solid #ffffff33;display:grid;gap:4px}
+.ref-hero-rules li{display:flex;align-items:flex-start;gap:6px;color:#fff;font-size:11px;line-height:1.4}
 .referral-shell .ref-hero-rules svg{width:16px;height:16px;flex:0 0 16px;color:#f5dce8;margin-top:1px}
+
+/* Compact private dashboard; preserve accessible controls and bottom navigation clearance. */
+.referral-shell .ref-hero{padding:12px 14px}
+.referral-shell .ref-wallet{padding:10px 12px}
+.ref-wallet .ref-stats{margin-bottom:8px}
+.ref-wallet .ref-stats>div{padding:6px 8px}
+.ref-wallet .ref-stats strong{font-size:20px;margin-top:3px}
