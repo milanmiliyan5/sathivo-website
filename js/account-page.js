@@ -298,7 +298,28 @@ async function refreshAccountActions(user,epoch){
     const {data,error}=await appClient.from('member_profiles')
       .select('display_name,avatar_path,safety_id,gender,adult_confirmed').eq('user_id',user.id).maybeSingle();
     if(error||!current())return;
-    if(data?.safety_id==='STV-E5883C60'&&data.gender==='female'&&data.adult_confirmed===true){try{const r=await appClient.rpc('sathivo_referral_status');if(current()&&!r.error&&r.data?.test_mode===true&&r.data?.preview_version===2){const n=Math.min(3,Math.max(0,Math.trunc(Number(r.data.approved)||0)));document.querySelector('#account-referral-count').textContent=n+'/3';document.querySelector('#account-referral-progress').value=n;document.querySelector('#private-referral-entry').hidden=false;}}catch{}}
+    // Eligibility is authoritative on the server and follows profile changes for all current/future members.
+    if(data?.gender==='female'&&data.adult_confirmed===true){try{
+      const gate=await appClient.rpc('sathivo_referral_access');
+      if(current()&&!gate.error&&gate.data?.eligible===true){
+        const card=document.querySelector('#private-referral-entry');
+        const preview=gate.data?.preview===true;
+        let status=null;
+        if(preview){const result=await appClient.rpc('sathivo_referral_status');if(!result.error&&result.data?.test_mode===true&&result.data?.preview_version===2)status=result.data;}
+        if(current()){
+          const isTest=!!status,n=isTest?Math.min(3,Math.max(0,Math.trunc(Number(status.approved)||0))):0;
+          card.querySelector('.account-referral-copy strong').textContent=isTest?'Earn up to ₹100':'Coming soon';
+          card.querySelector('.account-referral-description').textContent=isTest?'Invite 3 female friends. Grow together.':'For female companions with a published profile.';
+          card.querySelector('.account-referral-progress-label').hidden=!isTest;
+          card.querySelector('#account-referral-progress').hidden=!isTest;
+          card.querySelector('.account-referral-cta').firstChild.textContent=isTest?'Invite Friends ':'View Details ';
+          card.querySelector('.account-referral-test').textContent=isTest?'Private test · No real payouts':'Invitations are not open yet';
+          document.querySelector('#account-referral-count').textContent=n+'/3';
+          document.querySelector('#account-referral-progress').value=n;
+          card.hidden=false;
+        }
+      }
+    }catch{}}
     const latestName=typeof data?.display_name==='string'?data.display_name.trim():'';
     if(latestName){document.querySelector('#account-name').textContent=latestName;resetAccountPhoto(latestName);}
     const path=data?.avatar_path;
