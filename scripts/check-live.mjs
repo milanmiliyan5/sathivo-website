@@ -1,5 +1,6 @@
 // Read-only public production smoke test. Never signs up users or sends messages.
 import {readdir,readFile} from 'node:fs/promises';
+import {execFileSync} from 'node:child_process';
 import {authConfig} from '../js/auth-config.js';
 const base='https://sathivo.co/';
 async function request(url,options={}){
@@ -15,13 +16,26 @@ const localSitemap=await readFile('sitemap.xml','utf8');
 const publishedSitemap=await (await request(new URL('sitemap.xml',base))).text();
 const listed=xml=>new Set([...xml.matchAll(/<loc>(https:\/\/sathivo\.co\/[^<]*)<\/loc>/g)].map(m=>m[1]));
 const pending=new Set([...listed(localSitemap)].filter(url=>!listed(publishedSitemap).has(url)));
+// Private, noindex pages are intentionally absent from the sitemap.
+ // Only a PR may defer a newly added private page which did not exist at its
+ // verified base commit. Existing pages and all main-branch checks stay strict.
+const prBase=process.env.GITHUB_EVENT_NAME==='pull_request'?process.env.SATHIVO_PR_BASE_SHA:'';
+const basePages=prBase?new Set(execFileSync('git',['ls-tree','--name-only',prBase],{encoding:'utf8'}).trim().split('\n')):null;
 const pages=(await readdir('.')).filter(p=>p.endsWith('.html'));
 for(const page of pages){
  if(pending.has(new URL(page,base).href)){
   console.log('SKIP pending new public page deployment',page);
   continue;
  }
- const r=await request(new URL(page,base));
+ const r=await fetch(new URL(page,base),{signal:AbortSignal.timeout(20000)});
+ if(r.status===404&&basePages&&!basePages.has(page)){
+  const local=await readFile(page,'utf8');
+  if(/<meta name="robots" content="noindex(?:,nofollow)?">/i.test(local)&&/<title>[^<]+<\/title>/i.test(local)){
+   console.log('SKIP pending new private page deployment',page);
+   continue;
+  }
+ }
+ if(!r.ok)throw Error('/'+page+': HTTP '+r.status);
  const html=await r.text();
  if(!html.includes('<html')||!/<title>[^<]+<\/title>/i.test(html))throw Error(page+': invalid HTML');
  console.log('HTTP OK',page);
