@@ -1,5 +1,5 @@
 import {showCompletedBookingRating} from './booking-rating-dialog.js?v=20261122-1';
-import {renderBookingProgress,renderCompactRates,renderCompactPaymentNote} from './booking-progress.js?v=20261124-compact-booking-cards-1';
+import {renderBookingProgress,renderCompactRates,renderCompactPaymentNote} from './booking-progress.js?v=20261216-free-rate-1';
 import {offerCompletionFeedback} from './feedback-prompt.js?v=20261119-feedback-1';
 import {confirmCompletion,appendRecoveryControls,runRecovery,completionState,completionLabel,submitCompletion} from './booking-recovery.js?v=20261124-companion-completion-1';
 import {withCurrentBookingNames} from './booking-name-sync.js?v=20261030-1';
@@ -114,7 +114,7 @@ function receivedCard(r){
  if(r.note)n.append(el('p',r.note,'booking-note'));
  const a=el('div',undefined,'booking-actions');
  if(r.status==='pending'){
-  const accept=el('button',r.offered_hourly_rate?'Accept ₹'+Number(r.offered_hourly_rate).toLocaleString('en-IN')+'/hr':'Accept request','button button-primary'),decline=el('button','Decline request','button button-outline');
+  const accept=el('button',r.offered_hourly_rate===0?'Accept free request':r.offered_hourly_rate?'Accept ₹'+Number(r.offered_hourly_rate).toLocaleString('en-IN')+'/hr':'Accept request','button button-primary'),decline=el('button','Decline request','button button-outline');
   accept.onclick=()=>{n.classList.add('request-accepting');accept.disabled=decline.disabled=true;void update(r.id,'accepted')};
   decline.onclick=()=>{if(confirm('Decline this booking request?')){accept.disabled=decline.disabled=true;void update(r.id,'declined')}};a.append(accept,decline);
  }else if(r.status==='accepted'){

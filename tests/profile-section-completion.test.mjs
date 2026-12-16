@@ -65,3 +65,13 @@ test('render uses persisted ticks rather than the current draft or pending switc
  assert.doesNotMatch(render,/currentCompletion\(|hasPendingChanges\(/);
  assert.match(js,/const done=currentCompletion\(\)/);
 });
+
+ test('explicit zero is complete but absent or invalid rates are not',()=>{
+  const free={...saved,hourly_rate:0};
+  assert.deepEqual(profileSectionCompletion(free,{...free,hourly_rate:'0'}),all);
+  assert.equal(profileSectionCompletion(free,{...free,hourly_rate:200}).companion,false);
+  assert.equal(profileSectionCompletion(free,{...free,hourly_rate:''}).companion,false);
+  for(const rate of [null,undefined,'','   ',-1,0.5,100001,NaN]){
+   const invalid={...saved,hourly_rate:rate};assert.equal(profileSectionCompletion(invalid,invalid).companion,false);
+  }
+ });

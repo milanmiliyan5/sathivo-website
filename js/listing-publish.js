@@ -18,7 +18,7 @@ export function publicationProblem(p){
  if(!p.adult_confirmed||!p.boundaries_accepted)return 'Confirm and save your safety declarations before publishing.';
  if(String(p.bio||'').trim().length<20)return 'Write a bio of at least 20 characters before publishing.';
  if(!Array.isArray(p.categories)||!p.categories.length)return 'Choose at least one activity before publishing.';
- if(!Number.isInteger(p.hourly_rate)||p.hourly_rate<1||p.hourly_rate>100000)return 'Set a valid hourly companionship rate before publishing.';
+ if(!Number.isInteger(p.hourly_rate)||p.hourly_rate<0||p.hourly_rate>100000)return 'Set a valid hourly companionship rate before publishing.';
  if(!p.avatar_path)return 'Add a profile photo or choose a Sathivo avatar before publishing.';
  return '';
 }

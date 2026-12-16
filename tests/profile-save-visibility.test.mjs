@@ -14,7 +14,10 @@ test('visibility is private by default and gender stays optional',()=>{
 });
 test('publication requires existing safety and profile eligibility',()=>{
  const p={profile_kind:'companion',adult_confirmed:true,boundaries_accepted:true,bio:'A friendly companion for walks.',categories:['coffee'],hourly_rate:100,avatar_path:'builtin:male-1'};
- assert.equal(publicationProblem(p),'');for(const patch of [{adult_confirmed:false},{boundaries_accepted:false},{bio:'short'},{categories:[]},{hourly_rate:0},{avatar_path:null},{profile_kind:'customer'}])assert.ok(publicationProblem({...p,...patch}));
+ assert.equal(publicationProblem(p),'');
+ for(const rate of [0,1,100000])assert.equal(publicationProblem({...p,hourly_rate:rate}),'');
+ for(const rate of [null,undefined,'','0',-1,0.5,100001,NaN])assert.ok(publicationProblem({...p,hourly_rate:rate}));
+ for(const rate of [0,100])for(const patch of [{adult_confirmed:false},{boundaries_accepted:false},{bio:'short'},{categories:[]},{avatar_path:null},{profile_kind:'customer'}])assert.ok(publicationProblem({...p,hourly_rate:rate,...patch}));
 });
 test('single explicit save, no dialog or separate update button',async()=>{
  const html=await read('profile.html'),page=await read('js/profile-page.js'),publish=await read('js/listing-publish.js');

@@ -36,7 +36,7 @@ function formatted(iso) {
 function offered(row){
   const raw=row.offered_hourly_rate??row.listed_hourly_rate;
   const amount=Number(raw);
-  return Number.isFinite(amount)&&amount>0?'₹'+amount.toLocaleString('en-IN')+'/hr':'Offer to be discussed';
+  return raw!=null&&amount===0?'Free':Number.isFinite(amount)&&amount>0?'₹'+amount.toLocaleString('en-IN')+'/hr':'Offer to be discussed';
 }
 function iconLine(icon,label){
   const line=el('div','sbi-line');line.append(el('span','sbi-line-icon',icon),el('span','',label));return line;

@@ -2,9 +2,9 @@ import {profileActivityIcon} from './profile-activity-icons.js?v=20261215-1';
 import {requestNewProfileAge} from './age-screening.js?v=20261211-2';
 import {bioContainsRestrictedContent,bioModerationMessage} from './bio-moderation.js?v=20261210-2';
 import {createProfileScrollReset} from './profile-scroll.js?v=20261125-profile-scroll-1';
-import {profileSectionCompletion,savedProfileTicks,nextProfileStage,stageAfterSave,availableProfileTabs,profileDraftChanged} from './profile-section-completion.js?v=20261125-persistent-ticks-1';
+import {profileSectionCompletion,savedProfileTicks,nextProfileStage,stageAfterSave,availableProfileTabs,profileDraftChanged} from './profile-section-completion.js?v=20261216-free-rate-staged-1';
 import {experienceCategoryGroups,experienceCategories,experienceLabel,experienceSafetyNote,experienceVisual} from './experience-categories.js?v=20261123-pastels-1';
-import { setupPublishing,publicationProblem } from './listing-publish.js?v=20261129-visibility-audit-1';
+import { setupPublishing,publicationProblem } from './listing-publish.js?v=20261216-free-rate-staged-1';
 import {districtsByState,statesAndUTs} from './india-districts.js?v=20261015-1';
 import { authConfig } from './auth-config.js?v=20260926-1';
 import { getSathivoClient } from './supabase-client.js?v=20261025-polish-1';
@@ -256,6 +256,17 @@ function setSectionDisabled(id,disabled){
  section.hidden=disabled;
  section.querySelectorAll('input,select,textarea,button').forEach(control=>{control.disabled=disabled;});
 }
+function isFreeRate(){return $('companionship_rate_mode').value==='free';}
+function syncRateUI(){
+ const companion=isCompanionKind(),free=isFreeRate();
+ $('paid-rate-details').hidden=free;
+ $('free-rate-details').hidden=!free;
+ $('hourly_rate').disabled=!companion||free;
+ $('hourly_rate').required=companion&&!free;
+}
+function validPaidRate(value){
+ return String(value??'').trim()!==''&&Number.isInteger(Number(value))&&Number(value)>=1&&Number(value)<=100000;
+}
 function syncModeUI(){
  syncKindPicker();
  const companion=isCompanionKind();
@@ -263,7 +274,7 @@ function syncModeUI(){
  setSectionDisabled('companion-photo-section',!companion);
  setSectionDisabled('companion-bio-section',!companion);
  setSectionDisabled('companion-details-section',!companion);
- $('hourly_rate').required=companion;
+ syncRateUI();
  $('publication').hidden=!companion;
  if(!profileSaving)setSaveFeedback('idle');
  for(const name of ['companion','privacy'])$('profile-tab-'+name).hidden=!companion;
@@ -280,7 +291,7 @@ function currentDraft(){
  return {
   profile_kind:$('profile_kind').value,display_name:$('display_name').value,gender:$('gender').value,
   location_id:$('location_id').value,city_name:$('city_name').value,languages:$('languages').value,interests:$('interests').value,
-  avatar_path:avatarPath,bio:$('bio').value,meeting_mode:$('meeting_mode').value,availability:$('availability').value,hourly_rate:$('hourly_rate').value,
+  avatar_path:avatarPath,bio:$('bio').value,meeting_mode:$('meeting_mode').value,availability:$('availability').value,hourly_rate:isFreeRate()?'0':$('hourly_rate').value,
   categories:[...form.querySelectorAll('[name=categories]:checked')].map(input=>input.value),
   adult_confirmed:form.elements.adult_confirmed.checked,boundaries_accepted:form.elements.boundaries_accepted.checked
  };
@@ -313,7 +324,7 @@ function updateCompleteness(){
   [...form.querySelectorAll('[name=categories]')].some(x=>x.checked),
   $('availability').value.trim().length>0,
   !!avatarPath||!!$('photo').files[0],
-  Number($('hourly_rate').value)>=1
+  isFreeRate()||validPaidRate($('hourly_rate').value)
  );
  const name=$('display_name').value.trim()||'Your profile';
  $('profile-summary-name').textContent=name;
@@ -332,7 +343,7 @@ function showSystemInfo(p){
  $('joined-date').textContent=joined?'Member since '+new Intl.DateTimeFormat('en-IN',{month:'short',year:'numeric'}).format(new Date(joined)):'';
 }
 form.addEventListener('input',e=>{if(e.target.name==='profile_kind_choice')return;if(!profileSaving)setSaveFeedback('idle');dirty=true;updateCompleteness();syncBioModeration();});
-form.addEventListener('change',e=>{if(e.target.name==='profile_kind_choice')return;if(e.target.id==='profile_kind')syncModeUI();else{if(e.target.id==='gender')publishing?.syncMode();updateCompleteness();}});
+form.addEventListener('change',e=>{if(e.target.name==='profile_kind_choice')return;if(e.target.id==='profile_kind')syncModeUI();else{if(e.target.id==='companionship_rate_mode')syncRateUI();if(e.target.id==='gender')publishing?.syncMode();updateCompleteness();}});
 window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
 async function showPhoto(path) {
   const builtIn=avatarAsset(path);
@@ -366,7 +377,7 @@ form.addEventListener('submit',async event=>{
  if(section==='companion'){
   if(!draft.categories.length){fail('Choose at least one activity.','companion');return;}
   const rate=Number(draft.hourly_rate);
-  if(!Number.isInteger(rate)||rate<1||rate>100000){fail('Set a valid hourly rate between ₹1 and ₹1,00,000.','companion',$('hourly_rate'));return;}
+  if(isFreeRate()?rate!==0:!validPaidRate(draft.hourly_rate)){fail('Choose Free or set a valid hourly rate between ₹1 and ₹1,00,000.','companion',$('hourly_rate'));return;}
  }
  if(section==='privacy'&&(!draft.adult_confirmed||!draft.boundaries_accepted)){fail('Confirm both safety declarations.','privacy');return;}
  const wasNew=!hadSavedProfile;
@@ -470,7 +481,9 @@ async function init(){
     savedSectionProfile=p?{...p}:null;
     if(p){
       for(const name of ['display_name','profile_kind','gender','bio','languages','interests','meeting_mode','availability'])$(name).value=p[name]||'';
-      $('hourly_rate').value=p.hourly_rate||'';
+      $('companionship_rate_mode').value=p.hourly_rate===0?'free':'paid';
+      $('hourly_rate').value=p.hourly_rate>0?p.hourly_rate:'';
+      syncRateUI();
       const loc=locations.find(r=>r.id===p.location_id);
       if(loc){
         $('state').value=loc.state;districts();$('district').value=loc.district;
