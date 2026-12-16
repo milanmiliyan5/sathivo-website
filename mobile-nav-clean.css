@@ -12,17 +12,25 @@
  body .mobile-bottom-nav>a,
  body.home-2d .mobile-bottom-nav>a:not(.button),
  body.sathivo-2d:not(.home-2d) .mobile-bottom-nav>a{
-  min-height:52px;padding:5px 1px;gap:4px;border:0;border-radius:12px;
-  box-shadow:none;transform:none;background:transparent;color:#786872;
+  min-height:60px;padding:3px 1px 8px;gap:3px;border:0;border-radius:12px;
+  box-shadow:none;transform:none;background:transparent;color:#6C646A;
   transition:background-color .16s ease,color .16s ease,transform .14s ease;
  }
  body .mobile-bottom-nav>a[aria-current=page],
  body.home-2d .mobile-bottom-nav>a[aria-current=page],
  body.sathivo-2d:not(.home-2d) .mobile-bottom-nav>a[aria-current=page]{
-  background:#f9e8f0;color:#993d65;border:0;box-shadow:none;transform:none;
+  background:transparent;color:var(--tab-ink,#6B2146);border:0;box-shadow:none;transform:none;
  }
  body .mobile-bottom-nav>a[aria-current=page] .mobile-nav-icon{transform:none}
- body .mobile-bottom-nav .mobile-nav-icon{width:23px;height:23px}
+ body .mobile-bottom-nav .mobile-nav-icon{width:46px;max-width:100%;height:32px;border-radius:999px;display:grid;place-items:center;background:transparent;color:inherit}
+ body .mobile-bottom-nav>a[href='./?view=home']{--tab-ink:#88512D;--tab-soft:#F8EBDD}
+ body .mobile-bottom-nav>a[href='companions.html']{--tab-ink:#9C2858;--tab-soft:#F8E0EB}
+ body .mobile-bottom-nav>a[href='requests.html']{--tab-ink:#8C591A;--tab-soft:#F9EDD4}
+ body .mobile-bottom-nav>a[href='chats.html']{--tab-ink:#226B50;--tab-soft:#E1F2E9}
+ body .mobile-bottom-nav>a[href='account.html']{--tab-ink:#62508C;--tab-soft:#EEE7F8}
+ body .mobile-bottom-nav>a[aria-current=page] .mobile-nav-icon{background:var(--tab-soft,#F5E3EB);color:var(--tab-ink,#6B2146)}
+ body .mobile-bottom-nav>a[aria-current=page] small{font-weight:750;color:inherit}
+ body .mobile-bottom-nav>a[aria-current=page]::after{content:'';position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:currentColor;pointer-events:none}
  body .mobile-bottom-nav .mobile-nav-icon svg{width:22px;height:22px;stroke-width:1.85}
  body .mobile-bottom-nav small,
  body.home-2d .mobile-bottom-nav small,
@@ -43,7 +51,7 @@
  body.sathivo-2d:not(.home-2d) .mobile-bottom-nav,
  body:has(.compact-header) .mobile-bottom-nav{left:7px;right:7px;gap:1px;padding:5px 4px;border-radius:17px}
  body .mobile-bottom-nav>a,
- body.home-2d .mobile-bottom-nav>a:not(.button){min-height:50px;padding-inline:0}
+ body.home-2d .mobile-bottom-nav>a:not(.button){min-height:59px;padding-inline:0}
  body .mobile-bottom-nav small,
  body.home-2d .mobile-bottom-nav small,
  body:has(.compact-header) .mobile-bottom-nav small{font-size:9px}
