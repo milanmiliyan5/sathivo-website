@@ -1,0 +1,16 @@
+/* Consistent Option 1 chevron on native single-choice dropdowns. */
+body select:not([multiple]):is(:not([size]),[size="1"]){
+  -webkit-appearance:none;
+  appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M5 9l7 7 7-7' fill='none' stroke='%236B2146' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important;
+  background-position:right 16px center!important;
+  background-size:24px 24px!important;
+  padding-right:52px!important;
+}
+body select:not([multiple]):is(:not([size]),[size="1"]):disabled{cursor:default}
+@media(forced-colors:active){
+  body select:not([multiple]):is(:not([size]),[size="1"]){
+    -webkit-appearance:auto;appearance:auto;background-image:none!important;padding-right:12px!important;
+  }
+}
