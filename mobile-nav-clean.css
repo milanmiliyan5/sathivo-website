@@ -85,3 +85,23 @@
  body.sathivo-2d .site-header .container:is(.compact-header,.nav-wrap)>.notification-shortcut .notification-badge[hidden]{display:none!important}
  body.sathivo-2d .site-header .container:is(.compact-header,.nav-wrap)>.notification-shortcut:focus-visible{outline:2px solid #6b2146;outline-offset:3px}
 }
+
+/* Intentional tap-only icon motion; no animation on ordinary page loads. */
+@media(max-width:640px) and (prefers-reduced-motion:no-preference){
+ body .mobile-bottom-nav>a.nav-motion .mobile-nav-icon svg{overflow:visible;transform-origin:center}
+ body .mobile-bottom-nav>a.nav-motion[href='./?view=home'] svg{animation:stv-nav-home .48s ease both}
+ body .mobile-bottom-nav>a.nav-motion[href='companions.html'] svg path{transform-origin:12px 12px;animation:stv-nav-compass .55s cubic-bezier(.2,.7,.2,1) both}
+ body .mobile-bottom-nav>a.nav-motion[href='requests.html'] svg{animation:stv-nav-request .4s ease both}
+ body .mobile-bottom-nav>a.nav-motion[href='requests.html'] svg path{animation:stv-nav-lines .45s ease both}
+ body .mobile-bottom-nav>a.nav-motion[href='chats.html'] svg{animation:stv-nav-chat .45s ease both}
+ body .mobile-bottom-nav>a.nav-motion[href='account.html'] svg circle{transform-origin:12px 8.2px;animation:stv-nav-head .45s ease both}
+ body .mobile-bottom-nav>a.nav-motion[href='account.html'] svg path{transform-origin:12px 17px;animation:stv-nav-body .45s ease both}
+}
+@keyframes stv-nav-home{0%,100%{transform:translateY(0)}35%{transform:translateY(-4px) scale(.94,1.08)}65%{transform:translateY(1px) scale(1.08,.94)}}
+@keyframes stv-nav-compass{0%{transform:rotate(0)}65%{transform:rotate(385deg)}100%{transform:rotate(360deg)}}
+@keyframes stv-nav-request{0%,100%{transform:translateY(0)}40%{transform:translateY(-3px)}}
+@keyframes stv-nav-lines{0%{stroke-dasharray:20;stroke-dashoffset:20;opacity:0}100%{stroke-dasharray:20;stroke-dashoffset:0;opacity:1}}
+@keyframes stv-nav-chat{0%,100%{transform:rotate(0) scale(1)}30%{transform:rotate(-10deg) scale(1.13)}65%{transform:rotate(5deg) scale(.98)}}
+@keyframes stv-nav-head{0%,100%{transform:translateY(0)}40%{transform:translateY(-3px) scale(1.12)}}
+@keyframes stv-nav-body{0%,100%{transform:scale(1)}45%{transform:scale(1.05)}}
+@media(prefers-reduced-motion:reduce){body .mobile-bottom-nav>a.nav-motion .mobile-nav-icon svg,body .mobile-bottom-nav>a.nav-motion .mobile-nav-icon svg *{animation:none!important}}

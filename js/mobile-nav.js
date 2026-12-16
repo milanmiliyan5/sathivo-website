@@ -21,9 +21,47 @@ function ensureMobileNavStyles(){
  if(existing)return;
  const link=document.createElement('link');
  link.rel='stylesheet';
- link.href='mobile-nav-clean.css?v=20261216-friendship-nav-1';
+ link.href='mobile-nav-clean.css?v=20261216-nav-motion-1';
  link.dataset.mobileNavClean='true';
  document.head.append(link);
+}
+
+
+/* Replay the selected icon after normal multi-page navigation, without delaying links. */
+function bindNavMotion(nav){
+ const key='sathivo.nav.motion.v1';
+ const reduce=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const mobile=()=>window.matchMedia('(max-width:640px)').matches;
+ const play=link=>{
+  if(reduce()||!mobile())return;
+  link.classList.remove('nav-motion');
+  void link.offsetWidth;
+  link.classList.add('nav-motion');
+ };
+ try{
+  const raw=sessionStorage.getItem(key);
+  sessionStorage.removeItem(key);
+  if(raw&&!reduce()&&mobile()){
+   const pending=JSON.parse(raw);
+   const age=Date.now()-pending.at;
+   if(age>=0&&age<10000&&pending.target===location.pathname+location.search){
+    const active=nav.querySelector('a[aria-current="page"]');
+    if(active)play(active);
+   }
+  }
+ }catch{}
+ nav.addEventListener('click',event=>{
+  const link=event.target.closest('a');
+  if(!link||link.parentElement!==nav||event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||link.hasAttribute('download')||(link.target&&link.target!=='_self')||reduce()||!mobile())return;
+  const target=new URL(link.href,location.href);
+  if(target.origin!==location.origin)return;
+  play(link);
+  try{sessionStorage.setItem(key,JSON.stringify({target:target.pathname+target.search,at:Date.now()}));}catch{}
+ });
+ // A restored page should never replay an old animation on back/forward.
+ window.addEventListener('pageshow',event=>{
+  if(event.persisted)nav.querySelectorAll('.nav-motion').forEach(link=>link.classList.remove('nav-motion'));
+ });
 }
 
 async function init(){
@@ -65,6 +103,7 @@ async function init(){
 
   document.body.append(nav);
   }
+  bindNavMotion(nav);
   if(!refs.Requests||!refs.Chats)return;
 
   try{
