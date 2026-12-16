@@ -55,3 +55,6 @@ body.explore-premium:not(.saved-companions-view) #results .companion-skeleton .c
  body.explore-premium:not(.saved-companions-view) .explore-compact-tools .top-companions-link{font-size:.73rem}
 }
 @media(prefers-reduced-motion:reduce){body.explore-premium:not(.saved-companions-view) #results .companion-skeleton .skeleton-block,body.explore-premium:not(.saved-companions-view) #results .companion-skeleton .card-copy i{animation:none}}
+
+/* Free companionship is differentiated by text color only. */
+body.explore-premium.sathivo-2d:not(.saved-companions-view) .directory #results .companion-card .companion-card-rate.is-free-rate{color:#16803D}
