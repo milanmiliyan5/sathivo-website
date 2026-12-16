@@ -6,9 +6,9 @@ test('all tabs use static shared CSS loaded last and cache-busted JS',async()=>{
  const pages=['index.html','account.html','companions.html','companion.html','profile.html','bookings.html','requests.html','chats.html','notifications.html','referrals.html'];
  for(const p of pages){
   const h=await read(p);
-  assert.match(h,/mobile-nav-clean\.css\?v=20261216-nav-motion-1/);
-  assert.match(h,/js\/mobile-nav\.js\?v=20261216-nav-motion-1/);
-  assert.equal((h.match(/mobile-nav-clean\.css\?v=20261216-nav-motion-1/g)||[]).length,1,p);
+  assert.match(h,/mobile-nav-clean\.css\?v=20261216-bell-position-1/);
+  assert.match(h,/js\/mobile-nav\.js\?v=20261216-bell-position-1/);
+  assert.equal((h.match(/mobile-nav-clean\.css\?v=20261216-bell-position-1/g)||[]).length,1,p);
   assert.ok(h.lastIndexOf('mobile-nav-clean.css')>h.lastIndexOf('site-2d.css'),p+' styles must load after theme');
  }
  const js=await read('js/mobile-nav.js');

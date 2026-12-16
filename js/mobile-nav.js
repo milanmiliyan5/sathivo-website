@@ -21,7 +21,7 @@ function ensureMobileNavStyles(){
  if(existing)return;
  const link=document.createElement('link');
  link.rel='stylesheet';
- link.href='mobile-nav-clean.css?v=20261216-nav-motion-1';
+ link.href='mobile-nav-clean.css?v=20261216-bell-position-1';
  link.dataset.mobileNavClean='true';
  document.head.append(link);
 }

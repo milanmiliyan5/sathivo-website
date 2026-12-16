@@ -78,7 +78,8 @@
   stroke-linecap:round;stroke-linejoin:round;
  }
  body.sathivo-2d .site-header .container:is(.compact-header,.nav-wrap)>.notification-shortcut .notification-badge{
-  top:-5px;right:-5px;min-width:19px;height:19px;box-sizing:border-box;
+  position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;box-sizing:border-box;
+  display:inline-grid;place-items:center;padding:0 3px;line-height:1;white-space:nowrap;z-index:1;pointer-events:none;
   border:2px solid #fcf9f4;background:#6b2146;color:#fff;font-size:.6rem;
   box-shadow:none;font-variant-numeric:tabular-nums;
  }
