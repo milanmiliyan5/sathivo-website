@@ -230,16 +230,18 @@ function portrait(row){
  return n;
 }
 function trustChips(row,compact=false){const n=el('div',undefined,'trust-chips'+(compact?' compact':''));if(row.email_verified_at)n.append(el('span','✓ Email verified'));if(row.adult_confirmed)n.append(el('span','18+ self-declared'));if(row.boundaries_accepted)n.append(el('span','Platonic boundaries'));return n;}
-function rateText(rate){return Number(rate)>0?'₹'+Number(rate).toLocaleString('en-IN')+' / hour':'Rate not set'}
+function validListingRate(rate){return rate!=null&&String(rate).trim()!==''&&Number.isInteger(Number(rate))&&Number(rate)>=0&&Number(rate)<=100000}
+function freeListingRate(rate){return validListingRate(rate)&&Number(rate)===0}
+function rateText(rate){return freeListingRate(rate)?'Free':Number(rate)>0?'₹'+Number(rate).toLocaleString('en-IN')+' / hour':'Rate not set'}
 function cardRate(rate){
  const n=el('strong',undefined,'rate-chip companion-card-rate');
  const amount=Number(rate);
  if(Number.isFinite(amount)&&amount>0){
   n.append(el('span','₹'+amount.toLocaleString('en-IN'),'companion-rate-amount'),el('span','/ hour','companion-rate-unit'));
- }else n.textContent='Rate not set';
+ }else n.textContent=freeListingRate(rate)?'Free':'Rate not set';
  return n;
 }
-function totalFor(rate,minutes){return Number(rate)>0?Math.round(Number(rate)*Number(minutes)/60):null}
+function totalFor(rate,minutes){return validListingRate(rate)?Math.round(Number(rate)*Number(minutes)/60):null}
 function hasCompanionRating(row){
  const n=Number(row.review_count),stars=Number(row.average_rating);
  return Number.isSafeInteger(n)&&n>0&&Number.isFinite(stars)&&stars>=1&&stars<=5;
@@ -401,7 +403,7 @@ function savedCard(row){
  copy.append(el('h2',row.display_name),el('p',row.city_name||locationName(row.location_id),'saved-location'));
  const activities=(Array.isArray(row.categories)?row.categories:[]).map(experienceLabel);
  if(activities.length)copy.append(el('p',activities.join(' · '),'saved-activities'));
- copy.append(el('strong',Number(row.hourly_rate)>0?'₹'+Number(row.hourly_rate).toLocaleString('en-IN')+'/hr':'Rate not set','saved-rate'));
+ copy.append(el('strong',freeListingRate(row.hourly_rate)?'Free':Number(row.hourly_rate)>0?'₹'+Number(row.hourly_rate).toLocaleString('en-IN')+'/hr':'Rate not set','saved-rate'));
  link.append(portrait(row),copy);
  const button=favoriteButton(row);button.classList.add('saved-row-heart');button.classList.toggle('saved',favoriteIds.has(row.public_id));
  button.setAttribute('aria-label','Remove '+row.display_name+' from saved companions');
@@ -572,7 +574,7 @@ function bookingChoices(label,name,options,initial){
 }
 function profileBookingAction(r,access){
  const wrap=el('div',undefined,'profile-booking-action');
- if(['own','checking','unavailable'].includes(access)||!Number(r.hourly_rate)||!r.categories?.length||!['online','in-person','both'].includes(r.meeting_mode)){
+ if(['own','checking','unavailable'].includes(access)||!validListingRate(r.hourly_rate)||!r.categories?.length||!['online','in-person','both'].includes(r.meeting_mode)){
   const button=el('button','Book Now','button button-outline own-booking-disabled');
   button.type='button';button.disabled=true;
   wrap.append(button);
@@ -599,7 +601,7 @@ function bookingForm(r,access='checking'){
  if(['own','checking','unavailable'].includes(access))return disabledBookingPanel(wrap,access);
  wrap.classList.add('booking-compact');
  wrap.append(el('h2','Booking Details'),bookingPersonSummary(r));
- if(!Number(r.hourly_rate)||!r.categories?.length||!['online','in-person','both'].includes(r.meeting_mode)){wrap.append(el('p','This companion has not set a rate yet, so new booking requests are temporarily unavailable.','payment-note'));return wrap;}
+ if(!validListingRate(r.hourly_rate)||!r.categories?.length||!['online','in-person','both'].includes(r.meeting_mode)){wrap.append(el('p','This companion has not set a rate yet, so new booking requests are temporarily unavailable.','payment-note'));return wrap;}
  if(access==='guest'||!currentUser){const a=el('a','Sign in to send a request ↗','button button-primary');a.href='account.html#login';wrap.append(a);return wrap;}
  const form=document.createElement('form'),grid=el('div',undefined,'booking-grid');
  const category=document.createElement('select');category.required=true;r.categories.forEach(v=>category.add(new Option(experienceLabel(v),v)));
@@ -614,10 +616,11 @@ function bookingForm(r,access='checking'){
  };
  date.addEventListener('change',updateMinimum);date.addEventListener('focus',updateMinimum);time.addEventListener('focus',updateMinimum);updateMinimum();
  const duration=bookingChoices('Duration','booking-duration',[['30','30m'],['60','1 hr'],['90','90m'],['120','2 hr'],['180','3 hr']],'60');
- const offer=document.createElement('input');offer.type='number';offer.min='1';offer.max='100000';offer.step='1';offer.inputMode='numeric';offer.required=true;offer.value=String(r.hourly_rate);offer.placeholder='Hourly offer';
+ const free=freeListingRate(r.hourly_rate);
+ const offer=document.createElement('input');offer.type='number';offer.min='1';offer.max='100000';offer.step='1';offer.inputMode='numeric';offer.required=!free;offer.disabled=free;offer.value=String(r.hourly_rate);offer.placeholder='Hourly offer';
  const estimate=el('strong','', 'booking-total-amount');estimate.setAttribute('aria-live','polite');
  const length=el('small','', 'booking-total-duration');
- const updateEstimate=()=>{const rate=Number(offer.value),mins=Number(duration.value),valid=Number.isInteger(rate)&&rate>=1&&rate<=100000&&mins>0;estimate.textContent=valid?'₹'+totalFor(rate,mins).toLocaleString('en-IN'):'—';length.textContent=mins+' minutes';};
+ const updateEstimate=()=>{const rate=Number(offer.value),mins=Number(duration.value),valid=(free?rate===0:offer.value.trim()!==''&&Number.isInteger(rate)&&rate>=1&&rate<=100000)&&mins>0;estimate.textContent=free?'Free':valid?'₹'+totalFor(rate,mins).toLocaleString('en-IN'):'—';length.textContent=mins+' minutes';};
  offer.addEventListener('input',updateEstimate);duration.inputs.forEach(input=>input.addEventListener('change',updateEstimate));updateEstimate();
  const bookingSafety=el('p','','booking-category-safety');bookingSafety.setAttribute('role','note');
  const refreshBookingSafety=()=>{bookingSafety.textContent=experienceSafetyNote(category.value);};
@@ -625,12 +628,12 @@ function bookingForm(r,access='checking'){
  const note=document.createElement('textarea');note.maxLength=1000;note.rows=2;note.placeholder='Anything about your plan…';
  const field=(label,input,full=false,helper='')=>{const box=el('div',undefined,'booking-field'+(full?' full':'')),lab=el('label',label);lab.append(input);box.append(lab);if(helper)box.append(el('small',helper,'booking-helper'));return box;};
  const schedule=el('div',undefined,'booking-field full booking-schedule');schedule.append(field('Date',date),field('Time',time));
- grid.append(field('Activity',category,true),mode.field,schedule,duration.field,field('Hourly offer (₹)',offer,true),field('Note (optional)',note,true));
+ grid.append(field('Activity',category,true),mode.field,schedule,duration.field);if(!free)grid.append(field('Hourly offer (₹)',offer,true));grid.append(field('Note (optional)',note,true));
  const total=el('div',undefined,'booking-total'),amount=el('div',undefined,'booking-total-copy'),fees=el('div',undefined,'booking-total-fees');
  amount.append(el('small','Estimated total'),estimate);fees.append(el('strong','₹0 platform fee'),length);total.append(amount,fees);
  const payment=el('details',undefined,'booking-safety-details');
  payment.append(el('summary','Payment & Safety'),el('p','Sathivo does not collect, manage or process payments, hold funds, issue refunds or provide payment protection. Pay directly by UPI or cash; verify the recipient and amount. Never share UPI PINs, passwords, OTPs or your exact home address. For in-person plans, meet in a public place.'));
- form.append(grid,total,bookingSafety,payment,el('p','Pay directly to the companion. No payment protection.','booking-payment-short'));
+ form.append(grid,total,bookingSafety,payment,el('p',free?'No companionship fee. Agree separately on travel, food and tickets.':'Pay directly to the companion. No payment protection.','booking-payment-short'));
  const row=el('div',undefined,'booking-submit-row'),b=el('button','Send Request','button button-primary'),status=el('p','', 'field-hint');b.type='submit';status.setAttribute('role','status');row.append(b,status);form.append(row,el('p','Booking confirmed only after acceptance.','booking-confirmation-note'));
  const bookingOwner=currentUser.id;
  form.onsubmit=async e=>{
@@ -640,8 +643,8 @@ function bookingForm(r,access='checking'){
   if(!chosen||chosen<bookingMinimum()){status.textContent='Choose a date and time at least 30 minutes from now.';date.focus();return}
   if(!mode.value||!duration.value){status.textContent='Choose a meeting type and duration.';return}
   b.disabled=true;status.textContent='Sending request…';
-  try{const iso=chosen.toISOString();const offerRate=Number(offer.value);
-   if(!Number.isInteger(offerRate)||offerRate<1||offerRate>100000){status.textContent='Enter a valid hourly offer between ₹1 and ₹1,00,000.';offer.focus();b.disabled=false;return}
+  try{const iso=chosen.toISOString();const offerRate=free?0:Number(offer.value);
+   if(!free&&(offer.value.trim()===''||!Number.isInteger(offerRate)||offerRate<1||offerRate>100000)){status.textContent='Enter a valid hourly offer between ₹1 and ₹1,00,000.';offer.focus();b.disabled=false;return}
    const identity=await client.auth.getUser();if(identity.error||identity.data?.user?.id!==bookingOwner)throw Error('Sign in again before sending this request.');
    const {data,error}=await client.rpc('create_booking_request_with_offer',{p_companion_public_id:r.public_id,p_category:category.value,p_meeting_mode:mode.value,p_requested_for:iso,p_duration_minutes:Number(duration.value),p_note:note.value.trim(),p_offer_hourly_rate:offerRate});if(error)throw error;if(!data)throw Error('Booking confirmation unavailable. Check your bookings before retrying.');status.textContent='Request sent. Notifying the companion…';await sendBookingPush(client,data,'request');status.textContent='Request sent. Opening your bookings…';location.href='bookings.html?id='+encodeURIComponent(data)+'&booked=1'
   }catch(err){status.textContent=err.message||'Could not send request.';b.disabled=false;}

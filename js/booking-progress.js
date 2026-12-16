@@ -12,7 +12,7 @@ export function renderBookingProgress(booking,{compact=false}={}){
  const known=new Set(['pending','accepted','declined','cancelled','completed']);
  if(!known.has(status))return null;
 
- const wasAccepted=Boolean(booking.agreed_hourly_rate);
+ const wasAccepted=booking.agreed_hourly_rate!=null;
  const resolved={
   pending:{
    states:['complete','waiting','locked'],
@@ -98,9 +98,9 @@ export function renderCompactRates(booking,mine){
   [mine?'Your offer':'Customer offer',booking.offered_hourly_rate,'offer'],
   ['Agreed',booking.agreed_hourly_rate,'agreed']
  ]){
-  if(value==null||!Number.isFinite(Number(value))||Number(value)<=0)continue;
+  if(value==null||!Number.isFinite(Number(value))||Number(value)<0)continue;
   const item=make('div',undefined,'compact-rate compact-rate-'+tone);
-  item.append(make('small',label),make('strong','₹'+Number(value).toLocaleString('en-IN')+'/hr'));
+  item.append(make('small',label),make('strong',Number(value)===0?'Free':'₹'+Number(value).toLocaleString('en-IN')+'/hr'));
   box.append(item);
  }
  return box.childNodes.length?box:null;
