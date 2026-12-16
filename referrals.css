@@ -163,3 +163,22 @@ html[data-theme=dark] .ref-premium .referral-shell{background:transparent}
 .ref-withdrawal-records{padding:0;margin:0 0 8px;list-style:none}.ref-withdraw-record{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:8px 0}.ref-withdraw-record>small{grid-column:1;grid-row:2}.ref-withdraw-status{grid-column:2;grid-row:1/3;align-self:center;font-size:11px;color:var(--ref-approved,#26775e)}
 .referral-shell .ref-withdraw-dialog{position:fixed;inset:0;margin:auto;width:calc(100% - 28px);max-width:400px;max-height:calc(100dvh - 30px);overflow:auto;border:1px solid var(--ref-border);border-radius:20px;background:var(--ref-panel);color:var(--ref-ink);padding:18px;box-shadow:0 16px 55px #35182740;z-index:9999}
 .ref-withdraw-dialog::backdrop{background:#25131e88}.ref-withdraw-dialog form{display:grid;gap:10px;margin:0;padding:0;border:0;background:transparent}.ref-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.referral-shell .ref-dialog-head h2{font-size:18px;margin:0}.referral-shell .ref-dialog-head button{width:40px;min-height:40px;padding:4px}.ref-withdraw-amount{background:var(--ref-soft);border-radius:12px;padding:12px;text-align:center}.ref-withdraw-amount strong{display:block;font-size:30px;color:var(--ref-approved,#26775e)}.ref-withdraw-dialog label{font-size:12px;font-weight:650}.referral-shell .ref-withdraw-dialog input{width:100%;min-height:44px;border:1px solid var(--ref-border);border-radius:9px;background:var(--ref-soft);color:var(--ref-ink);padding:10px;font:inherit}.ref-withdraw-dialog #ref-withdraw-result:empty{display:none}.ref-withdraw-dialog #ref-withdraw-result{font-size:12px;color:var(--ref-muted)}
+
+/* One compact reward wallet; real signup test totals never mix with demo withdrawal funds. */
+.ref-premium .ref-compact-wallet{border:1px solid var(--ref-border);border-radius:14px;padding:12px;margin-bottom:16px;background:var(--ref-panel)}
+.referral-shell .ref-wallet-heading{display:flex;align-items:center;gap:8px;font-size:15px;margin:0 0 10px;color:var(--ref-ink)}
+.ref-wallet-heading svg{color:var(--ref-accent)}
+.ref-premium .ref-compact-wallet .ref-simple-rewards{gap:0;margin:0 0 10px}
+.ref-premium .ref-compact-wallet .ref-simple-rewards>div{padding:0 8px 0 0;border:0;border-radius:0;background:transparent}
+.ref-premium .ref-compact-wallet .ref-simple-rewards>div+div{padding:0 0 0 12px;border-left:1px solid var(--ref-border)}
+.ref-premium .ref-compact-wallet .ref-simple-rewards svg{display:none}
+.ref-premium .ref-compact-wallet .ref-simple-rewards strong{font-size:24px}
+.ref-premium .ref-compact-wallet .ref-withdraw-preview{border:0;border-top:1px solid var(--ref-border);border-radius:0;padding:10px 0 0;margin:0;background:transparent}
+.ref-premium .ref-compact-wallet .ref-withdraw-head{gap:8px;margin-bottom:8px}
+.ref-premium .ref-compact-wallet .ref-withdraw-head strong{font-size:20px}
+.ref-premium .ref-compact-wallet .ref-withdraw-head small{font-size:12px}
+.ref-premium .ref-compact-wallet .ref-withdraw-preview details{margin-top:8px}
+.ref-premium .ref-compact-wallet .ref-withdraw-preview details summary{padding-block:9px}
+.ref-premium .ref-history .ref-simple-how>div{margin:10px 0;display:flex;align-items:center}
+.ref-premium .ref-history .ref-simple-how .ref-how-copy p{margin:2px 0 0}
+.ref-premium .ref-sim-wallet p{margin:0 0 6px}
