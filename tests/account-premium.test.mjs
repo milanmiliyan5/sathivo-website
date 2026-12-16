@@ -27,7 +27,7 @@ test('private invite card sits immediately after account identity and remains ga
  assert.ok(home.indexOf('account-hub-identity')<home.indexOf('id="private-referral-entry"'));
  assert.ok(home.indexOf('id="private-referral-entry"')<home.indexOf('aria-label="Your account"'));
  assert.match(home,/id="private-referral-entry"[^>]*hidden/);
- assert.match(home,/Earn up to ₹100/);assert.match(home,/Private test · No real payouts/);
+ assert.match(home,/Earn up to ₹100/);assert.match(home,/Invite 3 female friends\. Grow together\./);assert.match(home,/Private test · No real payouts/);
  assert.match(home,/id="account-referral-progress" max="3" value="0"/);
  assert.match(j,/safety_id==='STV-E5883C60'&&data.gender==='female'&&data.adult_confirmed===true/);
  assert.match(j,/current\(\)&&!r.error&&r.data\?\.test_mode===true&&r.data\?\.preview_version===2/);
