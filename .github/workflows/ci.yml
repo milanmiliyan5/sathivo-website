@@ -28,4 +28,9 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run check:static
+      - name: Isolated free booking PostgreSQL regression
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres createdb sathivo_free_rate_ci
+          sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d sathivo_free_rate_ci -f tests/free-companionship-db.sql
       - run: npm run check:live
