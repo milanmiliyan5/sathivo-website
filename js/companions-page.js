@@ -238,7 +238,10 @@ function cardRate(rate){
  const amount=Number(rate);
  if(Number.isFinite(amount)&&amount>0){
   n.append(el('span','₹'+amount.toLocaleString('en-IN'),'companion-rate-amount'),el('span','/ hour','companion-rate-unit'));
- }else n.textContent=freeListingRate(rate)?'Free':'Rate not set';
+ }else if(freeListingRate(rate)){
+  n.textContent='Free';
+  n.classList.add('is-free-rate');
+ }else n.textContent='Rate not set';
  return n;
 }
 function totalFor(rate,minutes){return validListingRate(rate)?Math.round(Number(rate)*Number(minutes)/60):null}
