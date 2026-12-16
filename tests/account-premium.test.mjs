@@ -5,7 +5,7 @@ const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
 test('premium Account groups existing actions without changing permissions',async()=>{
  const html=await read('account.html'),css=await read('account-premium.css');
  const home=html.split('data-account-screen="home"')[1].split('data-account-screen="public-preview"')[0];
- assert.match(html,/account-premium\.css\?v=20261215-1/);
+ assert.match(html,/account-premium\.css\?v=20261216-invite-card-1/);
  assert.match(css,/:is\(\.account-hub-active,\.auth-pending\)\{color-scheme:light;background:#fcf9f4/);
  assert.match(home,/account-identity-name-row"><strong id="account-name">[^<]+<\/strong><button class="account-public-preview-pill"/);
  for(const id of ['account-name','account-email','account-email-verification','account-avatar-photo','private-referral-entry','signout'])assert.equal((home.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
@@ -19,4 +19,17 @@ test('premium Account groups existing actions without changing permissions',asyn
  assert.doesNotMatch(sk,/account-email|private-referral-entry|data-account-open/);
  assert.doesNotMatch(css,/data-panel="login"|google-signin|prefers-color-scheme:dark/);
  assert.doesNotMatch(await read('profile.html'),/account-premium\.css/);
+});
+
+test('private invite card sits immediately after account identity and remains gated',async()=>{
+ const h=await read('account.html'),j=await read('js/account-page.js'),c=await read('account-premium.css');
+ const home=h.split('data-account-screen="home"')[1].split('data-account-screen="public-preview"')[0];
+ assert.ok(home.indexOf('account-hub-identity')<home.indexOf('id="private-referral-entry"'));
+ assert.ok(home.indexOf('id="private-referral-entry"')<home.indexOf('aria-label="Your account"'));
+ assert.match(home,/id="private-referral-entry"[^>]*hidden/);
+ assert.match(home,/Earn up to ₹100/);assert.match(home,/Private test · No real payouts/);
+ assert.match(home,/id="account-referral-progress" max="3" value="0"/);
+ assert.match(j,/safety_id==='STV-E5883C60'&&data.gender==='female'&&data.adult_confirmed===true/);
+ assert.match(j,/current\(\)&&!r.error&&r.data\?\.test_mode===true&&r.data\?\.preview_version===2/);
+ assert.match(c,/#private-referral-entry\[hidden\]\{display:none!important\}/);
 });
