@@ -13,13 +13,17 @@ export function renderPublicRewards(root,client,data,refresh){
  const entries=Array.isArray(data.referrals)?data.referrals:[],records=Array.isArray(data.payouts)?data.payouts:[];
  const approved=Math.max(0,Math.min(3,Number(data.approved)||0));
  const hero=el('section',undefined,'ref-hero rp-hero');
+ const eligibilityLabel=el('div',undefined,'rp-female-label');eligibilityLabel.append(icon('person'),el('span','Female Members Only'));hero.append(eligibilityLabel);
  const main=el('div',undefined,'ref-simple-hero'),copy=el('div');
  copy.append(el('small','FRIENDSHIP REWARDS','rp-kicker'),el('p','Earn up to','ref-up-to'),el('h2','₹100','ref-reward-amount'));
  main.append(copy);
  // Reuse the original premium golden gift artwork, not the demo UI or controls.
  const gift=document.querySelector('#ref-content .ref-gold-gift')?.cloneNode(true);if(gift)main.append(gift);
  const breakdown=el('div',undefined,'rp-breakdown');breakdown.append(amount('Per approved friend','₹25'),amount('Completion bonus','+ ₹25'));
- hero.append(main,el('p','Invite friends. Make connections. Get rewarded.','rp-tagline'),breakdown);root.append(hero);
+ hero.append(main,el('p','Invite your female friends. Make connections. Get rewarded.','rp-tagline'),breakdown);root.append(hero);
+ const eligibility=panel('Who can participate?','shield'),requirements=el('ul',undefined,'rp-eligibility');
+ for(const text of ['Female members aged 18+','Become a Companion or Both','Published and eligible companion profile']){const item=el('li');item.append(icon('check'),el('span',text));requirements.append(item);}
+ eligibility.append(requirements);root.append(eligibility);
  const wallet=panel('My Rewards','wallet'),balances=el('div',undefined,'rp-balances');
  balances.append(amount('Total earned',rupees(data.earned)),amount('Available balance',rupees(data.available),'rp-available'));wallet.append(balances);
  const minimum=Math.max(25,Number(data.minimum)||25);
