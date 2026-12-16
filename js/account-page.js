@@ -303,21 +303,13 @@ async function refreshAccountActions(user,epoch){
       const gate=await appClient.rpc('sathivo_referral_access');
       if(current()&&!gate.error&&gate.data?.eligible===true){
         const card=document.querySelector('#private-referral-entry');
-        const preview=gate.data?.preview===true;
-        let status=null;
-        if(preview){const result=await appClient.rpc('sathivo_referral_status');if(!result.error&&result.data?.test_mode===true&&result.data?.preview_version===2)status=result.data;}
-        if(current()){
-          const isTest=!!status,n=isTest?Math.min(3,Math.max(0,Math.trunc(Number(status.approved)||0))):0;
-          card.querySelector('.account-referral-copy strong').textContent=isTest?'Earn up to ₹100':'Coming soon';
-          card.querySelector('.account-referral-description').textContent=isTest?'Invite 3 female friends. Grow together.':'For female companions with a published profile.';
-          card.querySelector('.account-referral-progress-label').hidden=!isTest;
-          card.querySelector('#account-referral-progress').hidden=!isTest;
-          card.querySelector('.account-referral-cta').firstChild.textContent=isTest?'Invite Friends ':'View Details ';
-          card.querySelector('.account-referral-test').textContent=isTest?'Private test · No real payouts':'Invitations are not open yet';
-          document.querySelector('#account-referral-count').textContent=n+'/3';
-          document.querySelector('#account-referral-progress').value=n;
-          card.hidden=false;
-        }
+        card.querySelector('.account-referral-copy strong').textContent='Coming soon';
+        card.querySelector('.account-referral-description').textContent='Good friendships. Great rewards.';
+        card.querySelector('.account-referral-progress-label').hidden=true;
+        card.querySelector('#account-referral-progress').hidden=true;
+        card.querySelector('.account-referral-cta').firstChild.textContent='View Details ';
+        card.querySelector('.account-referral-test').textContent='Invitations are not open yet';
+        card.hidden=false;
       }
     }catch{}}
     const latestName=typeof data?.display_name==='string'?data.display_name.trim():'';
