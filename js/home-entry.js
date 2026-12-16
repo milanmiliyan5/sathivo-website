@@ -10,7 +10,7 @@ export function profileReady(p){
    ||p.adult_confirmed!==true||p.boundaries_accepted!==true)return false;
  if(p.profile_kind==='customer')return true;
  return text(p.bio,20)&&Array.isArray(p.categories)&&p.categories.length>0
-   &&Number.isInteger(p.hourly_rate)&&p.hourly_rate>=1&&p.hourly_rate<=100000&&text(p.avatar_path,1);
+   &&Number.isInteger(p.hourly_rate)&&p.hourly_rate>=0&&p.hourly_rate<=100000&&text(p.avatar_path,1);
 }
 export async function resolveEntry(client){
  const session=await client.auth.getSession();
