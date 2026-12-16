@@ -182,3 +182,5 @@ html[data-theme=dark] .ref-premium .referral-shell{background:transparent}
 .ref-premium .ref-history .ref-simple-how>div{margin:10px 0;display:flex;align-items:center}
 .ref-premium .ref-history .ref-simple-how .ref-how-copy p{margin:2px 0 0}
 .ref-premium .ref-sim-wallet p{margin:0 0 6px}
+
+.ref-premium .ref-eligibility-note{display:flex;align-items:flex-start;gap:9px;margin:10px 0;padding:11px 12px;border:1px solid var(--ref-border);border-radius:12px;background:var(--ref-panel);color:var(--ref-ink)}.ref-premium .ref-eligibility-note>svg{width:18px;height:18px;flex:0 0 18px;color:var(--ref-accent);margin-top:1px}.ref-eligibility-note strong{font-size:12px}.ref-eligibility-note p{font-size:12px;line-height:1.45;margin:3px 0 0;color:var(--ref-muted)}
