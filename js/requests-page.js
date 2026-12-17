@@ -1,3 +1,4 @@
+import {createCustomerProfileButton,createRequestProfileShareButton,closeRequestProfileDialog} from './request-customer-profile.js?v=20261217-1';
 import {showCompletedBookingRating} from './booking-rating-dialog.js?v=20261122-1';
 import {renderBookingProgress,renderCompactRates,renderCompactPaymentNote} from './booking-progress.js?v=20261216-free-rate-1';
 import {offerCompletionFeedback} from './feedback-prompt.js?v=20261119-feedback-1';
@@ -53,6 +54,7 @@ function writeRequestHistory(mode='replaceState',fromMenu=false){
  history[mode]({sathivoRequests:{view,fromMenu}},'',location.href);
 }
 function showMenu(){
+ closeRequestProfileDialog();
  view=null;
  if(!requestsReady){setRequestLoading(true);return;}
  $('request-detail').hidden=true;$('request-menu').hidden=false;$('status').textContent='';
@@ -63,6 +65,7 @@ function focusRequestMenu(){
 }
 function openView(next,{focus=true,record=true}={}){
  if(!Object.hasOwn(viewNames,next)||requestBackPending)return;
+ closeRequestProfileDialog();
  const fromMenu=view===null;
  const previous=requestHistory(history.state);
  view=next;
@@ -108,7 +111,7 @@ function syncRequestCounts(){
 function receivedCard(r){
  const n=el('article',undefined,'booking-card request-card booking-card-compact');n.id='request-'+r.id;n.dataset.bookingStatus=r.status;
  const top=el('div',undefined,'booking-top'),identity=el('div',undefined,'request-identity'),avatar=el('span',(r.customer_display_name||'S').trim().slice(0,1).toUpperCase(),'request-avatar'),left=el('div');
- left.append(el('h2',r.customer_display_name||'Sathivo member'),el('div',undefined,'booking-meta'));left.lastChild.append(el('span','Received by you'),el('span',r.category),el('span',r.meeting_mode==='in-person'?'In person':'Online'),el('span',fmt(r.requested_for)),el('span',r.duration_minutes+' min'));identity.append(avatar,left);top.append(identity,el('span',r.status,'status-pill'));n.append(top);
+ left.append(el('h2',r.customer_display_name||'Sathivo member'));if(r.status==='pending')left.append(createCustomerProfileButton(client,r));const meta=el('div',undefined,'booking-meta');left.append(meta);meta.append(el('span','Received by you'),el('span',r.category),el('span',r.meeting_mode==='in-person'?'In person':'Online'),el('span',fmt(r.requested_for)),el('span',r.duration_minutes+' min'));identity.append(avatar,left);top.append(identity,el('span',r.status,'status-pill'));n.append(top);
  const progress=renderBookingProgress(r,{compact:true});if(progress)n.append(progress);
  const price=renderCompactRates(r,false);if(price)n.append(price);
  if(r.note)n.append(el('p',r.note,'booking-note'));
@@ -131,6 +134,7 @@ function sentCard(r){
  const n=el('article',undefined,'booking-card request-card booking-card-compact');n.id='request-'+r.id;n.dataset.bookingStatus=r.status;
  const top=el('div',undefined,'booking-top'),left=el('div');
  left.append(el('h2',r.companion_display_name||'Sathivo companion'));
+ if(r.status==='pending')left.append(createRequestProfileShareButton(client,r));
  const meta=el('div',undefined,'booking-meta');
  meta.append(el('span','Sent by you'));
  if(r.category)meta.append(el('span',r.category));
@@ -219,6 +223,8 @@ async function readRequests(){
  reviewLookupOk=!reviews.error;
  reviewedBookings=new Set((reviews.data||[]).map(r=>r.booking_id));
  requestsReady=true;
+ // Close a profile preview if the pending request is no longer available.
+ closeRequestProfileDialog(rows.filter(r=>r.status==='pending').map(r=>r.id));
  const newlyCompleted=rows.some(r=>r.companion_id===user.id&&r.status==='completed'&&prior.some(p=>p.id===r.id&&p.status==='accepted'));
  if(newlyCompleted)offerCompletionFeedback(user);
  if(linkedRequestId&&!linkedRequestChecked){
@@ -306,5 +312,5 @@ async function init(){try{
  }catch(e){finishRequestLoadingError(e)}}
 window.addEventListener('online',scheduleRequestRefresh);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleRequestRefresh();});
-window.addEventListener('pagehide',()=>{requestDisposed=true;clearTimeout(requestTimer);if(channel)void client.removeChannel(channel)});
+window.addEventListener('pagehide',()=>{closeRequestProfileDialog();requestDisposed=true;clearTimeout(requestTimer);if(channel)void client.removeChannel(channel)});
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});void init();
