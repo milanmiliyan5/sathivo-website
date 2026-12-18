@@ -9,6 +9,43 @@ export function relayConfiguration(data){
  if(!Array.isArray(iceServers)||!iceServers.length||iceServers.some(s=>!s.username||!s.credential||!Array.isArray(s.urls)||!s.urls.length||s.urls.some(u=>!/^turns?:[^\s]+$/i.test(u))))throw Error('Private relay is unavailable.');
  return {iceServers,iceTransportPolicy:'relay'};
 }
+// Use only relayed ICE candidates. A slow/unreachable alternate TURN transport
+// must not discard a valid allocation on another advertised transport.
+export async function gatherRelayDescription(peer,description,{timeoutMs=18000,settleMs=2000}={}){
+ const read=()=>{
+  const sdp=peer.localDescription?.sdp;
+  const candidates=(sdp||'').split(/\r?\n/).filter(line=>line.startsWith('a=candidate:'));
+  if(candidates.some(line=>!/ typ relay(?: |$)/.test(line)))throw Error('Private relay is unavailable.');
+  return candidates.length?sdp:null;
+ };
+ await peer.setLocalDescription(description);
+ if(peer.iceGatheringState==='complete'){
+  const ready=read();if(!ready)throw Error('Could not reach private relay. Try another network.');return ready;
+ }
+ return new Promise((resolve,reject)=>{
+  let finished=false,deadline=null,settle=null;
+  const finish=(error,sdp)=>{
+   if(finished)return;finished=true;clearTimeout(deadline);clearTimeout(settle);
+   for(const event of ['icecandidate','icegatheringstatechange','signalingstatechange'])peer.removeEventListener(event,check);
+   if(error)reject(error);else resolve(sdp);
+  };
+  const complete=()=>{
+   try{const ready=read();if(ready)finish(null,ready);else finish(Error('Could not reach private relay. Try another network.'));}
+   catch(error){finish(error);}
+  };
+  const check=()=>{
+   if(finished)return;
+   try{
+    if(peer.signalingState==='closed'){finish(Error('Call cancelled.'));return;}
+    const ready=read();
+    if(peer.iceGatheringState==='complete'){complete();return;}
+    if(ready&&settle===null)settle=setTimeout(complete,settleMs);
+   }catch(error){finish(error);}
+  };
+  for(const event of ['icecandidate','icegatheringstatechange','signalingstatechange'])peer.addEventListener(event,check);
+  deadline=setTimeout(complete,timeoutMs);check();
+ });
+}
 export function mountVideoCall({client,bookingId,canUse,partnerName,report}){
  const $=id=>document.getElementById(id), controls=$('chat-video-controls'),off=$('chat-peer-video-off'),
   callButton=$('chat-video-start'),receive=$('chat-video-receive'),dialog=$('chat-video-dialog'),local=$('chat-video-local'),
@@ -29,7 +66,7 @@ export function mountVideoCall({client,bookingId,canUse,partnerName,report}){
  }
  function closeCall(message=''){
   stopLocal();
-  if(message){const n=$('chat-video-feedback');n.textContent=message;n.hidden=false;setTimeout(()=>{if(n.textContent===message)n.hidden=true;},4500);}
+  if(message){const n=$('chat-video-feedback');n.textContent=message;n.hidden=false;setTimeout(()=>{if(n.textContent===message)n.hidden=true;},12000);}
  }
  function render(){
   const visible=canUse()&&available&&!disposed;
@@ -108,10 +145,12 @@ export function mountVideoCall({client,bookingId,canUse,partnerName,report}){
  }
  async function prepare(token){
   if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection)throw Error('Video calls are not supported in this browser.');
-  const config=await relay();if(token!==epoch||disposed||!canUse())throw Error('Call cancelled.');
+  display('Allow camera and microphone…');
   const media=await navigator.mediaDevices.getUserMedia({audio:true,video:{width:{ideal:480},height:{ideal:360},frameRate:{ideal:20,max:24}}});
   if(token!==epoch||disposed||!canUse()){media.getTracks().forEach(t=>t.stop());throw Error('Call cancelled.');}
-  stream=media;local.srcObject=stream;const peer=new RTCPeerConnection(config);pc=peer;
+  stream=media;local.srcObject=stream;display('Connecting to private relay…');
+  const config=await relay();if(token!==epoch||disposed||!canUse())throw Error('Call cancelled.');
+  const peer=new RTCPeerConnection(config);pc=peer;
   media.getTracks().forEach(track=>peer.addTrack(track,media));
   peer.ontrack=e=>{if(pc===peer){remote.srcObject=e.streams[0]||new MediaStream([e.track]);void remote.play().catch(()=>{});}};
   peer.onconnectionstatechange=()=>{
@@ -123,20 +162,6 @@ export function mountVideoCall({client,bookingId,canUse,partnerName,report}){
   };
   return peer;
  }
- async function gather(peer,description){
-  await peer.setLocalDescription(description);
-  if(peer.iceGatheringState!=='complete')await new Promise((resolve,reject)=>{
-   const done=()=>{clearTimeout(timer);peer.removeEventListener('icegatheringstatechange',change);};
-   const change=()=>{if(peer.iceGatheringState==='complete'){done();resolve();}};
-   const timer=setTimeout(()=>{done();reject(Error('Could not reach private relay.'));},12000);
-   peer.addEventListener('icegatheringstatechange',change);change();
-  });
-  const sdp=peer.localDescription?.sdp;
-  if(!sdp||!/a=candidate:.* typ relay(?: |\r|\n|$)/m.test(sdp))throw Error('Could not reach private relay.');
-  // Do not signal unexpected non-relay candidates.
-  if(sdp.split(/\r?\n/).some(s=>s.startsWith('a=candidate:')&&!/ typ relay(?: |$)/.test(s)))throw Error('Private relay is unavailable.');
-  return sdp;
- }
  async function start(incoming=false){
   if(busy||!available||!canUse()||(!incoming&&(state?.peer_receive!==true||state?.call)))return;
   const incomingCall=incoming?state?.call:null;if(incoming&&(!incomingCall?.offer||!state?.receive))return;
@@ -146,7 +171,8 @@ export function mountVideoCall({client,bookingId,canUse,partnerName,report}){
   try{
    const peer=await prepare(token);
    if(incoming)await peer.setRemoteDescription({type:'offer',sdp:incomingCall.offer});
-   const sdp=await gather(peer,incoming?await peer.createAnswer():await peer.createOffer());
+   display('Connecting to private relay…');
+   const sdp=await gatherRelayDescription(peer,incoming?await peer.createAnswer():await peer.createOffer());
    if(token!==epoch||disposed||!canUse())throw Error('Call cancelled.');
    const result=await request(incoming?'answer':'start',incoming?{p_call:incomingCall.id,p_sdp:sdp}:{p_sdp:sdp});
    if(!result?.call?.owned)throw Error('Call is no longer available.');
@@ -155,7 +181,7 @@ export function mountVideoCall({client,bookingId,canUse,partnerName,report}){
    setupDeadline=0;
   }catch(error){
    if(token===epoch){if(incoming&&incomingCall?.id)void request('decline',{p_call:incomingCall.id}).catch(()=>{});
-    closeCall(error?.name==='NotAllowedError'?'Camera and microphone permission is required.':error.message||'Could not start video call.');}
+    closeCall(['NotAllowedError','SecurityError'].includes(error?.name)?'Allow camera and microphone in your browser settings.':error?.name==='NotReadableError'?'Camera or microphone is busy. Close other apps and try again.':error?.name==='NotFoundError'?'Camera or microphone not found.':error.message||'Could not start video call.');}
   }finally{busy=false;render();}
  }
  async function finish(action='end',message='Video call ended.'){

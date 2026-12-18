@@ -104,3 +104,31 @@ test('Cloudflare relay filters STUN and unknown hosts, and expires credentials a
  assert.match(sql,/pg_advisory_xact_lock/);assert.match(sql,/>=20 then raise exception/);
  assert.match(sql,/sathivo_video_internal\.eligible\(p_booking,actor\)/);
 });
+
+test('relay gathering can use a confirmed relay candidate without waiting for slow alternative transports',async()=>{
+ const {gatherRelayDescription}=await import('../js/chat-video-call.js');
+ const relaySdp='v=0\r\na=candidate:1 1 udp 1 192.0.2.1 9999 typ relay\r\n';
+ class Peer extends EventTarget{
+  iceGatheringState='gathering';signalingState='stable';localDescription={sdp:'v=0\r\n'};
+  async setLocalDescription(){}
+  candidate(sdp){this.localDescription={sdp};this.dispatchEvent(new Event('icecandidate'));}
+ }
+ const peer=new Peer();
+ const pending=gatherRelayDescription(peer,{type:'offer'},{timeoutMs:100,settleMs:5});
+ setTimeout(()=>peer.candidate(relaySdp),1);
+ assert.equal(await pending,relaySdp);
+ assert.equal(peer.iceGatheringState,'gathering');
+});
+
+test('relay gathering fails closed for direct candidates or no allocation and handles completed gathering',async()=>{
+ const {gatherRelayDescription}=await import('../js/chat-video-call.js');
+ class Peer extends EventTarget{
+  iceGatheringState='gathering';signalingState='stable';localDescription={sdp:'v=0\r\n'};
+  async setLocalDescription(){}
+ }
+ const unsafe=new Peer();unsafe.localDescription={sdp:'v=0\r\na=candidate:1 1 udp 1 192.0.2.1 9999 typ host\r\n'};
+ await assert.rejects(gatherRelayDescription(unsafe,{type:'offer'},{timeoutMs:10,settleMs:1}),/Private relay is unavailable/);
+ await assert.rejects(gatherRelayDescription(new Peer(),{type:'offer'},{timeoutMs:10,settleMs:1}),/Could not reach private relay/);
+ const complete=new Peer();complete.iceGatheringState='complete';complete.localDescription={sdp:'v=0\r\na=candidate:1 1 udp 1 192.0.2.1 9999 typ relay\r\n'};
+ assert.equal(await gatherRelayDescription(complete,{type:'answer'}),complete.localDescription.sdp);
+});
