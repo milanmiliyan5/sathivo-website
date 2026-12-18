@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
 test('Explore 2.0 is compact and light with all existing filters and routes preserved',async()=>{
  const html=await read('companions.html'),css=await read('explore-premium.css'),account=await read('account.html');
- assert.match(html,/explore-premium\.css\?v=20261216-free-green-1/);
+ assert.match(html,/explore-premium\.css\?v=20261218-public-preview-2/);
  assert.match(html,/id="explore-title" class="explore-sr-only"/);
  assert.match(html,/class="notification-shortcut" href="notifications.html"/);
  assert.match(html,/id="explore-quick-categories"[^>]*hidden/);

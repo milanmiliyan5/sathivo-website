@@ -337,19 +337,19 @@ body.account-page .account-public-preview-pill{display:inline-flex;align-items:c
 .account-public-preview-pill svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .account-public-preview-pill:focus-visible{outline:2px solid #723e59;outline-offset:2px}
 .account-public-preview #public-preview-status{margin:0 0 12px;color:#75636f;font-size:.82rem;line-height:1.45}
-.account-public-preview .account-preview-directory{padding:0!important;min-height:0;max-width:440px;margin:0}
+.account-public-preview .account-preview-directory{padding:0!important;min-height:0;width:100%;max-width:230px;margin-inline:auto}
 .account-public-preview #results{grid-template-columns:minmax(0,1fr);gap:0;margin:0}
 .account-public-preview #results:empty{display:none}
-body.account-page .account-public-preview #results .card-copy h2{font-size:1.7rem;line-height:1.2;margin:0}
-.account-public-preview #results .favorite-button:disabled{opacity:1;cursor:default;box-shadow:2px 2px 0 #ead0da}
-.account-preview-actions{max-width:440px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.account-public-preview #results .favorite-button:disabled{opacity:1;cursor:default}
+.account-preview-actions{max-width:440px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px auto 0}
 .account-preview-actions .button{display:flex;align-items:center;justify-content:center;text-align:center;font-size:.78rem;min-height:44px;padding:8px 10px}
 .account-preview-share-links{grid-column:1/-1;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 18px}
 .account-preview-share-links a,.account-preview-share-links button{display:inline-flex;min-height:36px;align-items:center;font:inherit;font-size:.78rem;font-weight:650;color:#723e59;text-decoration:underline;text-underline-offset:3px;background:none;border:0;box-shadow:none;padding:4px 6px;cursor:pointer}
 .account-preview-share-links a{color:#276247}
 .account-preview-actions #public-preview-share-status{grid-column:1/-1;text-align:center;font-size:.74rem;color:#276247}
 .account-preview-actions #public-preview-share-status:empty{display:none}
-.account-preview-edit{display:inline-block;margin-top:16px;font-size:.82rem}
+.account-preview-edit{display:block;width:fit-content;margin:16px auto 0;font-size:.82rem}
+@media(max-width:640px){body.account-page.sathivo-2d.account-hub-active[data-account-view="public-preview"] .account-layout{padding-bottom:calc(112px + env(safe-area-inset-bottom))}}
 @media(max-width:340px){.account-identity-status-row{gap:4px 6px}.account-preview-actions{grid-template-columns:1fr}}
 
 /* Account home: single-line menu labels with consistent, compact touch targets. */
