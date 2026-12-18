@@ -1,3 +1,4 @@
+import {initVideoHistory} from './admin-video-history.js?v=20261218-1';
 import {avatarAsset} from './avatar-utils.js?v=20261121-avatars-1';
 import {photoReviewKind} from './photo-review.js?v=20261210-1';
 import {classifyBio} from './bio-moderation.js?v=20261210-2';
@@ -795,7 +796,7 @@ async function init(){
     $('admin-email').textContent=user.email||a.data.role||'Authorized admin';
     $('refresh-dashboard').addEventListener('click',()=>void refreshAll());
     initFeaturePush();
-    if(a.data.role==='owner'){founder=initFounder(client);initAppControl(client);initAdControls(client);$('visual-founder-link').hidden=false;initDeletions();initOfficialInbox(client);}
+    if(a.data.role==='owner'){void initVideoHistory(client);founder=initFounder(client);initAppControl(client);initAdControls(client);$('visual-founder-link').hidden=false;initDeletions();initOfficialInbox(client);}
     $('admin-content').hidden=false;
     setStatus('Loading admin data…');
     await refreshAll({includeHistory:false});startPresence();
@@ -817,3 +818,4 @@ window.addEventListener('pageshow',event=>{
 
 });
 void init();
+

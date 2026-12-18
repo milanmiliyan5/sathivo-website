@@ -1,3 +1,4 @@
+import {mountVideoCall} from './chat-video-call.js?v=20261218-1';
 import {voiceTime,voiceWaveform,WAVEFORM_BARS} from './chat-voice-waveform.js?v=20261214-voice-2';
 import {canonicalVoiceWav} from './chat-voice-wav.js?v=20261214-voice-1';
 import {mountVoiceComposer} from './chat-voice-composer.js?v=20261215-voice-5';
@@ -18,7 +19,7 @@ let mediaViewer=null,viewerImage=null,viewerBlobUrl=null,viewerIsOnce=false,view
 let selectedPhotoFile=null,selectedPhotoPreviewUrl=null,photoSending=false;
 // Release gate: do not enable until private upload, moderation and deletion are deployed and verified.
 let VOICE_NOTES_ENABLED=false;
-let voiceComposer=null,composerReady=false;
+let voiceComposer=null,composerReady=false,videoCall=null;
 function canSendVoice(){return !chatDisposed&&blockReady&&booking?.status==='accepted'&&!blockedByMe&&!blockedByOther;}
 let mySafetyId='STV-PRIVATE',sessionUnreadBoundary=null,otherOnline=false,lastOtherActive=null;
 let typingTimer=null,typingSent=false,markTimer=null;
@@ -483,7 +484,7 @@ async function completeFromChat(){
  finally{completionBusy=false;syncCompletion();}
 }
 function syncComposer(){
- syncCompletion();
+ syncCompletion();videoCall?.sync();
  const open=blockReady&&booking?.status==='accepted'&&!blockedByMe&&!blockedByOther;$('message-form').hidden=!(open&&composerReady);
  if(!open){voiceComposer?.cancel();if(selectedPhotoFile)clearPhotoDraft();}voiceComposer?.sync();
  if(!blockReady)$('status').textContent='Checking messaging access…';
@@ -714,6 +715,7 @@ async function init(){try{
  window.addEventListener('scroll',placeSafetyActions,{passive:true,capture:true});
  window.visualViewport?.addEventListener('resize',placeSafetyActions,{passive:true});
  safetyMenu.hidden=false;
+ videoCall=mountVideoCall({client,bookingId:booking.id,canUse:canSendVoice,partnerName:()=> $('chat-title').textContent,report});
  document.addEventListener('click',event=>{
   if(safetyMenu.open&&!safetyMenu.contains(event.target))safetyMenu.open=false;
  });
@@ -782,5 +784,5 @@ async function init(){try{
  await initialMessages;
  }catch(e){$('status').textContent=e.message||'Could not load chat.'}}
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
-window.addEventListener('pagehide',()=>{disposeVoicePlayers();voiceComposer?.dispose();voiceComposer=null;stopTyping();chatDisposed=true;clearTimeout(messageRefreshTimer);clearInterval(chatRecoveryTimer);lastRows=[];lastContentSignature=null;document.querySelector('.chat-heart-overlay')?.remove();closeViewer();clearPhotoDraft();clearTimeout(typingTimer);clearTimeout(markTimer);for(const url of messageBlobUrls)URL.revokeObjectURL(url);messageBlobUrls.clear();if(messageChannel)void client.removeChannel(messageChannel);if(bookingChannel)void client.removeChannel(bookingChannel);if(presenceChannel)void client.removeChannel(presenceChannel)});
+window.addEventListener('pagehide',()=>{videoCall?.dispose();videoCall=null;disposeVoicePlayers();voiceComposer?.dispose();voiceComposer=null;stopTyping();chatDisposed=true;clearTimeout(messageRefreshTimer);clearInterval(chatRecoveryTimer);lastRows=[];lastContentSignature=null;document.querySelector('.chat-heart-overlay')?.remove();closeViewer();clearPhotoDraft();clearTimeout(typingTimer);clearTimeout(markTimer);for(const url of messageBlobUrls)URL.revokeObjectURL(url);messageBlobUrls.clear();if(messageChannel)void client.removeChannel(messageChannel);if(bookingChannel)void client.removeChannel(bookingChannel);if(presenceChannel)void client.removeChannel(presenceChannel)});
 void init();

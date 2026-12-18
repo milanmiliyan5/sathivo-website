@@ -145,3 +145,7 @@ BEGIN
 END $$;
 RESET ROLE;
 SELECT 'Free and paid rate integration fixture passed' AS result;
+
+
+-- Also exercise the staged video pilot in a separate empty CI database.
+\ir booking-video-db.sql
