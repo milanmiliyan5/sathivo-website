@@ -28,7 +28,7 @@ test('audio playback requests private storage only and reuses normal read receip
 });
 test('chat HTML uses versioned voice assets',()=>{
  const html=read('chat.html');
- assert.match(html,/chat-page\.js\?v=20261216-free-rate-1/);
+ assert.match(html,/chat-page\.js\?v=20261218-video-pilot-1/);
  assert.match(html,/chat-voice\.css\?v=20261215-voice-5/);
 });
 
@@ -60,3 +60,4 @@ test('initial composer never shows the legacy send label or premature send actio
  assert.match(css,/#send-message\[hidden\]\{display:none!important\}/);
  assert.match(css,/#send-message\{--voice-mic-size:48px\}/);
 });
+
