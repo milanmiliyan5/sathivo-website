@@ -17,6 +17,7 @@ CREATE PUBLICATION supabase_realtime;
 CREATE SCHEMA cron;
 CREATE FUNCTION cron.schedule(text,text,text) RETURNS bigint LANGUAGE sql AS $$ SELECT 1::bigint $$;
 \ir ../supabase/staged/booking-video-pilot.sql
+\ir ../supabase/staged/booking-video-guardrails.sql
 INSERT INTO auth.users VALUES
  ('00000000-0000-4000-8000-000000000001'),('00000000-0000-4000-8000-000000000002'),('00000000-0000-4000-8000-000000000003'),('00000000-0000-4000-8000-000000000004');
 INSERT INTO public.member_profiles VALUES
@@ -43,6 +44,7 @@ SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',false);
 DO $$ BEGIN
  IF public.booking_video_available('00000000-0000-4000-8000-000000000010') THEN RAISE EXCEPTION 'Unrelated member allowed'; END IF;
+ IF public.booking_video_reserve_relay('00000000-0000-4000-8000-000000000010') THEN RAISE EXCEPTION 'Unrelated relay allowed'; END IF;
  IF (public.booking_video_action('00000000-0000-4000-8000-000000000010','00000000-0000-4000-8000-000000000099')->>'available')::boolean THEN RAISE EXCEPTION 'Unrelated state accessible'; END IF;
  BEGIN PERFORM public.booking_video_admin_history(); RAISE EXCEPTION 'Non-owner history accessible'; EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'Not authorized' THEN RAISE; END IF; END;
 END $$;
@@ -51,6 +53,8 @@ DO $$
 DECLARE b uuid:='00000000-0000-4000-8000-000000000010'; tab uuid:='00000000-0000-4000-8000-000000000021'; result jsonb;
 BEGIN
  IF NOT public.booking_video_available(b) THEN RAISE EXCEPTION 'Accepted pilot unavailable'; END IF;
+ FOR i IN 1..4 LOOP IF NOT public.booking_video_reserve_relay(b) THEN RAISE EXCEPTION 'Relay reservation failed'; END IF; END LOOP;
+ IF public.booking_video_reserve_relay(b) THEN RAISE EXCEPTION 'Relay rate limit failed'; END IF;
  IF public.booking_video_available('00000000-0000-4000-8000-000000000011') THEN RAISE EXCEPTION 'Pending pilot available'; END IF;
  result:=public.booking_video_action(b,tab,'receive',null,false);
  IF (result->>'receive')::boolean OR NOT (result->>'peer_receive')::boolean THEN RAISE EXCEPTION 'Receive settings not independent'; END IF;
@@ -104,6 +108,22 @@ SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000004',false);
 DO $$ DECLARE result jsonb; BEGIN result:=public.booking_video_admin_history(); IF jsonb_array_length(result)<>1 OR result#>>'{0,status}'<>'expired' OR result->0?'offer' THEN RAISE EXCEPTION 'Admin history invalid'; END IF; END $$;
 RESET ROLE;
+-- Fill all 20 test-only call slots, across synthetic booking rows, then reject an extra call.
+INSERT INTO public.booking_requests(id,customer_id,companion_id,status)
+ SELECT gen_random_uuid(),'00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','accepted' FROM generate_series(1,20);
+INSERT INTO sathivo_video_internal.calls(booking_id,caller_id,receiver_id,caller_tab,status,expires_at)
+ SELECT id,customer_id,companion_id,gen_random_uuid(),'ringing',clock_timestamp()+interval '1 minute'
+ FROM public.booking_requests WHERE id NOT IN('00000000-0000-4000-8000-000000000010','00000000-0000-4000-8000-000000000011');
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+DO $$ BEGIN
+ BEGIN
+  PERFORM public.booking_video_action('00000000-0000-4000-8000-000000000010','00000000-0000-4000-8000-000000000021','start',null,null,'v=0 fake offer');
+  RAISE EXCEPTION 'Capacity cap failed';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'Video call capacity reached. Please try again later.' THEN RAISE; END IF; END;
+END $$;
+RESET ROLE;
+DELETE FROM public.booking_requests WHERE id NOT IN('00000000-0000-4000-8000-000000000010','00000000-0000-4000-8000-000000000011');
 INSERT INTO public.user_blocks VALUES('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002');
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);

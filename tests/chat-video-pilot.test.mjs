@@ -89,3 +89,18 @@ test('two mounted chat headers show independent receive preferences and remote s
   await wait(()=>get(a,'controls').hidden&&get(b,'controls').hidden);
  }finally{a.mounted.dispose();b.mounted.dispose();globalThis.document=previous.document;globalThis.window=previous.window;}
 });
+
+test('Cloudflare relay filters STUN and unknown hosts, and expires credentials after setup plus call duration',async()=>{
+ const {cloudflareRelayServers,RELAY_TTL_SECONDS}=await import('../supabase/functions/booking-video-relay/provider.mjs');
+ assert.equal(RELAY_TTL_SECONDS,420);
+ const iceServers=[{urls:['stun:stun.cloudflare.com:3478']},{urls:['turn:turn.cloudflare.com:3478?transport=udp','turns:turn.cloudflare.com:443?transport=tcp','turn:evil.example.com:3478'],username:'u',credential:'c'}];
+ assert.deepEqual(cloudflareRelayServers({iceServers}),[{urls:['turn:turn.cloudflare.com:3478?transport=udp','turns:turn.cloudflare.com:443?transport=tcp'],username:'u',credential:'c'}]);
+ assert.throws(()=>cloudflareRelayServers({iceServers:[{urls:['stun:stun.cloudflare.com:3478']}]}));
+ assert.throws(()=>cloudflareRelayServers({iceServers:[{urls:['turn:turn.cloudflare.com:3478']}]}));
+ const edge=read('supabase/functions/booking-video-relay/index.ts');
+ assert.match(edge,/booking_video_reserve_relay/);
+ assert.match(edge,/credentials\/generate-ice-servers/);
+ const sql=read('supabase/staged/booking-video-guardrails.sql');
+ assert.match(sql,/pg_advisory_xact_lock/);assert.match(sql,/>=20 then raise exception/);
+ assert.match(sql,/sathivo_video_internal\.eligible\(p_booking,actor\)/);
+});
