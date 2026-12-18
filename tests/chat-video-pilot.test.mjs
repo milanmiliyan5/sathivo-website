@@ -1,0 +1,91 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {CALL_SECONDS,WARNING_SECONDS,remainingSeconds,relayConfiguration} from '../js/chat-video-call.js';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+test('five minute timer clamps and ends on time',()=>{
+ assert.equal(CALL_SECONDS,300);assert.equal(WARNING_SECONDS,30);
+ assert.equal(remainingSeconds(400000,100000),300);
+ assert.equal(remainingSeconds(400000,370000),30);
+ assert.equal(remainingSeconds(400000,399999),1);
+ assert.equal(remainingSeconds(400000,400000),0);
+ assert.equal(remainingSeconds(400000,500000),0);
+});
+test('relay-only transport fails closed if credentials missing or STUN supplied',()=>{
+ assert.throws(()=>relayConfiguration({}));
+ assert.throws(()=>relayConfiguration({iceServers:[{urls:['stun:example.org']}]}));
+ const iceServers=[{urls:['turns:relay.example.org:5349'],username:'temporary',credential:'temporary'}];
+ assert.deepEqual(relayConfiguration({iceServers}),{iceServers,iceTransportPolicy:'relay'});
+});
+test('pilot is closed by default and restricted to both accepted adult participants',()=>{
+ const sql=read('supabase/staged/booking-video-pilot.sql');
+ assert.match(sql,/b\.status='accepted'/);
+ assert.match(sql,/p\.expires_at>now\(\)/);
+ assert.match(sql,/p\.customer_id=b\.customer_id and p\.companion_id=b\.companion_id/);
+ assert.match(sql,/p_actor in \(b\.customer_id,b\.companion_id\)/);
+ assert.match(sql,/public\.user_blocks/);
+ assert.match(sql,/founder_member_restrictions/);
+ assert.match(sql,/m\.adult_confirmed and m\.boundaries_accepted/);
+ assert.doesNotMatch(sql,/insert into sathivo_video_internal\.pilots/i);
+ assert.match(sql,/expires_at=t\+interval '5 minutes'/);
+ assert.match(sql,/offer=null,answer=null/);
+ assert.match(sql,/not peer_receive then raise exception/);
+ assert.match(sql,/role='owner'/);
+ assert.match(sql,/alter table public\.booking_video_updates enable row level security/);
+ assert.match(sql,/grant select on public\.booking_video_updates to authenticated/);
+ assert.match(sql,/cron\.schedule/);
+});
+test('header has independent switch and remote status; no recording or storage API',()=>{
+ const html=read('chat.html'),js=read('js/chat-video-call.js'),page=read('js/chat-page.js');
+ assert.ok(html.indexOf('id="chat-video-controls"')<html.indexOf('id="chat-safety-menu"'));
+ assert.match(html,/id="chat-video-controls"[^>]*hidden/);
+ assert.match(html,/id="chat-peer-video-off"[^>]*hidden/);
+ assert.match(html,/role="switch" aria-label="Receive video calls"/);
+ assert.match(js,/state\?\.peer_receive===false/);
+ assert.match(js,/p_receive:!state.receive/);
+ assert.match(js,/booking_video_updates/);
+ assert.match(js,/getTracks\(\)\.forEach\(t=>t.stop\(\)\)/);
+ assert.doesNotMatch(js,/MediaRecorder|\.storage\.|\.upload\(/);
+ assert.match(page,/videoCall\?\.dispose\(\)/);
+ assert.match(read('supabase/functions/booking-video-relay/index.ts'),/SATHIVO_VIDEO_CALLS_ENABLED"\)!=="true"/);
+});
+
+test('two mounted chat headers show independent receive preferences and remote status', async()=>{
+ const {mountVideoCall}=await import('../js/chat-video-call.js');
+ const elements=()=>new Map();
+ const previous={document:globalThis.document,window:globalThis.window};
+ const callbacks=[],prefs={a:true,b:true};let eligible=true;
+ const wait=async fn=>{for(let i=0;i<100;i++){if(fn())return;await new Promise(r=>setTimeout(r,5));}assert.fail('UI did not synchronize');};
+ const make=side=>{
+  const em=elements();
+  const makeElement=()=>({hidden:true,disabled:false,open:false,textContent:'',attrs:{},setAttribute(k,v){this.attrs[k]=v;},querySelector(){return this.label??=makeElement();},addEventListener(){},classList:{toggle(){}},close(){this.open=false;},showModal(){this.open=true;}});
+  globalThis.document={getElementById(id){if(!em.has(id))em.set(id,makeElement());return em.get(id);},addEventListener(){},removeEventListener(){}};
+  globalThis.window={addEventListener(){},removeEventListener(){}};
+  const client={
+   async rpc(name,args){
+    if(name==='booking_video_available')return {data:eligible};
+    if(args.p_action==='receive'){prefs[side]=args.p_receive;setTimeout(()=>callbacks.forEach(f=>f()),0);}
+    return {data:{available:eligible,receive:prefs[side],peer_receive:prefs[side==='a'?'b':'a'],call:null,server_time:new Date().toISOString()}};
+   },
+   channel(){return {on(_a,_b,cb){callbacks.push(cb);return this;},subscribe(cb){cb('SUBSCRIBED');return this;}};},removeChannel(){}
+  };
+  const mounted=mountVideoCall({client,bookingId:'test',canUse:()=>true,partnerName:()=>side,report(){}});
+  return {mounted,em};
+ };
+ const a=make('a'),b=make('b'),get=(p,id)=>p.em.get('chat-video-'+id),off=p=>p.em.get('chat-peer-video-off');
+ try{
+  await wait(()=>!get(a,'controls').hidden&&!get(b,'controls').hidden);
+  await get(a,'receive').onclick();
+  await wait(()=>!off(b).hidden);
+  assert.equal(get(b,'start').disabled,true);
+  assert.equal(get(b,'receive').attrs['aria-checked'],'true');
+  await get(b,'receive').onclick();
+  await wait(()=>!off(a).hidden);
+  assert.equal(get(a,'start').disabled,true);
+  await get(b,'receive').onclick();
+  await wait(()=>off(a).hidden&&!get(a,'start').disabled);
+  assert.equal(get(a,'receive').attrs['aria-checked'],'false');
+  eligible=false;callbacks.forEach(f=>f());
+  await wait(()=>get(a,'controls').hidden&&get(b,'controls').hidden);
+ }finally{a.mounted.dispose();b.mounted.dispose();globalThis.document=previous.document;globalThis.window=previous.window;}
+});
