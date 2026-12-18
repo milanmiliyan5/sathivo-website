@@ -86,3 +86,17 @@ body.account-premium.account-page.sathivo-2d .account-hub-screen a.account-refer
 @media(max-width:360px){body.account-premium.account-page.sathivo-2d .account-hub-screen a.account-referral-card{padding:12px}.account-referral-gift{width:56px;height:56px;flex-basis:56px}}
 
 #private-referral-entry .account-referral-progress-label[hidden],#private-referral-entry #account-referral-progress[hidden]{display:none!important}
+
+/* Referral consent lives in Privacy & Safety, not on the account home. */
+body.account-premium.account-page.sathivo-2d .account-hub-screen .referral-privacy-row[hidden]{display:none!important}
+body.account-premium.account-page.sathivo-2d .account-hub-screen .referral-privacy-row{display:flex;align-items:center;gap:10px;min-height:70px;padding:12px;cursor:default}
+.referral-privacy-row .account-hub-copy{flex:1;min-width:0}
+.referral-privacy-row .account-hub-copy small{white-space:normal;line-height:1.45}
+.referral-privacy-row #private-invite-share-status:empty{display:none}
+body.account-premium.account-page.sathivo-2d .referral-privacy-switch{position:relative;flex:0 0 44px;width:44px;min-width:44px;height:26px;min-height:26px;margin:0;padding:0;border:1px solid #71636d;border-radius:99px;background:#71636d;box-shadow:none;cursor:pointer;transform:none}
+body.account-premium.account-page.sathivo-2d .referral-privacy-switch span{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+body.account-premium.account-page.sathivo-2d .referral-privacy-switch[aria-checked=true]{background:#6b2146;border-color:#6b2146}
+body.account-premium.account-page.sathivo-2d .referral-privacy-switch[aria-checked=true] span{left:21px}
+body.account-premium.account-page.sathivo-2d .referral-privacy-switch:disabled{opacity:.6;cursor:default}
+body.account-premium.account-page.sathivo-2d .referral-privacy-switch:focus-visible{outline:2px solid #9b4169;outline-offset:3px}
+html[data-theme=dark] body.account-premium.account-page.sathivo-2d .referral-privacy-switch[aria-checked=true]{background:#9b4169;border-color:#d79ab9}
