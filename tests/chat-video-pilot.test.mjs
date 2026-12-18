@@ -132,3 +132,24 @@ test('relay gathering fails closed for direct candidates or no allocation and ha
  const complete=new Peer();complete.iceGatheringState='complete';complete.localDescription={sdp:'v=0\r\na=candidate:1 1 udp 1 192.0.2.1 9999 typ relay\r\n'};
  assert.equal(await gatherRelayDescription(complete,{type:'answer'}),complete.localDescription.sdp);
 });
+
+test('clean call screen keeps accessible icon controls, the privacy note and responsive stage',async()=>{
+ const {setMediaButtonState}=await import('../js/chat-video-call.js');
+ const html=read('chat.html'),css=read('chat-video-call.css'),js=read('js/chat-video-call.js');
+ const dialog=html.slice(html.indexOf('<dialog id="chat-video-dialog"'),html.indexOf('</dialog>',html.indexOf('<dialog id="chat-video-dialog"')));
+ for(const id of ['accept','decline','mic','camera','end','report']){
+  assert.match(dialog,new RegExp('id="chat-video-'+id+'"[^>]*aria-label="[^"]+"[^>]*>\\s*<svg'));
+ }
+ assert.match(dialog,/class="chat-video-sr-only">Calls end automatically after five minutes\. Sathivo does not record calls\./);
+ assert.match(dialog,/id="chat-video-local"[^>]*hidden/);
+ assert.match(css,/\.chat-video-dialog\[open\]\{display:flex;flex-direction:column\}/);
+ assert.match(css,/height:100dvh;max-height:100dvh/);
+ assert.match(css,/\.chat-video-dialog #chat-video-notice:empty/);
+ assert.doesNotMatch(js,/mic\.textContent=|cam\.textContent=|button\.textContent=kind/);
+ const attrs={},button={setAttribute(k,v){attrs[k]=v;},textContent:'icon-preserved'};
+ setMediaButtonState(button,'audio',true);
+ assert.equal(attrs['aria-pressed'],'true');assert.equal(attrs['aria-label'],'Unmute microphone');assert.equal(button.textContent,'icon-preserved');
+ setMediaButtonState(button,'audio',false);assert.equal(attrs['aria-label'],'Mute microphone');
+ setMediaButtonState(button,'video',true);assert.equal(attrs['aria-label'],'Turn camera on');
+ setMediaButtonState(button,'video',false);assert.equal(attrs['aria-label'],'Turn camera off');
+});

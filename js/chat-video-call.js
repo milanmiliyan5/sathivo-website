@@ -46,6 +46,11 @@ export async function gatherRelayDescription(peer,description,{timeoutMs=18000,s
   deadline=setTimeout(complete,timeoutMs);check();
  });
 }
+// Keep the button artwork intact while updating the accessible action and toggle state.
+export function setMediaButtonState(button,kind,off){
+ const label=kind==='audio'?(off?'Unmute microphone':'Mute microphone'):(off?'Turn camera on':'Turn camera off');
+ button.setAttribute('aria-pressed',String(off));button.setAttribute('aria-label',label);button.setAttribute('title',label);
+}
 export function mountVideoCall({client,bookingId,canUse,partnerName,report}){
  const $=id=>document.getElementById(id), controls=$('chat-video-controls'),off=$('chat-peer-video-off'),
   callButton=$('chat-video-start'),receive=$('chat-video-receive'),dialog=$('chat-video-dialog'),local=$('chat-video-local'),
@@ -59,9 +64,9 @@ export function mountVideoCall({client,bookingId,canUse,partnerName,report}){
  const show=()=>{if(!dialog.open){dialog.showModal();} $('chat-video-person').textContent=partnerName()||'Sathivo member';};
  function stopLocal(){
   epoch++;if(pc){pc.onconnectionstatechange=null;pc.ontrack=null;pc.close();pc=null;}
-  stream?.getTracks().forEach(t=>t.stop());stream=null;local.srcObject=null;remote.srcObject=null;
+  stream?.getTracks().forEach(t=>t.stop());stream=null;local.srcObject=null;local.hidden=true;remote.srcObject=null;
   ownedId=null;shownId=null;answerSet=false;connectedSent=false;localDeadline=0;setupDeadline=0;wasConnected=false;
-  mic.setAttribute('aria-pressed','false');cam.setAttribute('aria-pressed','false');mic.textContent='Mute';cam.textContent='Camera off';clock.textContent='';
+  setMediaButtonState(mic,'audio',false);setMediaButtonState(cam,'video',false);clock.textContent='';clock.classList.toggle('is-warning',false);
   if(dialog.open)dialog.close();
  }
  function closeCall(message=''){
@@ -84,7 +89,7 @@ export function mountVideoCall({client,bookingId,canUse,partnerName,report}){
   }
   if(c.id===suppressedId)return;
   if(c.incoming&&c.status==='ringing'&&state.receive&&!c.owned&&!busy){
-   shownId=c.id;show();display('Incoming video call');accept.hidden=false;decline.hidden=false;end.hidden=true;
+   shownId=c.id;show();display('Incoming call');accept.hidden=false;decline.hidden=false;end.hidden=true;
    mic.hidden=true;cam.hidden=true;reportButton.hidden=true;return;
   }
   if(!c.owned){if(shownId&&!busy)closeCall('Call has been answered or ended.');return;}
@@ -92,7 +97,7 @@ export function mountVideoCall({client,bookingId,canUse,partnerName,report}){
   mic.hidden=!stream;cam.hidden=!stream;reportButton.hidden=false;
   if(c.status==='ringing')display('Calling…');
   else if(c.status==='connecting')display('Connecting…');
-  else display('Video call');
+  else display(localDeadline&&remainingSeconds(localDeadline)<=WARNING_SECONDS?'Ending soon':'');
   if(c.status==='active'&&c.expires_at){
    const deadline=Date.parse(c.expires_at)-serverOffset;
    localDeadline=localDeadline?Math.min(localDeadline,deadline):deadline;
@@ -148,7 +153,7 @@ export function mountVideoCall({client,bookingId,canUse,partnerName,report}){
   display('Allow camera and microphone…');
   const media=await navigator.mediaDevices.getUserMedia({audio:true,video:{width:{ideal:480},height:{ideal:360},frameRate:{ideal:20,max:24}}});
   if(token!==epoch||disposed||!canUse()){media.getTracks().forEach(t=>t.stop());throw Error('Call cancelled.');}
-  stream=media;local.srcObject=stream;display('Connecting to private relay…');
+  stream=media;local.srcObject=stream;local.hidden=false;display('Connecting…');
   const config=await relay();if(token!==epoch||disposed||!canUse())throw Error('Call cancelled.');
   const peer=new RTCPeerConnection(config);pc=peer;
   media.getTracks().forEach(track=>peer.addTrack(track,media));
@@ -167,11 +172,11 @@ export function mountVideoCall({client,bookingId,canUse,partnerName,report}){
   const incomingCall=incoming?state?.call:null;if(incoming&&(!incomingCall?.offer||!state?.receive))return;
   busy=true;render();const token=++epoch;
   show();accept.hidden=true;decline.hidden=true;end.hidden=false;
-  mic.hidden=true;cam.hidden=true;reportButton.hidden=true;display('Preparing video call…');setupDeadline=Date.now()+30000;
+  mic.hidden=true;cam.hidden=true;reportButton.hidden=true;display('Preparing…');setupDeadline=Date.now()+30000;
   try{
    const peer=await prepare(token);
    if(incoming)await peer.setRemoteDescription({type:'offer',sdp:incomingCall.offer});
-   display('Connecting to private relay…');
+   display('Connecting…');
    const sdp=await gatherRelayDescription(peer,incoming?await peer.createAnswer():await peer.createOffer());
    if(token!==epoch||disposed||!canUse())throw Error('Call cancelled.');
    const result=await request(incoming?'answer':'start',incoming?{p_call:incomingCall.id,p_sdp:sdp}:{p_sdp:sdp});
@@ -196,7 +201,7 @@ export function mountVideoCall({client,bookingId,canUse,partnerName,report}){
  decline.onclick=async()=>{const id=state?.call?.id;if(!id)return;busy=true;render();try{await request('decline',{p_call:id});}catch{void refresh();}finally{busy=false;closeCall();render();}};
  end.onclick=()=>void finish();
  dialog.addEventListener('cancel',e=>{e.preventDefault();if(!decline.hidden)decline.click();else void finish();});
- for(const [button,kind] of [[mic,'audio'],[cam,'video']])button.onclick=()=>{const tracks=kind==='audio'?stream?.getAudioTracks():stream?.getVideoTracks();if(!tracks?.length)return;const next=!tracks[0].enabled;tracks.forEach(t=>t.enabled=next);button.setAttribute('aria-pressed',String(!next));button.textContent=kind==='audio'?(next?'Mute':'Unmute'):(next?'Camera off':'Camera on');};
+ for(const [button,kind] of [[mic,'audio'],[cam,'video']])button.onclick=()=>{const tracks=kind==='audio'?stream?.getAudioTracks():stream?.getVideoTracks();if(!tracks?.length)return;const next=!tracks[0].enabled;tracks.forEach(t=>t.enabled=next);setMediaButtonState(button,kind,!next);if(kind==='video')local.hidden=!next;};
  reportButton.onclick=()=>{void finish();void report();};
  const onOffline=()=>{available=false;render();};const onOnline=()=>void check();
  window.addEventListener('offline',onOffline);window.addEventListener('online',onOnline);
@@ -207,7 +212,7 @@ export function mountVideoCall({client,bookingId,canUse,partnerName,report}){
   if(localDeadline){
    const secs=remainingSeconds(localDeadline);clock.textContent=Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0');
    clock.classList.toggle('is-warning',secs<=WARNING_SECONDS);
-   if(secs<=WARNING_SECONDS&&secs>0)display('Call ends in '+secs+' seconds');
+   if(secs<=WARNING_SECONDS&&secs>0)display('Ending soon');
    if(!secs){void finish('end','5-minute call limit reached.');return;}
   }
   if(state?.call&&Date.parse(state.call.expires_at)-serverOffset<=Date.now()){if(dialog.open&&state.call.status!=='active'){suppressedId=state.call.id;closeCall('Call not connected.');}void refresh();}
