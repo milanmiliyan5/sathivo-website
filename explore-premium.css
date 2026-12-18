@@ -1,4 +1,4 @@
-/* Explore 2.0: limited to public discovery; Saved and profile pages keep their own layout. */
+/* Explore 2.0: public discovery and the Account Public Preview share card styling; Saved and profile pages keep their own layout. */
 body.explore-premium:not(.saved-companions-view){color-scheme:light;background:#fcf9f4;color:#36212b}
 body.explore-premium:not(.saved-companions-view) .site-header{background:#fcf9f4;border-bottom:1px solid #e8ddd9;box-shadow:none}
 body.explore-premium:not(.saved-companions-view) .site-header .brand{color:#38212d}
@@ -18,28 +18,28 @@ body.explore-premium:not(.saved-companions-view) .explore-quick-categories::-web
 body.explore-premium:not(.saved-companions-view) .explore-quick-categories button{flex:0 0 auto;min-height:44px;min-width:58px;padding:7px 16px;border:1px solid #e8ddd9;border-radius:999px;background:white;color:#69515e;font:650 .78rem/1.2 Inter,system-ui,sans-serif;box-shadow:none;white-space:nowrap}
 body.explore-premium:not(.saved-companions-view) .explore-quick-categories button[aria-pressed=true]{background:#6b2146;border-color:#6b2146;color:#fff}
 body.explore-premium:not(.saved-companions-view) #results.companion-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:14px}
-body.explore-premium.sathivo-2d:not(.saved-companions-view) #results .companion-card{background:#fff;border:1px solid #e8dfda;border-radius:16px;box-shadow:none;overflow:hidden;transform:none;min-width:0}
-body.explore-premium.sathivo-2d:not(.saved-companions-view) #results .companion-card:hover{border-color:#cfaeba;box-shadow:none;transform:none}
-body.explore-premium.sathivo-2d:not(.saved-companions-view) #results .companion-card .portrait{width:100%;height:auto;aspect-ratio:4/5;min-height:0;max-height:none;border:0;border-radius:0;background:#f2e6df;overflow:hidden;position:relative}
-body.explore-premium:not(.saved-companions-view) #results .portrait img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
-body.explore-premium:not(.saved-companions-view) #results .portrait.is-builtin-avatar img{object-fit:contain}
-body.explore-premium:not(.saved-companions-view) #results .card-copy{padding:11px;gap:6px;min-width:0}
-body.explore-premium:not(.saved-companions-view) #results .card-heading-row{align-items:flex-start;gap:3px;min-width:0}
-body.explore-premium:not(.saved-companions-view) #results .card-heading-row h2{font:700 1rem/1.3 Inter,system-ui,sans-serif;color:#38212d;letter-spacing:-.02em;min-width:0;overflow-wrap:anywhere;margin-top:4px}
-body.explore-premium:not(.saved-companions-view) #results .companion-profile-link{color:inherit;text-decoration:none}
-body.explore-premium:not(.saved-companions-view) #results .public-gender-chip,body.explore-premium:not(.saved-companions-view) #results .active-member-badge{font-size:.61rem;line-height:1.3;margin:3px 2px 0 0;padding:2px 4px;max-width:100%;white-space:normal}
-body.explore-premium.sathivo-2d:not(.saved-companions-view) #results .favorite-button{background:transparent;border:0;box-shadow:none;color:#6b2146;font-size:1.35rem;border-radius:10px;width:44px;height:44px;padding:0;flex:0 0 44px;transform:none}
-body.explore-premium.sathivo-2d:not(.saved-companions-view) #results .favorite-button.saved{background:#f4e7eb;color:#6b2146}
-body.explore-premium:not(.saved-companions-view) #results .explore-card-location,body.explore-premium:not(.saved-companions-view) #results .explore-card-activities{color:#74636a;font-size:.75rem;line-height:1.4;margin:0;overflow-wrap:anywhere}
-body.explore-premium:not(.saved-companions-view) #results .explore-card-location{display:flex;align-items:flex-start;gap:4px}
-body.explore-premium:not(.saved-companions-view) #results .explore-location-icon{display:inline-flex;flex:0 0 13px;margin-top:1px}
-body.explore-premium:not(.saved-companions-view) #results .explore-location-icon svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
-body.explore-premium:not(.saved-companions-view) #results .explore-card-footer{margin-top:auto;padding-top:7px;border-top:1px solid #f0e7e4;display:flex;align-items:baseline;justify-content:space-between;gap:5px;flex-wrap:wrap}
-body.explore-premium.sathivo-2d:not(.saved-companions-view) .directory #results .companion-card .companion-card-rate{color:#6b2146;font-size:1rem;gap:3px;white-space:normal;flex-wrap:wrap;overflow-wrap:anywhere}
-body.explore-premium.sathivo-2d:not(.saved-companions-view) .directory #results .companion-card .companion-rate-unit{font-size:.65rem;color:#74636a}
-body.explore-premium:not(.saved-companions-view) #results .experience-rating-row{gap:4px;margin:0;max-width:100%;min-width:0}
-body.explore-premium:not(.saved-companions-view) #results .public-rating-link{color:#805925;background:none;border:0;padding:3px 0;font-size:.68rem;white-space:normal;min-height:32px;align-items:center}
-body.explore-premium:not(.saved-companions-view) #results .completed-booking-badge{font-size:.61rem;padding:3px 5px;white-space:normal;max-width:100%}
+body.explore-premium.sathivo-2d:not(.saved-companions-view) #results .companion-card,body.account-page.sathivo-2d .account-public-preview #results .companion-card{background:#fff;border:1px solid #e8dfda;border-radius:16px;box-shadow:none;overflow:hidden;transform:none;min-width:0}
+body.explore-premium.sathivo-2d:not(.saved-companions-view) #results .companion-card:hover,body.account-page.sathivo-2d .account-public-preview #results .companion-card:hover{border-color:#cfaeba;box-shadow:none;transform:none}
+body.explore-premium.sathivo-2d:not(.saved-companions-view) #results .companion-card .portrait,body.account-page.sathivo-2d .account-public-preview #results .companion-card .portrait{width:100%;height:auto;aspect-ratio:4/5;min-height:0;max-height:none;border:0;border-radius:0;background:#f2e6df;overflow:hidden;position:relative}
+body.explore-premium:not(.saved-companions-view) #results .portrait img,body.account-page.sathivo-2d .account-public-preview #results .portrait img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
+body.explore-premium:not(.saved-companions-view) #results .portrait.is-builtin-avatar img,body.account-page.sathivo-2d .account-public-preview #results .portrait.is-builtin-avatar img{object-fit:contain}
+body.explore-premium:not(.saved-companions-view) #results .card-copy,body.account-page.sathivo-2d .account-public-preview #results .card-copy{padding:11px;gap:6px;min-width:0}
+body.explore-premium:not(.saved-companions-view) #results .card-heading-row,body.account-page.sathivo-2d .account-public-preview #results .card-heading-row{align-items:flex-start;gap:3px;min-width:0}
+body.explore-premium:not(.saved-companions-view) #results .card-heading-row h2,body.account-page.sathivo-2d .account-public-preview #results .card-heading-row h2{font:700 1rem/1.3 Inter,system-ui,sans-serif;color:#38212d;letter-spacing:-.02em;min-width:0;overflow-wrap:anywhere;margin-top:4px}
+body.explore-premium:not(.saved-companions-view) #results .companion-profile-link,body.account-page.sathivo-2d .account-public-preview #results .companion-profile-link{color:inherit;text-decoration:none}
+body.explore-premium:not(.saved-companions-view) #results .public-gender-chip,body.explore-premium:not(.saved-companions-view) #results .active-member-badge,body.account-page.sathivo-2d .account-public-preview #results .public-gender-chip,body.account-page.sathivo-2d .account-public-preview #results .active-member-badge{font-size:.61rem;line-height:1.3;margin:3px 2px 0 0;padding:2px 4px;max-width:100%;white-space:normal}
+body.explore-premium.sathivo-2d:not(.saved-companions-view) #results .favorite-button,body.account-page.sathivo-2d .account-public-preview #results .favorite-button{background:transparent;border:0;box-shadow:none;color:#6b2146;font-size:1.35rem;border-radius:10px;width:44px;height:44px;padding:0;flex:0 0 44px;transform:none}
+body.explore-premium.sathivo-2d:not(.saved-companions-view) #results .favorite-button.saved,body.account-page.sathivo-2d .account-public-preview #results .favorite-button.saved{background:#f4e7eb;color:#6b2146}
+body.explore-premium:not(.saved-companions-view) #results .explore-card-location,body.explore-premium:not(.saved-companions-view) #results .explore-card-activities,body.account-page.sathivo-2d .account-public-preview #results .explore-card-location,body.account-page.sathivo-2d .account-public-preview #results .explore-card-activities{color:#74636a;font-size:.75rem;line-height:1.4;margin:0;overflow-wrap:anywhere}
+body.explore-premium:not(.saved-companions-view) #results .explore-card-location,body.account-page.sathivo-2d .account-public-preview #results .explore-card-location{display:flex;align-items:flex-start;gap:4px}
+body.explore-premium:not(.saved-companions-view) #results .explore-location-icon,body.account-page.sathivo-2d .account-public-preview #results .explore-location-icon{display:inline-flex;flex:0 0 13px;margin-top:1px}
+body.explore-premium:not(.saved-companions-view) #results .explore-location-icon svg,body.account-page.sathivo-2d .account-public-preview #results .explore-location-icon svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+body.explore-premium:not(.saved-companions-view) #results .explore-card-footer,body.account-page.sathivo-2d .account-public-preview #results .explore-card-footer{margin-top:auto;padding-top:7px;border-top:1px solid #f0e7e4;display:flex;align-items:baseline;justify-content:space-between;gap:5px;flex-wrap:wrap}
+body.explore-premium.sathivo-2d:not(.saved-companions-view) .directory #results .companion-card .companion-card-rate,body.account-page.sathivo-2d .account-public-preview .directory #results .companion-card .companion-card-rate{color:#6b2146;font-size:1rem;gap:3px;white-space:normal;flex-wrap:wrap;overflow-wrap:anywhere}
+body.explore-premium.sathivo-2d:not(.saved-companions-view) .directory #results .companion-card .companion-rate-unit,body.account-page.sathivo-2d .account-public-preview .directory #results .companion-card .companion-rate-unit{font-size:.65rem;color:#74636a}
+body.explore-premium:not(.saved-companions-view) #results .experience-rating-row,body.account-page.sathivo-2d .account-public-preview #results .experience-rating-row{gap:4px;margin:0;max-width:100%;min-width:0}
+body.explore-premium:not(.saved-companions-view) #results .public-rating-link,body.account-page.sathivo-2d .account-public-preview #results .public-rating-link{color:#805925;background:none;border:0;padding:3px 0;font-size:.68rem;white-space:normal;min-height:32px;align-items:center}
+body.explore-premium:not(.saved-companions-view) #results .completed-booking-badge,body.account-page.sathivo-2d .account-public-preview #results .completed-booking-badge{font-size:.61rem;padding:3px 5px;white-space:normal;max-width:100%}
 body.explore-premium:not(.saved-companions-view) #results .companion-skeleton .skeleton-block,body.explore-premium:not(.saved-companions-view) #results .companion-skeleton .card-copy i{background:linear-gradient(90deg,#efe6e3 25%,#faf5f1 37%,#efe6e3 63%);background-size:400% 100%}
 body.explore-premium:not(.saved-companions-view) #results .companion-skeleton .card-copy{min-height:114px}
 @media(max-width:1020px){body.explore-premium:not(.saved-companions-view) #results.companion-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
@@ -48,13 +48,13 @@ body.explore-premium:not(.saved-companions-view) #results .companion-skeleton .c
  body.explore-premium:not(.saved-companions-view) .directory.directory-explore-first{width:calc(100% - 24px);padding-top:9px}
  body.explore-premium:not(.saved-companions-view) #results.companion-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px}
  body.explore-premium:not(.saved-companions-view) .explore-quick-categories button{flex:1 0 auto;padding-inline:10px}
- body.explore-premium:not(.saved-companions-view) #results .card-copy{padding:8px;gap:4px}
- body.explore-premium:not(.saved-companions-view) #results .card-heading-row h2{font-size:.91rem}
- body.explore-premium:not(.saved-companions-view) #results .explore-card-location,body.explore-premium:not(.saved-companions-view) #results .explore-card-activities{font-size:.7rem}
- body.explore-premium.sathivo-2d:not(.saved-companions-view) #results .favorite-button{margin-top:-4px}
+ body.explore-premium:not(.saved-companions-view) #results .card-copy,body.account-page.sathivo-2d .account-public-preview #results .card-copy{padding:8px;gap:4px}
+ body.explore-premium:not(.saved-companions-view) #results .card-heading-row h2,body.account-page.sathivo-2d .account-public-preview #results .card-heading-row h2{font-size:.91rem}
+ body.explore-premium:not(.saved-companions-view) #results .explore-card-location,body.explore-premium:not(.saved-companions-view) #results .explore-card-activities,body.account-page.sathivo-2d .account-public-preview #results .explore-card-location,body.account-page.sathivo-2d .account-public-preview #results .explore-card-activities{font-size:.7rem}
+ body.explore-premium.sathivo-2d:not(.saved-companions-view) #results .favorite-button,body.account-page.sathivo-2d .account-public-preview #results .favorite-button{margin-top:-4px}
  body.explore-premium:not(.saved-companions-view) .explore-compact-tools .top-companions-link{font-size:.73rem}
 }
 @media(prefers-reduced-motion:reduce){body.explore-premium:not(.saved-companions-view) #results .companion-skeleton .skeleton-block,body.explore-premium:not(.saved-companions-view) #results .companion-skeleton .card-copy i{animation:none}}
 
 /* Free companionship is differentiated by text color only. */
-body.explore-premium.sathivo-2d:not(.saved-companions-view) .directory #results .companion-card .companion-card-rate.is-free-rate{color:#16803D}
+body.explore-premium.sathivo-2d:not(.saved-companions-view) .directory #results .companion-card .companion-card-rate.is-free-rate,body.account-page.sathivo-2d .account-public-preview .directory #results .companion-card .companion-card-rate.is-free-rate{color:#16803D}
