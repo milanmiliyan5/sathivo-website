@@ -51,20 +51,41 @@ export function setMediaButtonState(button,kind,off){
  const label=kind==='audio'?(off?'Unmute microphone':'Mute microphone'):(off?'Turn camera on':'Turn camera off');
  button.setAttribute('aria-pressed',String(off));button.setAttribute('aria-label',label);button.setAttribute('title',label);
 }
+// Camera intent is shared only over the existing private WebRTC relay. No database writes.
+export const CAMERA_STATE_CHANNEL='sathivo-camera-v1';
+export function bindCameraStateChannel(channel,{getCameraOff,onCameraOff}){
+ let disposed=false;
+ const send=()=>{
+  if(disposed||channel.readyState!=='open')return;
+  try{channel.send(getCameraOff()?'camera:off':'camera:on');}catch{/* A closing control channel must not end the media call. */}
+ };
+ const receive=event=>{
+  if(disposed)return;
+  if(event.data==='camera:off')onCameraOff(true);
+  else if(event.data==='camera:on')onCameraOff(false);
+ };
+ channel.addEventListener('open',send);channel.addEventListener('message',receive);
+ send();
+ return {send,dispose(){
+  disposed=true;channel.removeEventListener('open',send);channel.removeEventListener('message',receive);
+  try{channel.close();}catch{}
+ }};
+}
 export function mountVideoCall({client,bookingId,canUse,partnerName,report}){
  const $=id=>document.getElementById(id), controls=$('chat-video-controls'),off=$('chat-peer-video-off'),
   callButton=$('chat-video-start'),receive=$('chat-video-receive'),dialog=$('chat-video-dialog'),local=$('chat-video-local'),
-  remote=$('chat-video-remote'),notice=$('chat-video-notice'),accept=$('chat-video-accept'),decline=$('chat-video-decline'),
+  remote=$('chat-video-remote'),selfPreview=$('chat-video-self'),localCameraOff=$('chat-video-local-off'),remoteCameraOff=$('chat-video-remote-off'),notice=$('chat-video-notice'),accept=$('chat-video-accept'),decline=$('chat-video-decline'),
   end=$('chat-video-end'),clock=$('chat-video-clock'),mic=$('chat-video-mic'),cam=$('chat-video-camera'),reportButton=$('chat-video-report');
  const tab=crypto.randomUUID();
  let disposed=false,available=false,state=null,channel=null,subscribed=false,queue=Promise.resolve(),pendingRefresh=false,
-  busy=false,epoch=0,pc=null,stream=null,ownedId=null,shownId=null,answerSet=false,connectedSent=false,
+  busy=false,epoch=0,pc=null,stream=null,cameraSync=null,ownedId=null,shownId=null,answerSet=false,connectedSent=false,
   localDeadline=0,setupDeadline=0,serverOffset=0,wasConnected=false,lastSync=0,lastCheck=0,checking=false,wasUsable=false,suppressedId=null;
  const display=(text)=>{notice.textContent=text};
  const show=()=>{if(!dialog.open){dialog.showModal();} $('chat-video-person').textContent=partnerName()||'Sathivo member';};
  function stopLocal(){
-  epoch++;if(pc){pc.onconnectionstatechange=null;pc.ontrack=null;pc.close();pc=null;}
-  stream?.getTracks().forEach(t=>t.stop());stream=null;local.srcObject=null;local.hidden=true;remote.srcObject=null;
+  epoch++;cameraSync?.dispose();cameraSync=null;
+  if(pc){pc.onconnectionstatechange=null;pc.ontrack=null;pc.ondatachannel=null;pc.close();pc=null;}
+  stream?.getTracks().forEach(t=>t.stop());stream=null;local.srcObject=null;local.hidden=true;selfPreview.hidden=true;localCameraOff.hidden=true;remoteCameraOff.hidden=true;remote.srcObject=null;
   ownedId=null;shownId=null;answerSet=false;connectedSent=false;localDeadline=0;setupDeadline=0;wasConnected=false;
   setMediaButtonState(mic,'audio',false);setMediaButtonState(cam,'video',false);clock.textContent='';clock.classList.toggle('is-warning',false);
   if(dialog.open)dialog.close();
@@ -148,15 +169,26 @@ export function mountVideoCall({client,bookingId,canUse,partnerName,report}){
   if(error)throw Error('Video call service is not available.');
   return relayConfiguration(data);
  }
- async function prepare(token){
+ async function prepare(token,incoming){
   if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection)throw Error('Video calls are not supported in this browser.');
   display('Allow camera and microphone…');
   const media=await navigator.mediaDevices.getUserMedia({audio:true,video:{width:{ideal:480},height:{ideal:360},frameRate:{ideal:20,max:24}}});
   if(token!==epoch||disposed||!canUse()){media.getTracks().forEach(t=>t.stop());throw Error('Call cancelled.');}
-  stream=media;local.srcObject=stream;local.hidden=false;display('Connecting…');
+  stream=media;local.srcObject=stream;local.hidden=false;selfPreview.hidden=false;localCameraOff.hidden=true;remoteCameraOff.hidden=true;display('Connecting…');
   const config=await relay();if(token!==epoch||disposed||!canUse())throw Error('Call cancelled.');
   const peer=new RTCPeerConnection(config);pc=peer;
   media.getTracks().forEach(track=>peer.addTrack(track,media));
+  const attachCameraChannel=channel=>{
+   if(pc!==peer||cameraSync||channel.label!==CAMERA_STATE_CHANNEL){channel.close();return;}
+   cameraSync=bindCameraStateChannel(channel,{
+    getCameraOff:()=>stream?.getVideoTracks().some(track=>!track.enabled)===true,
+    onCameraOff:off=>{if(pc===peer)remoteCameraOff.hidden=!off;}
+   });
+  };
+  peer.ondatachannel=event=>{if(incoming)attachCameraChannel(event.channel);else event.channel.close();};
+  if(!incoming&&typeof peer.createDataChannel==='function'){
+   try{attachCameraChannel(peer.createDataChannel(CAMERA_STATE_CHANNEL,{ordered:true}));}catch{/* Older browsers can continue the media call without camera-status sync. */}
+  }
   peer.ontrack=e=>{if(pc===peer){remote.srcObject=e.streams[0]||new MediaStream([e.track]);void remote.play().catch(()=>{});}};
   peer.onconnectionstatechange=()=>{
    if(pc!==peer)return;
@@ -174,7 +206,7 @@ export function mountVideoCall({client,bookingId,canUse,partnerName,report}){
   show();accept.hidden=true;decline.hidden=true;end.hidden=false;
   mic.hidden=true;cam.hidden=true;reportButton.hidden=true;display('Preparing…');setupDeadline=Date.now()+30000;
   try{
-   const peer=await prepare(token);
+   const peer=await prepare(token,incoming);
    if(incoming)await peer.setRemoteDescription({type:'offer',sdp:incomingCall.offer});
    display('Connecting…');
    const sdp=await gatherRelayDescription(peer,incoming?await peer.createAnswer():await peer.createOffer());
@@ -201,7 +233,7 @@ export function mountVideoCall({client,bookingId,canUse,partnerName,report}){
  decline.onclick=async()=>{const id=state?.call?.id;if(!id)return;busy=true;render();try{await request('decline',{p_call:id});}catch{void refresh();}finally{busy=false;closeCall();render();}};
  end.onclick=()=>void finish();
  dialog.addEventListener('cancel',e=>{e.preventDefault();if(!decline.hidden)decline.click();else void finish();});
- for(const [button,kind] of [[mic,'audio'],[cam,'video']])button.onclick=()=>{const tracks=kind==='audio'?stream?.getAudioTracks():stream?.getVideoTracks();if(!tracks?.length)return;const next=!tracks[0].enabled;tracks.forEach(t=>t.enabled=next);setMediaButtonState(button,kind,!next);if(kind==='video')local.hidden=!next;};
+ for(const [button,kind] of [[mic,'audio'],[cam,'video']])button.onclick=()=>{const tracks=kind==='audio'?stream?.getAudioTracks():stream?.getVideoTracks();if(!tracks?.length)return;const next=!tracks[0].enabled;tracks.forEach(t=>t.enabled=next);setMediaButtonState(button,kind,!next);if(kind==='video'){localCameraOff.hidden=next;cameraSync?.send();}};
  reportButton.onclick=()=>{void finish();void report();};
  const onOffline=()=>{available=false;render();};const onOnline=()=>void check();
  window.addEventListener('offline',onOffline);window.addEventListener('online',onOnline);
