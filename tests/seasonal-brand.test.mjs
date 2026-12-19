@@ -24,10 +24,19 @@ test('every original public header brand loads the date-limited script, with a l
  const pages=readdirSync(new URL('../',import.meta.url)).filter(p=>p.endsWith('.html'));
  const targets=pages.filter(p=>/<header[^>]*class="[^"]*(?:site-header|ref-heading)[^"]*"[^>]*>[\s\S]*?class="brand-mark"/.test(read(p)));
  assert.ok(targets.length>=30);
- for(const p of targets)assert.match(read(p),/js\/seasonal-brand\.js\?v=20261219-santa-1/,p);
+ for(const p of targets)assert.match(read(p),/js\/seasonal-brand\.js\?v=20261219-santa-2/,p);
  assert.doesNotMatch(read('admin.html'),/seasonal-brand\.js/);
  const css=read('seasonal-brand.css');
  assert.match(css,/\.sathivo-christmas-logo-2026 :is\(\.site-header,\.ref-heading\) \.brand > \.brand-mark::after/);
  assert.match(css,/position:absolute/);assert.match(css,/pointer-events:none/);
  assert.ok(statSync(new URL('../assets/seasonal/santa-peek-2026.webp',import.meta.url)).size<15000);
+});
+
+test('Santa aligns by glove center at all logo sizes, without the oversized mobile override',()=>{
+ const css=read('seasonal-brand.css');
+ assert.match(css,/left:50%/);
+ assert.match(css,/transform:translateX\(-58%\)/);
+ assert.match(css,/top:-\.23em/);
+ assert.match(css,/width:\.82em/);
+ assert.doesNotMatch(css,/@media/);
 });
