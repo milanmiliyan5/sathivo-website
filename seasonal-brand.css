@@ -1,5 +1,4 @@
-/* One integrated Santa-holding-heart emblem; the original heart stays in
-   the document and visible until the festive image has loaded successfully. */
+/* Embedded in the early seasonal script to prevent first-paint logo flashing. */
 html.sathivo-christmas-logo-2026.sathivo-christmas-art-ready :is(.site-header,.ref-heading) .brand > .brand-mark {
  position:relative;
  color:transparent!important;

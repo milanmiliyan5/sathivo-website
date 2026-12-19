@@ -1,49 +1,55 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,statSync} from 'node:fs';
-import {christmasLogoActive,CHRISTMAS_LOGO_START,CHRISTMAS_LOGO_END,syncChristmasLogo} from '../js/seasonal-brand.js';
+import {runInNewContext} from 'node:vm';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
-test('Christmas logo ends exactly at January 1 in India and does not recur next year',()=>{
- assert.equal(christmasLogoActive(CHRISTMAS_LOGO_START-1),false);
- assert.equal(christmasLogoActive(CHRISTMAS_LOGO_START),true);
- assert.equal(christmasLogoActive(CHRISTMAS_LOGO_END-1),true);
- assert.equal(christmasLogoActive(CHRISTMAS_LOGO_END),false);
- assert.equal(new Date(CHRISTMAS_LOGO_END).toISOString(),'2026-12-31T18:30:00.000Z');
- assert.equal(christmasLogoActive(Date.parse('2027-12-25T12:00:00+05:30')),false);
+const start=Date.parse('2026-12-19T00:00:00+05:30');
+const end=Date.parse('2027-01-01T00:00:00+05:30');
+const js=read('js/seasonal-brand.js');
+function boot(initial){
+ let current=initial,style=null,timeout;
+ const classes=new Set(),events={};
+ const document={documentElement:{classList:{toggle(k,v){v?classes.add(k):classes.delete(k)}}},
+  getElementById:()=>style,createElement:tag=>({tag,remove(){style=null}}),head:{append(el){style=el}},
+  addEventListener(kind,fn){events[kind]=fn}};
+ runInNewContext(js,{document,window:{addEventListener(kind,fn){events[kind]=fn}},
+  Date:{parse:Date.parse,now:()=>current},setTimeout(fn){timeout=fn;return 1},clearTimeout(){}});
+ return {classes,style:()=>style,advance(now){current=now;events.pageshow()},timer(now){current=now;timeout()}};
+}
+test('synchronous head script installs embedded Christmas artwork before first paint',()=>{
+ const b=boot(start);
+ assert.ok(b.classes.has('sathivo-christmas-logo-2026'));
+ assert.ok(b.classes.has('sathivo-christmas-art-ready'));
+ assert.equal(b.style().tag,'style');
+ const css=b.style().textContent;
+ const raw=readFileSync(new URL('../assets/seasonal/santa-holding-heart-2026.webp',import.meta.url));
+ assert.equal(raw.length,statSync(new URL('../assets/seasonal/santa-holding-heart-2026.webp',import.meta.url)).size);
+ assert.ok(raw.length<15000);
+ assert.equal(css,read('seasonal-brand.css').replace('assets/seasonal/santa-holding-heart-2026.webp','data:image/webp;base64,'+raw.toString('base64')));
+ assert.match(css,/width:\.80em/);
+ assert.match(css,/height:min\(1\.23em,48px\)/);
+ assert.match(css,/transform:translate\(-50%,-50%\)/);
+ assert.match(css,/color:transparent!important/);
+ assert.doesNotMatch(js,/new Image|\.onload|createElement\('link'\)/);
 });
-test('seasonal CSS is loaded only while active and removed without changing original logo markup',()=>{
- let link=null,active=false;
- const doc={documentElement:{classList:{toggle(k,v){assert.equal(k,'sathivo-christmas-logo-2026');active=v}}},
-  getElementById:()=>link,createElement:tag=>({tag,remove(){link=null}}),head:{append(el){link=el}}};
- assert.equal(syncChristmasLogo(doc,CHRISTMAS_LOGO_START-1),false);assert.equal(link,null);
- assert.equal(syncChristmasLogo(doc,CHRISTMAS_LOGO_START),true);assert.equal(active,true);assert.equal(link.rel,'stylesheet');
- const same=link;syncChristmasLogo(doc,CHRISTMAS_LOGO_START+1);assert.equal(link,same);
- assert.equal(syncChristmasLogo(doc,CHRISTMAS_LOGO_END),false);assert.equal(active,false);assert.equal(link,null);
+test('season begins and ends exactly at midnight India time, and never repeats automatically',()=>{
+ const b=boot(start-1);
+ assert.equal(b.style(),null);
+ b.timer(start);assert.ok(b.style());
+ const same=b.style();b.advance(start+1);assert.equal(b.style(),same);
+ b.timer(end);assert.equal(b.style(),null);assert.equal(b.classes.size,0);
+ assert.equal(boot(end).style(),null);
+ assert.equal(boot(Date.parse('2027-12-25T12:00:00+05:30')).style(),null);
+ assert.equal(new Date(end).toISOString(),'2026-12-31T18:30:00.000Z');
 });
-test('every original public header brand loads the date-limited script, with a lightweight overlay only',()=>{
+test('public header pages load the blocking classic script in head, not as a deferred module',()=>{
  const pages=readdirSync(new URL('../',import.meta.url)).filter(p=>p.endsWith('.html'));
  const targets=pages.filter(p=>/<header[^>]*class="[^"]*(?:site-header|ref-heading)[^"]*"[^>]*>[\s\S]*?class="brand-mark"/.test(read(p)));
  assert.ok(targets.length>=30);
- for(const p of targets)assert.match(read(p),/js\/seasonal-brand\.js\?v=20261219-santa-4/,p);
+ for(const p of targets){
+  const html=read(p),head=html.slice(0,html.indexOf('</head>'));
+  assert.match(head,/<script src="js\/seasonal-brand\.js\?v=20261219-santa-5"><\/script>/,p);
+  assert.equal((html.match(/js\/seasonal-brand\.js/g)||[]).length,1,p);
+ }
  assert.doesNotMatch(read('admin.html'),/seasonal-brand\.js/);
- const css=read('seasonal-brand.css');
- assert.match(css,/\.sathivo-christmas-logo-2026\.sathivo-christmas-art-ready :is\(\.site-header,\.ref-heading\) \.brand > \.brand-mark::after/);
- assert.match(css,/position:absolute/);assert.match(css,/pointer-events:none/);
- assert.ok(statSync(new URL('../assets/seasonal/santa-holding-heart-2026.webp',import.meta.url)).size<15000);
-});
-
-test('single composite artwork scales around the original heart without affecting the wordmark',()=>{
- const css=read('seasonal-brand.css');
- assert.match(css,/left:50%/);
- assert.match(css,/top:50%/);
- assert.match(css,/transform:translate\(-50%,-50%\)/);
- assert.match(css,/width:\.80em/);
- assert.match(css,/height:min\(1\.23em,48px\)/);
- assert.match(css,/color:transparent!important/);
- assert.match(css,/santa-holding-heart-2026\.webp/);
- assert.doesNotMatch(css,/santa-peek-2026/);
- const js=read('js/seasonal-brand.js');
- assert.match(js,/art\.onload=\(\)=>\{artLoading=false;artReady=true;showArt\(\);\}/);
- assert.match(js,/art\.onerror=\(\)=>\{artLoading=false;showArt\(\);\}/);
- assert.match(js,/artReady&&christmasLogoActive\(\)/);
 });
