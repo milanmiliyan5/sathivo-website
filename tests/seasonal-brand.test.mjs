@@ -24,19 +24,25 @@ test('every original public header brand loads the date-limited script, with a l
  const pages=readdirSync(new URL('../',import.meta.url)).filter(p=>p.endsWith('.html'));
  const targets=pages.filter(p=>/<header[^>]*class="[^"]*(?:site-header|ref-heading)[^"]*"[^>]*>[\s\S]*?class="brand-mark"/.test(read(p)));
  assert.ok(targets.length>=30);
- for(const p of targets)assert.match(read(p),/js\/seasonal-brand\.js\?v=20261219-santa-2/,p);
+ for(const p of targets)assert.match(read(p),/js\/seasonal-brand\.js\?v=20261219-santa-3/,p);
  assert.doesNotMatch(read('admin.html'),/seasonal-brand\.js/);
  const css=read('seasonal-brand.css');
- assert.match(css,/\.sathivo-christmas-logo-2026 :is\(\.site-header,\.ref-heading\) \.brand > \.brand-mark::after/);
+ assert.match(css,/\.sathivo-christmas-logo-2026\.sathivo-christmas-art-ready :is\(\.site-header,\.ref-heading\) \.brand > \.brand-mark::after/);
  assert.match(css,/position:absolute/);assert.match(css,/pointer-events:none/);
- assert.ok(statSync(new URL('../assets/seasonal/santa-peek-2026.webp',import.meta.url)).size<15000);
+ assert.ok(statSync(new URL('../assets/seasonal/santa-holding-heart-2026.webp',import.meta.url)).size<15000);
 });
 
-test('Santa aligns by glove center at all logo sizes, without the oversized mobile override',()=>{
+test('single composite artwork scales around the original heart without affecting the wordmark',()=>{
  const css=read('seasonal-brand.css');
  assert.match(css,/left:50%/);
- assert.match(css,/transform:translateX\(-58%\)/);
- assert.match(css,/top:-\.23em/);
- assert.match(css,/width:\.82em/);
- assert.doesNotMatch(css,/@media/);
+ assert.match(css,/top:50%/);
+ assert.match(css,/transform:translate\(-50%,-50%\)/);
+ assert.match(css,/height:min\(1\.5em,58px\)/);
+ assert.match(css,/color:transparent!important/);
+ assert.match(css,/santa-holding-heart-2026\.webp/);
+ assert.doesNotMatch(css,/santa-peek-2026/);
+ const js=read('js/seasonal-brand.js');
+ assert.match(js,/art\.onload=\(\)=>\{artLoading=false;artReady=true;showArt\(\);\}/);
+ assert.match(js,/art\.onerror=\(\)=>\{artLoading=false;showArt\(\);\}/);
+ assert.match(js,/artReady&&christmasLogoActive\(\)/);
 });

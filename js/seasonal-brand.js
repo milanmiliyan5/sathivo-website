@@ -13,16 +13,28 @@ export function syncChristmasLogo(doc,now=Date.now()){
  if(active&&!existing){
   const style=doc.createElement('link');
   style.id=styleId;style.rel='stylesheet';
-  style.href=new URL('../seasonal-brand.css?v=20261219-santa-2',import.meta.url).href;
+  style.href=new URL('../seasonal-brand.css?v=20261219-santa-3',import.meta.url).href;
   doc.head.append(style);
  }else if(!active&&existing)existing.remove();
  return active;
 }
 if(typeof document!=='undefined'){
- let timer;
+ let timer,artReady=false,artLoading=false;
+ const showArt=()=>document.documentElement.classList.toggle(
+  'sathivo-christmas-art-ready',artReady&&christmasLogoActive());
+ const preloadArt=()=>{
+  if(artLoading||artReady)return;
+  artLoading=true;
+  const art=new Image();
+  art.onload=()=>{artLoading=false;artReady=true;showArt();};
+  art.onerror=()=>{artLoading=false;showArt();};
+  art.src=new URL('../assets/seasonal/santa-holding-heart-2026.webp',import.meta.url).href;
+ };
  const refresh=()=>{
   clearTimeout(timer);
   const now=Date.now(),active=syncChristmasLogo(document,now);
+  showArt();
+  if(active)preloadArt();
   const next=now<CHRISTMAS_LOGO_START?CHRISTMAS_LOGO_START:active?CHRISTMAS_LOGO_END:null;
   if(next!==null)timer=setTimeout(refresh,Math.min(2147483647,Math.max(1,next-now)));
  };
