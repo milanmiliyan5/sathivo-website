@@ -1,8 +1,11 @@
 \set ON_ERROR_STOP on
 -- CI-only fixture; do not run against a live database.
--- The runner creates a unique database before executing this fixture.
+-- Always switch away from the runner's starting database, even if the fixture is repeated.
+SELECT 'sathivo_video_ci_'||replace(gen_random_uuid()::text,'-','') AS video_ci_db \gset
+CREATE DATABASE :"video_ci_db";
+\connect :video_ci_db
 DO $$ BEGIN
- IF current_database() <> 'sathivo_video_ci' AND current_database() NOT LIKE 'sathivo_video_ci_%' THEN RAISE EXCEPTION 'Isolated video fixture requires a test database'; END IF;
+ IF current_database() NOT LIKE 'sathivo_video_ci_%' THEN RAISE EXCEPTION 'Isolated video fixture requires a test database'; END IF;
  IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon NOLOGIN; END IF;
  IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
  IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN CREATE ROLE service_role NOLOGIN; END IF;
