@@ -186,3 +186,55 @@ SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002'
 DO $$ BEGIN IF public.booking_video_incoming() IS NOT NULL THEN RAISE EXCEPTION 'Expired alert shown'; END IF; END $$;
 RESET ROLE;
 SELECT 'Booking video push isolated fixture passed' AS result;
+
+-- Only synthetic records and queue metadata, never real pushes.
+ALTER TABLE auth.users ADD COLUMN banned_until timestamptz;
+ALTER TABLE public.booking_requests ADD COLUMN requested_for timestamptz;
+CREATE TABLE public.booking_reviews(id uuid PRIMARY KEY,booking_id uuid,reviewer_id uuid,companion_id uuid);
+CREATE TABLE public.companion_listings(public_id uuid PRIMARY KEY,user_id uuid,published boolean,moderation_status text);
+CREATE TABLE public.notifications(id uuid PRIMARY KEY,user_id uuid,kind text,title text,body text,link text);
+CREATE SCHEMA extra_web_push_internal;
+CREATE TABLE extra_web_push_internal.events (
+ id bigint generated always as identity primary key,
+ kind text not null check(kind in ('meeting','review','feature','publish')),
+ event_key text not null,target_user_id uuid not null,subject_id uuid,meeting_at timestamptz,title text not null,body text not null,url text not null,
+ created_at timestamptz not null default now(),expires_at timestamptz not null default (now()+interval '1 day'),claimed_at timestamptz,finished_at timestamptz,sent integer,failed integer,
+ unique(kind,event_key,target_user_id)
+);
+\ir ../supabase/staged/booking-video-missed-notifications.sql
+-- Previous synthetic call is still ringing but expired; transition only after migration.
+SELECT sathivo_video_internal.cleanup();
+DO $$ BEGIN
+ IF (SELECT count(*) FROM public.notifications WHERE title='Missed video call' AND user_id='00000000-0000-4000-8000-000000000002')<>1 THEN RAISE EXCEPTION 'Receiver bell notification missing'; END IF;
+ IF (SELECT count(*) FROM extra_web_push_internal.events WHERE kind='missed_video')<>1 THEN RAISE EXCEPTION 'Missed push not queued'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM extra_web_push_internal.events e WHERE e.kind='missed_video' AND extra_web_push_internal.valid_event(e)) THEN RAISE EXCEPTION 'Valid missed push rejected'; END IF;
+END $$;
+-- Repeated updates do not create another notification.
+UPDATE sathivo_video_internal.calls SET status='missed' WHERE id='00000000-0000-4000-8000-000000000070';
+DO $$ BEGIN
+ IF (SELECT count(*) FROM public.notifications)<>1 OR (SELECT count(*) FROM extra_web_push_internal.events)<>1 THEN RAISE EXCEPTION 'Duplicate missed call notification'; END IF;
+END $$;
+-- Blocking or turning Receive OFF before delivery suppresses queued push.
+UPDATE sathivo_video_internal.preferences SET receive=false;
+DO $$ BEGIN IF EXISTS(SELECT 1 FROM extra_web_push_internal.events e WHERE extra_web_push_internal.valid_event(e)) THEN RAISE EXCEPTION 'OFF queued missed push allowed'; END IF; END $$;
+UPDATE sathivo_video_internal.preferences SET receive=true;
+INSERT INTO public.user_blocks VALUES('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002');
+DO $$ BEGIN IF EXISTS(SELECT 1 FROM extra_web_push_internal.events e WHERE extra_web_push_internal.valid_event(e)) THEN RAISE EXCEPTION 'Blocked queued missed push allowed'; END IF; END $$;
+DELETE FROM public.user_blocks;
+-- Declined, ended, failed, connecting/active expiry, and receive OFF must not create missed alerts.
+DO $$
+DECLARE
+ b uuid:='00000000-0000-4000-8000-000000000010'; a uuid:='00000000-0000-4000-8000-000000000001'; r uuid:='00000000-0000-4000-8000-000000000002'; cid uuid; new_status text;
+BEGIN
+ FOREACH new_status IN ARRAY ARRAY['declined','ended','failed','expired'] LOOP
+  INSERT INTO sathivo_video_internal.calls(booking_id,caller_id,receiver_id,caller_tab,status,expires_at)
+   VALUES(b,a,r,gen_random_uuid(),'ringing',clock_timestamp()-interval '1 second') RETURNING id INTO cid;
+  UPDATE sathivo_video_internal.calls SET status=new_status,ended_at=clock_timestamp() WHERE id=cid;
+ END LOOP;
+ INSERT INTO sathivo_video_internal.calls(booking_id,caller_id,receiver_id,caller_tab,status,expires_at)
+   VALUES(b,a,r,gen_random_uuid(),'ringing',clock_timestamp()-interval '1 second') RETURNING id INTO cid;
+ UPDATE sathivo_video_internal.preferences SET receive=false WHERE booking_id=b AND user_id=r;
+ UPDATE sathivo_video_internal.calls SET status='missed',ended_at=clock_timestamp() WHERE id=cid;
+ IF (SELECT count(*) FROM public.notifications)<>1 OR (SELECT count(*) FROM extra_web_push_internal.events)<>1 THEN RAISE EXCEPTION 'Non-missed or OFF call created a notification'; END IF;
+END $$;
+SELECT 'Missed video call notifications isolated fixture passed' AS result;
