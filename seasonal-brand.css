@@ -1,20 +1,18 @@
-/* A decorative overlay on the existing header heart. No spacing or layout changes. */
+/* Santa's glove centers align with the existing heart's upper lobes.
+   Keep this overlay proportional to the heart glyph on every screen. */
 html.sathivo-christmas-logo-2026 :is(.site-header,.ref-heading) .brand > .brand-mark {
  position:relative;
 }
 html.sathivo-christmas-logo-2026 :is(.site-header,.ref-heading) .brand > .brand-mark::after {
  content:"";
  position:absolute;
- left:-.19em;
- top:-.48em;
- width:1.14em;
- height:.884em;
+ /* Center the two gloves, not the asymmetrical hat and pom-pom. */
+ left:50%;
+ transform:translateX(-58%);
+ top:-.23em;
+ width:.82em;
+ height:.6355em;
  background:url("assets/seasonal/santa-peek-2026.webp") center / contain no-repeat;
  pointer-events:none;
  z-index:1;
-}
-@media(max-width:360px){
- html.sathivo-christmas-logo-2026 :is(.site-header,.ref-heading) .brand > .brand-mark::after{
-  width:1.06em;height:.82em;top:-.43em;left:-.14em;
- }
 }
