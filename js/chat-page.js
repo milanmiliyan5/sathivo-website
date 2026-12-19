@@ -1,4 +1,4 @@
-import {mountVideoCall} from './chat-video-call.js?v=20261219-clean-screen-1';
+import {mountVideoCall} from './chat-video-call.js?v=20261219-smooth-camera-1';
 import {voiceTime,voiceWaveform,WAVEFORM_BARS} from './chat-voice-waveform.js?v=20261214-voice-2';
 import {canonicalVoiceWav} from './chat-voice-wav.js?v=20261214-voice-1';
 import {mountVoiceComposer} from './chat-voice-composer.js?v=20261215-voice-5';
