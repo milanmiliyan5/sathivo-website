@@ -35,6 +35,8 @@ jobs:
           sudo systemctl start postgresql
           sudo -u postgres createdb sathivo_free_rate_ci
           sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d sathivo_free_rate_ci -f tests/free-companionship-db.sql
+      - name: Isolated video booking and notification PostgreSQL regression
+        run: sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d postgres -f tests/booking-video-db.sql
       - run: npm run check:live
         env:
           SATHIVO_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}

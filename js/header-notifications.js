@@ -2,6 +2,7 @@ import {importantNotificationQuery} from './notification-feed.js?v=20261126-noti
 import {createRefreshQueue} from './refresh-queue.js?v=20261118-1';
 import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
 import './incoming-booking-popup.js?v=20261122-4sec';
+import {createIncomingVideoAlert} from './incoming-video-alert.js?v=20261219-video-notify-1';
 
 function addBadge(link,kind){
  const cls=kind==='chat'?'chat-header-badge':'notification-badge';
@@ -51,6 +52,11 @@ async function init(){
   const notificationBadges=notificationLinks.map(a=>addBadge(a,'notification'));
   const chatBadges=chatLinks.map(a=>addBadge(a,'chat'));
   let active=true,channel=null;
+  const videoAlert=createIncomingVideoAlert();
+  const videoRefresh=createRefreshQueue(async()=>{
+   const {data,error}=await client.rpc('booking_video_incoming');
+   if(active)videoAlert.show(error?null:data);
+  },{onError:()=>videoAlert.clear()});
   const noticesRefresh=createRefreshQueue(async()=>{
    const [notices,website]=await Promise.all(['notifications','website_notifications'].map(table=>importantNotificationQuery(client.from(table).select('id',{count:'exact',head:true}).eq('user_id',user.id),table).is('read_at',null)));
    if(!active||notices.error)return;
@@ -71,14 +77,15 @@ async function init(){
     .on('postgres_changes',{event:'*',schema:'public',table:'notifications',filter:'user_id=eq.'+user.id},noticesRefresh.request)
     .on('postgres_changes',{event:'*',schema:'public',table:'website_notifications',filter:'user_id=eq.'+user.id},noticesRefresh.request)
     .on('postgres_changes',{event:'*',schema:'public',table:'booking_messages'},chatsRefresh.request)
-    .subscribe(status=>{if(status==='SUBSCRIBED'){noticesRefresh.request();chatsRefresh.request()}});
-   noticesRefresh.start();chatsRefresh.start();
+    .on('postgres_changes',{event:'*',schema:'public',table:'booking_video_updates'},videoRefresh.request)
+    .subscribe(status=>{if(status==='SUBSCRIBED'){noticesRefresh.request();chatsRefresh.request();videoRefresh.request()}});
+   noticesRefresh.start();chatsRefresh.start();videoRefresh.start();
   }
   function stop(){
-   active=false;noticesRefresh.stop();chatsRefresh.stop();
+   active=false;noticesRefresh.stop();chatsRefresh.stop();videoRefresh.stop();videoAlert.clear();
    if(channel){void client.removeChannel(channel);channel=null}
   }
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden){noticesRefresh.request();chatsRefresh.request()}});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){noticesRefresh.request();chatsRefresh.request();videoRefresh.request()}else videoAlert.clear()});
   window.addEventListener('pageshow',start);
   window.addEventListener('pagehide',stop);
   start();

@@ -95,6 +95,11 @@ function bookingMessage(event, b) {
   return null;
 }
 
+function pushTtl(expiresAt?:string) {
+  if(expiresAt===undefined)return 300;
+  const remaining=Math.floor((Date.parse(expiresAt)-Date.now())/1000);
+  return Number.isFinite(remaining)?Math.max(0,Math.min(35,remaining)):0;
+}
 async function deliver(admin, target, payload) {
   await ensureVapid(admin);
   const { data: subscriptions, error: subError } = await admin
@@ -105,11 +110,13 @@ async function deliver(admin, target, payload) {
 
   let sent = 0;
   for (const sub of subscriptions ?? []) {
+    const ttl=pushTtl(payload.expires_at);
+    if(!ttl)break;
     try {
       await webpush.sendNotification(
         { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth_key } },
         JSON.stringify(payload),
-        { TTL: 300, urgency: "high" },
+        { TTL: ttl, urgency: "high" },
       );
       sent++;
     } catch (error) {
@@ -164,7 +171,7 @@ Deno.serve(async (req) => {
 
     const bookingId = String(body?.booking_id ?? "");
     const messageId = String(body?.message_id ?? "");
-    const validEvents = ["request","accepted","declined","cancelled","completed","message"];
+    const validEvents = ["request","accepted","declined","cancelled","completed","message","video_call"];
     if (!/^[0-9a-f-]{36}$/i.test(bookingId) || !validEvents.includes(event)) {
       return Response.json({ error: "Invalid request" }, { status: 400, headers: corsHeaders(req) });
     }
@@ -185,7 +192,22 @@ Deno.serve(async (req) => {
     let msg;
     let tagSuffix = event;
 
-    if (event === "message") {
+    let expiresAt:string|undefined;
+    if(event==="video_call"){
+      const callId=String(body?.call_id??"");
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(callId)||booking.status!=="accepted"){
+        return Response.json({error:"Invalid video call"},{status:400,headers:corsHeaders(req)});
+      }
+      const {data:claim,error:claimError}=await admin.rpc("booking_video_claim_push",{p_booking:booking.id,p_call:callId,p_actor:user.id});
+      if(claimError)throw Error("Video call verification unavailable");
+      // Closed/expired/duplicate/blocked or receive-OFF calls do not send anything.
+      if(!claim?.receiver_id||!claim.expires_at)return Response.json({ok:true,skipped:true,sent:0,android_sent:0},{headers:corsHeaders(req)});
+      expiresAt=String(claim.expires_at);
+      if(!pushTtl(expiresAt))return Response.json({ok:true,skipped:true,sent:0,android_sent:0},{headers:corsHeaders(req)});
+      const senderName=String((callerIsCustomer?booking.customer_display_name:booking.companion_display_name)||"A Sathivo member").slice(0,80);
+      msg={target:claim.receiver_id,title:"Incoming video call",body:senderName+" is calling you.",url:"chat.html?booking="+booking.id};
+      tagSuffix="video-"+callId;
+    } else if (event === "message") {
       if (!/^[0-9a-f-]{36}$/i.test(messageId) || booking.status !== "accepted") {
         return Response.json({ error: "Invalid message push" }, { status: 400, headers: corsHeaders(req) });
       }
@@ -248,8 +270,8 @@ Deno.serve(async (req) => {
     // Channel failures are isolated; FCM does not depend on VAPID or web subscriptions.
     const tag = `sathivo-${booking.id}-${tagSuffix}`;
     const outcomes = await Promise.allSettled([
-      deliver(admin, msg.target, {title:msg.title,body:msg.body,url:msg.url,tag}),
-      deliverAndroid(admin,msg.target,{event,bookingId:booking.id,url:msg.url,tag}),
+      deliver(admin, msg.target, {title:msg.title,body:msg.body,url:msg.url,tag,...(expiresAt?{expires_at:expiresAt}:{})}),
+      deliverAndroid(admin,msg.target,{event,bookingId:booking.id,url:msg.url,tag,expiresAt}),
     ]);
     const sent=outcomes[0].status==="fulfilled"?outcomes[0].value:0;
     const android_sent=outcomes[1].status==="fulfilled"?outcomes[1].value:0;

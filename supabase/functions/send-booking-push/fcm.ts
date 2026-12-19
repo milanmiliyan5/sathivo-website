@@ -17,11 +17,13 @@ export async function accessToken(){
  cached={token:data.access_token,expires:Date.now()+Number(data.expires_in||3600)*1000};return cached.token;
 }
 // No private message, name, rate or payment information in phone previews.
-type AndroidEvent={event:string;bookingId:string;url:string;tag:string};
+type AndroidEvent={event:string;bookingId:string;url:string;tag:string;expiresAt?:string};
 async function sendAndroid(token:string,userId:string,payload:AndroidEvent){
  const bearer=await accessToken();
- const title=({request:"New booking request",accepted:"Booking accepted",declined:"Booking declined",cancelled:"Booking cancelled",completed:"Booking completed",message:"New chat update"} as Record<string,string>)[payload.event]??"Sathivo";
- const response=await fetch("https://fcm.googleapis.com/v1/projects/sathivo/messages:send",{method:"POST",headers:{Authorization:"Bearer "+bearer,"Content-Type":"application/json"},body:JSON.stringify({message:{token,notification:{title,body:"Open Sathivo to view your update."},data:{destination:payload.url,recipient_id:userId,event:payload.event,booking_id:payload.bookingId,tag:payload.tag},android:{priority:"HIGH",ttl:"300s",notification:{channel_id:"sathivo_updates",visibility:"PRIVATE",tag:payload.tag,sound:"default"}}}}),signal:AbortSignal.timeout(10000)});
+ const ttl=payload.expiresAt===undefined?300:Math.min(35,Math.floor((Date.parse(payload.expiresAt)-Date.now())/1000));
+ if(!Number.isFinite(ttl)||ttl<=0)return "expired";
+ const title=({request:"New booking request",accepted:"Booking accepted",declined:"Booking declined",cancelled:"Booking cancelled",completed:"Booking completed",message:"New chat update",video_call:"Incoming video call"} as Record<string,string>)[payload.event]??"Sathivo";
+ const response=await fetch("https://fcm.googleapis.com/v1/projects/sathivo/messages:send",{method:"POST",headers:{Authorization:"Bearer "+bearer,"Content-Type":"application/json"},body:JSON.stringify({message:{token,notification:{title,body:payload.event==="video_call"?"Open sathivo.co to answer.":"Open Sathivo to view your update."},data:{destination:payload.url,recipient_id:userId,event:payload.event,booking_id:payload.bookingId,tag:payload.tag,...(payload.expiresAt?{expires_at:payload.expiresAt}:{})},android:{priority:"HIGH",ttl:ttl+"s",notification:{channel_id:"sathivo_updates",visibility:"PRIVATE",tag:payload.tag,sound:"default"}}}}),signal:AbortSignal.timeout(10000)});
  if(response.ok)return "sent";
  const error=await response.json().catch(()=>({}));
  if(error?.error?.details?.some((d:{errorCode?:string})=>d.errorCode==="UNREGISTERED"))return "unregistered";
