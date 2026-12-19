@@ -12,8 +12,8 @@ html.sathivo-christmas-logo-2026.sathivo-christmas-art-ready :is(.site-header,.r
  left:50%;
  top:50%;
  transform:translate(-50%,-50%);
- width:.98em;
- height:min(1.5em,58px);
+ width:.80em;
+ height:min(1.23em,48px);
  background:url("assets/seasonal/santa-holding-heart-2026.webp") center / contain no-repeat;
  pointer-events:none;
  z-index:1;
