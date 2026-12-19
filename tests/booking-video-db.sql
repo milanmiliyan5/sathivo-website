@@ -1,12 +1,12 @@
 \set ON_ERROR_STOP on
 -- CI-only fixture; do not run against a live database.
 -- The runner creates a unique database before executing this fixture.
-DO $ BEGIN
- IF current_database() NOT LIKE 'sathivo_video_ci_%' THEN RAISE EXCEPTION 'Isolated video fixture requires a test database'; END IF;
+DO $$ BEGIN
+ IF current_database() <> 'sathivo_video_ci' AND current_database() NOT LIKE 'sathivo_video_ci_%' THEN RAISE EXCEPTION 'Isolated video fixture requires a test database'; END IF;
  IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon NOLOGIN; END IF;
  IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
  IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN CREATE ROLE service_role NOLOGIN; END IF;
-END $;
+END $$;
 CREATE SCHEMA auth;
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
 GRANT USAGE ON SCHEMA auth TO authenticated,anon;
