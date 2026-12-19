@@ -142,7 +142,16 @@ test('clean call screen keeps accessible icon controls, the privacy note and res
  }
  assert.match(dialog,/class="chat-video-sr-only">Calls end automatically after five minutes\. Sathivo does not record calls\./);
  assert.match(dialog,/id="chat-video-local"[^>]*hidden/);
- assert.match(css,/\.chat-video-dialog\[open\]\{display:flex;flex-direction:column\}/);
+ assert.match(css,/\.chat-video-dialog\[open\]\{display:flex;flex-direction:column;/);
+ assert.match(css,/#chat-video-remote\{[^}]*object-fit:cover/);
+ assert.match(css,/\.chat-video-self\{[^}]*border-radius:17px/);
+ assert.match(css,/\.chat-video-actions\{[^}]*border-radius:999px/);
+ assert.match(css,/prefers-reduced-motion:reduce/);
+ assert.match(dialog,/id="chat-video-remote-off"[^>]*aria-label="Other participant's camera is off"[^>]*hidden/);
+ assert.match(dialog,/id="chat-video-local-off"[^>]*aria-label="Your camera is off"[^>]*hidden/);
+ assert.match(js,/localCameraOff\.hidden=next;cameraSync\?\.send\(\)/);
+ assert.match(js,/onCameraOff:off=>\{if\(pc===peer\)remoteCameraOff\.hidden=!off/);
+ assert.doesNotMatch(js,/remote\.hidden\s*=|local\.hidden=!next/);
  assert.match(css,/height:100dvh;max-height:100dvh/);
  assert.match(css,/\.chat-video-dialog #chat-video-notice:empty/);
  assert.doesNotMatch(js,/mic\.textContent=|cam\.textContent=|button\.textContent=kind/);
@@ -152,4 +161,29 @@ test('clean call screen keeps accessible icon controls, the privacy note and res
  setMediaButtonState(button,'audio',false);assert.equal(attrs['aria-label'],'Mute microphone');
  setMediaButtonState(button,'video',true);assert.equal(attrs['aria-label'],'Turn camera on');
  setMediaButtonState(button,'video',false);assert.equal(attrs['aria-label'],'Turn camera off');
+});
+
+// Mirror camera intent across two connected channels, including changes before the channel opens.
+test('two peers independently mirror camera status and ignore unexpected data',async()=>{
+ const {bindCameraStateChannel,CAMERA_STATE_CHANNEL}=await import('../js/chat-video-call.js');
+ assert.equal(CAMERA_STATE_CHANNEL,'sathivo-camera-v1');
+ class Channel extends EventTarget{
+  label=CAMERA_STATE_CHANNEL;readyState='connecting';sent=[];
+  send(data){assert.equal(this.readyState,'open');this.sent.push(data);this.peer.dispatchEvent(new MessageEvent('message',{data}));}
+  open(){this.readyState='open';this.dispatchEvent(new Event('open'));}
+  close(){this.readyState='closed';}
+ }
+ const a=new Channel(),b=new Channel();a.peer=b;b.peer=a;
+ const own={a:false,b:false},remote={a:null,b:null};
+ const aa=bindCameraStateChannel(a,{getCameraOff:()=>own.a,onCameraOff:off=>remote.a=off});
+ const bb=bindCameraStateChannel(b,{getCameraOff:()=>own.b,onCameraOff:off=>remote.b=off});
+ own.a=true;aa.send();assert.deepEqual(a.sent,[]);
+ a.open();b.open();assert.deepEqual(remote,{a:false,b:true});
+ own.b=true;bb.send();assert.deepEqual(remote,{a:true,b:true});
+ own.a=false;aa.send();assert.deepEqual(remote,{a:true,b:false});
+ own.b=false;bb.send();assert.deepEqual(remote,{a:false,b:false});
+ a.send('unknown');a.send('camera:off:unexpected');assert.equal(remote.b,false);
+ aa.dispose();bb.dispose();own.a=true;aa.send();
+ assert.equal(a.readyState,'closed');assert.equal(b.readyState,'closed');
+ b.dispatchEvent(new MessageEvent('message',{data:'camera:off'}));assert.equal(remote.b,false);
 });
