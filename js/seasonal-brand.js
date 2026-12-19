@@ -13,7 +13,7 @@ export function syncChristmasLogo(doc,now=Date.now()){
  if(active&&!existing){
   const style=doc.createElement('link');
   style.id=styleId;style.rel='stylesheet';
-  style.href=new URL('../seasonal-brand.css?v=20261219-santa-3',import.meta.url).href;
+  style.href=new URL('../seasonal-brand.css?v=20261219-santa-4',import.meta.url).href;
   doc.head.append(style);
  }else if(!active&&existing)existing.remove();
  return active;
