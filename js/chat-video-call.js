@@ -216,6 +216,8 @@ export function mountVideoCall({client,bookingId,canUse,partnerName,report}){
    if(token!==epoch){void request('end',{p_call:result.call.id}).catch(()=>{});stopLocal();return;}
    if(peer.connectionState==='connected'&&!connectedSent){connectedSent=true;void request('connected',{p_call:result.call.id}).catch(()=>finish('failed','Could not verify connection.'));}
    setupDeadline=0;
+   // A push failure must never interrupt an otherwise working video call.
+   if(!incoming&&result.call.status==='ringing')void client.functions.invoke('send-booking-push',{body:{event:'video_call',booking_id:bookingId,call_id:result.call.id}}).catch(()=>{});
   }catch(error){
    if(token===epoch){if(incoming&&incomingCall?.id)void request('decline',{p_call:incomingCall.id}).catch(()=>{});
     closeCall(['NotAllowedError','SecurityError'].includes(error?.name)?'Allow camera and microphone in your browser settings.':error?.name==='NotReadableError'?'Camera or microphone is busy. Close other apps and try again.':error?.name==='NotFoundError'?'Camera or microphone not found.':error.message||'Could not start video call.');}

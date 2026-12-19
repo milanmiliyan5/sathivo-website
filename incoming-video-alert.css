@@ -1,0 +1,9 @@
+.incoming-video-alert{position:fixed;z-index:1000;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:12px;width:min(400px,calc(100% - 24px));box-sizing:border-box;color:#392732;background:#fff8fb;border:1px solid #e6d4df;border-radius:15px;box-shadow:0 8px 30px #3b16252e;font-family:Inter,system-ui,sans-serif;line-height:1.2}
+.incoming-video-alert-icon{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:#f0dfeb;color:#6b2146;flex:none}
+.incoming-video-alert-icon svg{width:22px;height:22px}
+.incoming-video-alert-copy{min-width:0;flex:1;display:grid;gap:4px}
+.incoming-video-alert-copy strong{font-size:13px;font-weight:700}
+.incoming-video-alert-copy span{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#65545f}
+.incoming-video-alert-open{display:grid;place-items:center;min-height:38px;padding:0 12px;border-radius:9px;background:#6b2146;color:#fff;font-size:13px;font-weight:650;text-decoration:none}
+.incoming-video-alert-close{width:32px;height:38px;flex:none;border:0;background:transparent;color:#65545f;font-size:24px;cursor:pointer}
+.incoming-video-alert :is(a,button):focus-visible{outline:2px solid #6b2146;outline-offset:2px}

@@ -1,9 +1,16 @@
 \set ON_ERROR_STOP on
 -- CI-only fixture; do not run against a live database.
-CREATE DATABASE sathivo_video_ci;
-\connect sathivo_video_ci
+-- Always switch away from the runner's starting database, even if the fixture is repeated.
+SELECT 'sathivo_video_ci_'||replace(gen_random_uuid()::text,'-','') AS video_ci_db \gset
+CREATE DATABASE :"video_ci_db";
+\connect :video_ci_db
+DO $$ BEGIN
+ IF current_database() NOT LIKE 'sathivo_video_ci_%' THEN RAISE EXCEPTION 'Isolated video fixture requires a test database'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon NOLOGIN; END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN CREATE ROLE service_role NOLOGIN; END IF;
+END $$;
 CREATE SCHEMA auth;
-CREATE ROLE anon NOLOGIN;
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
 GRANT USAGE ON SCHEMA auth TO authenticated,anon;
 CREATE TABLE auth.users(id uuid PRIMARY KEY);
@@ -18,6 +25,7 @@ CREATE SCHEMA cron;
 CREATE FUNCTION cron.schedule(text,text,text) RETURNS bigint LANGUAGE sql AS $$ SELECT 1::bigint $$;
 \ir ../supabase/staged/booking-video-pilot.sql
 \ir ../supabase/staged/booking-video-guardrails.sql
+\ir ../supabase/staged/booking-video-notifications.sql
 INSERT INTO auth.users VALUES
  ('00000000-0000-4000-8000-000000000001'),('00000000-0000-4000-8000-000000000002'),('00000000-0000-4000-8000-000000000003'),('00000000-0000-4000-8000-000000000004');
 INSERT INTO public.member_profiles VALUES
@@ -130,3 +138,51 @@ SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001'
 DO $$ BEGIN IF public.booking_video_available('00000000-0000-4000-8000-000000000010') THEN RAISE EXCEPTION 'Blocked booking available'; END IF; END $$;
 RESET ROLE;
 SELECT 'Booking video isolated fixture passed' AS result;
+
+-- Push test: fixtures only; claims never send external notifications.
+DELETE FROM public.user_blocks;
+INSERT INTO sathivo_video_internal.calls(id,booking_id,caller_id,receiver_id,caller_tab,status,expires_at)
+ VALUES('00000000-0000-4000-8000-000000000070','00000000-0000-4000-8000-000000000010','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000021','ringing',clock_timestamp()+interval '35 seconds');
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',false);
+DO $$ BEGIN
+ IF public.booking_video_incoming() IS NOT NULL THEN RAISE EXCEPTION 'Unrelated receiver exposed'; END IF;
+ IF has_function_privilege('public.booking_video_claim_push(uuid,uuid,uuid)','EXECUTE') THEN RAISE EXCEPTION 'Client can claim pushes'; END IF;
+END $$;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+DO $$ BEGIN IF public.booking_video_incoming() IS NOT NULL THEN RAISE EXCEPTION 'Caller sees incoming alert'; END IF; END $$;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
+DO $$ DECLARE r jsonb:=public.booking_video_incoming(); BEGIN
+ IF r IS NULL OR r->>'call_id'<>'00000000-0000-4000-8000-000000000070' OR r?'offer' OR r?'answer' THEN RAISE EXCEPTION 'Receiver alert invalid'; END IF;
+END $$;
+RESET ROLE;
+SET ROLE service_role;
+DO $$ DECLARE b uuid:='00000000-0000-4000-8000-000000000010'; c uuid:='00000000-0000-4000-8000-000000000070'; a uuid:='00000000-0000-4000-8000-000000000001'; r jsonb; BEGIN
+ IF public.booking_video_claim_push(b,c,'00000000-0000-4000-8000-000000000003') IS NOT NULL THEN RAISE EXCEPTION 'Wrong sender could claim'; END IF;
+ r:=public.booking_video_claim_push(b,c,a);
+ IF r IS NULL OR r->>'receiver_id'<>'00000000-0000-4000-8000-000000000002' THEN RAISE EXCEPTION 'Valid call claim failed'; END IF;
+ IF public.booking_video_claim_push(b,c,a) IS NOT NULL THEN RAISE EXCEPTION 'Duplicate push allowed'; END IF;
+END $$;
+RESET ROLE;
+UPDATE sathivo_video_internal.calls SET push_claimed_at=null WHERE id='00000000-0000-4000-8000-000000000070';
+INSERT INTO sathivo_video_internal.preferences(booking_id,user_id,receive)
+ VALUES('00000000-0000-4000-8000-000000000010','00000000-0000-4000-8000-000000000002',false)
+ ON CONFLICT(booking_id,user_id) DO UPDATE SET receive=false;
+DO $$ BEGIN
+ IF public.booking_video_claim_push('00000000-0000-4000-8000-000000000010','00000000-0000-4000-8000-000000000070','00000000-0000-4000-8000-000000000001') IS NOT NULL THEN RAISE EXCEPTION 'OFF receiver push allowed'; END IF;
+END $$;
+UPDATE sathivo_video_internal.preferences SET receive=true;
+INSERT INTO public.user_blocks VALUES('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002');
+DO $$ BEGIN
+ IF public.booking_video_claim_push('00000000-0000-4000-8000-000000000010','00000000-0000-4000-8000-000000000070','00000000-0000-4000-8000-000000000001') IS NOT NULL THEN RAISE EXCEPTION 'Blocked push allowed'; END IF;
+END $$;
+DELETE FROM public.user_blocks;
+UPDATE sathivo_video_internal.calls SET expires_at=clock_timestamp()-interval '1 second' WHERE id='00000000-0000-4000-8000-000000000070';
+DO $$ BEGIN
+ IF public.booking_video_claim_push('00000000-0000-4000-8000-000000000010','00000000-0000-4000-8000-000000000070','00000000-0000-4000-8000-000000000001') IS NOT NULL THEN RAISE EXCEPTION 'Expired push allowed'; END IF;
+END $$;
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
+DO $$ BEGIN IF public.booking_video_incoming() IS NOT NULL THEN RAISE EXCEPTION 'Expired alert shown'; END IF; END $$;
+RESET ROLE;
+SELECT 'Booking video push isolated fixture passed' AS result;
