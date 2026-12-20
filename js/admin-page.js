@@ -4,7 +4,7 @@ import {photoReviewKind} from './photo-review.js?v=20261210-1';
 import {classifyBio} from './bio-moderation.js?v=20261210-2';
 import {initAppControl} from './admin-app-control.js?v=20261210-safe-publish-1';
 import {initAdControls} from './admin-ad-controls.js?v=20261210-ad-hold-1';
-import {initDeletions,refreshDeletions} from './admin-deletions.js?v=20261126-1';
+import {initDeletions,refreshDeletions} from './admin-deletions.js?v=20261220-auto-load-1';
 import {initOfficialInbox,refreshOfficialInbox} from './admin-official-inbox.js?v=20261126-1';
 import {updateSidebarBadges,sidebarBadgeSections,sidebarReadAcknowledgements,safeBadgeCount} from './admin-sidebar-badges.js?v=20261122-manual-refresh-1';
 import {initAdminVisuals,renderAdminVisuals,visualUnavailable} from './admin-visuals.js?v=20261126-hourly-1';
@@ -56,6 +56,11 @@ async function refreshSidebarBadges(){
 // Navigation never reloads all tables. Only acknowledge items already in a successful
 // initial/manual snapshot; no new records are hidden without first being loaded.
 async function onSidebarSectionSelected(section){
+  // Deletion history is owner-only and loads on demand, not with every dashboard section.
+  if(section==='deletions-section'){
+    if(client&&user&&founder)await refreshDeletions(client);
+    return;
+  }
   const key=sidebarBadgeSections[section];
   if(!key||!sidebarReadAcknowledgements.includes(key)||!client||!user||!badgeSnapshot||!snapshotReady||dashboardRequest)return;
   if(acknowledgingSections.has(key)||!safeBadgeCount(badgeCounts?.[key]))return;
@@ -803,8 +808,8 @@ async function init(){
     // The hash target was hidden during authorization; align it after layout is available.
     requestAnimationFrame(()=>{const target=document.getElementById(location.hash.slice(1));if(target&&target.closest('#admin-content')&&!target.hidden)target.scrollIntoView({block:'start',behavior:'instant'});});
     const initialSection=location.hash.slice(1);
-    if(initialSection&&sidebarBadgeSections[initialSection])void onSidebarSectionSelected(initialSection);
-    window.addEventListener('hashchange',()=>{const section=location.hash.slice(1);if(sidebarBadgeSections[section])void onSidebarSectionSelected(section)});
+    if(initialSection==='deletions-section'||sidebarBadgeSections[initialSection])void onSidebarSectionSelected(initialSection);
+    window.addEventListener('hashchange',()=>{const section=location.hash.slice(1);if(section==='deletions-section'||sidebarBadgeSections[section])void onSidebarSectionSelected(section)});
 
   }catch(e){setStatus(e.message||'Could not load admin.')}
 }

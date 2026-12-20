@@ -38,12 +38,18 @@ export function initDeletions(){
  enabled=true;$('deletions-nav').hidden=false;$('deletions-section').hidden=false;
  $('deletions-export').onclick=exportCSV;$('deletions-prev').onclick=()=>{if(page>0){page--;table();}};$('deletions-next').onclick=()=>{if((page+1)*PAGE<rows.length){page++;table();}};
 }
-export async function refreshDeletions(client){
- if(!enabled)return true;
+let deletionRequest=null;
+export function refreshDeletions(client){
+ if(!enabled)return Promise.resolve(true);
+ // Sidebar click, hash navigation and Refresh All may overlap. Share one in-flight query.
+ if(!deletionRequest)deletionRequest=fetchDeletions(client).finally(()=>{deletionRequest=null;});
+ return deletionRequest;
+}
+async function fetchDeletions(client){
  const status=$('deletions-status');status.textContent='Loading deletion records…';$('deletions-export').disabled=true;
  try{
   const next=[];const cutoff=new Date().toISOString();
   for(let offset=0;;offset+=500){const {data,error}=await client.from('account_deletion_events').select('id,deleted_at,account_kind,account_age_days,reason,feedback').lte('deleted_at',cutoff).order('deleted_at',{ascending:false}).order('id',{ascending:false}).range(offset,offset+499);if(error)throw error;next.push(...(data||[]));if(!data||data.length<500)break;}
-  rows=next;render();status.textContent='Updated · '+rows.length+' recorded deletions. Refresh All to update.';return true;
- }catch{status.textContent='Deletion analytics unavailable. Previous snapshot may be outdated. Refresh All to retry.';return false;}
+  rows=next;render();status.textContent='Updated · '+rows.length+' recorded deletions. Reopen this section or Refresh All to update.';return true;
+ }catch{status.textContent='Deletion analytics unavailable. Previous snapshot may be outdated. Reopen this section or Refresh All to retry.';return false;}
 }
