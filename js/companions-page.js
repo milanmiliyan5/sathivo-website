@@ -663,47 +663,79 @@ function detailPhotoFrame(row){
 }
 function profileAbout(row){
  const about=String(row.bio||'').trim();
+ // Recognize explicit lists only; unstructured preferences remain readable text.
+ // All member content is rendered through textContent, never interpreted as HTML.
+ const cleanInterest=value=>value.replace(/\*\*([^*\n]+)\*\*|\*([^*\n]+)\*/g,(_,bold,italic)=>bold??italic).trim();
+ const interestItems=value=>{
+  if(Array.isArray(value))return value.map(v=>cleanInterest(String(v||''))).filter(Boolean);
+  const raw=String(value||'').trim();
+  if(!raw)return [];
+  const numbered=[...raw.matchAll(/(?:^|\s)(\d+)[.)]\s+/g)];
+  if(numbered.length&&numbered[0].index===0&&numbered.every((m,i)=>Number(m[1])===i+1)){
+   const items=numbered.map((m,i)=>cleanInterest(raw.slice(m.index+m[0].length,numbered[i+1]?.index??raw.length)));
+   if(items.every(Boolean))return items;
+  }
+  const lines=raw.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+  if(lines.length&&lines.every(line=>/^[-*•]\s+/.test(line)))return lines.map(line=>cleanInterest(line.replace(/^[-*•]\s+/,''))).filter(Boolean);
+  return null;
+ };
  const extras=[
   ['Languages',row.languages],
   ['Interests & vibe',row.interests],
   ['Usual availability',row.availability]
- ].map(([label,value])=>[label,Array.isArray(value)?value.filter(Boolean).join(' · '):String(value||'').trim()])
-  .filter(([,value])=>value.length>0);
+ ].map(([label,value])=>{
+  const text=Array.isArray(value)?value.filter(Boolean).join(' · '):String(value||'').trim();
+  const chips=label==='Interests & vibe'?interestItems(value):null;
+  return {label,value:label==='Interests & vibe'?cleanInterest(text):text,chips};
+ }).filter(({value,chips})=>value.length>0||chips?.length);
  if(!about&&!extras.length)return null;
  const info=el('section',undefined,'profile-about-card');
  info.setAttribute('aria-label','About and preferences for '+row.display_name);
  info.append(el('h2',about?'About Me':'At a Glance','photo-info-title'));
  const normalized=about.replace(/\s+/g,' ').trim();
  const longAbout=normalized.length>155;
- const extraLength=extras.reduce((n,[label,value])=>n+label.length+value.length,0);
- const needsMore=longAbout||extraLength>145||(normalized.length+extraLength>275);
- const addExtras=host=>{
-  for(const [label,value] of extras){
-   const pair=el('div',undefined,'photo-info-pair');
-   pair.append(el('span',label,'photo-info-key'),el('p',value,'photo-info-value'));
-   host.append(pair);
-  }
- };
- if(about){
-  let preview=about;
-  if(longAbout){
-   let truncated=normalized.slice(0,139);
-   const lastSpace=truncated.lastIndexOf(' ');
-   if(lastSpace>104)truncated=truncated.slice(0,lastSpace);
-   preview=truncated.trimEnd()+'…';
-  }
-  info.append(el('p',preview,'photo-info-summary'));
+ const extraLength=extras.reduce((n,{label,value})=>n+label.length+value.length,0);
+ const needsMore=!!about&&(longAbout||extraLength>145||(normalized.length+extraLength>275));
+ let preview=about;
+ if(longAbout){
+  let truncated=Array.from(normalized).slice(0,139).join('');
+  const lastSpace=truncated.lastIndexOf(' ');
+  if(lastSpace>104)truncated=truncated.slice(0,lastSpace);
+  preview=truncated.trimEnd()+'…';
  }
+ const content=el('div',undefined,'photo-info-content');
+ content.id='profile-about-content';
+ const bio=about?el('p',needsMore?preview:about,'photo-info-full'):null;
+ if(bio)content.append(bio);
+ const preferences=el('div',undefined,'photo-info-preferences');
+ for(const {label,value,chips} of extras){
+  const pair=el('div',undefined,'photo-info-pair');
+  pair.append(el('span',label,'photo-info-key'));
+  if(chips?.length){
+   const list=el('ul',undefined,'photo-info-chips');
+   for(const item of chips)list.append(el('li',item,'photo-info-chip'));
+   pair.append(list);
+  }else pair.append(el('p',value,'photo-info-value'));
+  preferences.append(pair);
+ }
+ if(extras.length){preferences.hidden=needsMore;content.append(preferences);}
+ info.append(content);
  if(needsMore){
-  const expandable=el('details',undefined,'photo-info-expand');
-  const summary=el('summary');
-  summary.append(el('span','See More ↓','photo-info-see-more'),el('span','See Less ↑','photo-info-see-less'));
-  const expanded=el('div',undefined,'photo-info-extended');
-  if(longAbout)expanded.append(el('p',about,'photo-info-full'));
-  addExtras(expanded);
-  expandable.append(summary,expanded);
-  info.append(expandable);
- }else addExtras(info);
+  const toggle=el('button','See More ↓','photo-info-toggle');
+  toggle.type='button';
+  toggle.setAttribute('aria-controls',content.id);
+  let expanded=false;
+  toggle.setAttribute('aria-expanded','false');
+  toggle.addEventListener('click',()=>{
+   expanded=!expanded;
+   bio.textContent=expanded?about:preview;
+   preferences.hidden=!expanded;
+   toggle.textContent=expanded?'See Less ↑':'See More ↓';
+   toggle.setAttribute('aria-expanded',String(expanded));
+   if(!expanded)toggle.scrollIntoView({block:'nearest'});
+  });
+  info.append(toggle);
+ }
  return info;
 }
 

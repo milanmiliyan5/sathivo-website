@@ -34,10 +34,11 @@ body.companion-premium.sathivo-2d:not(.booking-page-view) .detail-copy :is(.prof
 body.companion-premium.sathivo-2d:not(.booking-page-view) .profile-about-card .photo-info-summary,body.companion-premium.sathivo-2d:not(.booking-page-view) .profile-about-card .photo-info-full,body.companion-premium.sathivo-2d:not(.booking-page-view) .profile-about-card .photo-info-value{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.83rem;line-height:1.6;color:#59454f}
 body.companion-premium.sathivo-2d:not(.booking-page-view) .profile-about-card .photo-info-pair{margin-top:10px;padding-top:9px;border-top:1px solid #eee7e2;display:grid;gap:4px}
 body.companion-premium.sathivo-2d:not(.booking-page-view) .profile-about-card .photo-info-key{color:#74636a;font-size:.72rem;font-weight:650}
-body.companion-premium.sathivo-2d:not(.booking-page-view) .profile-about-card .photo-info-expand summary{color:#6b2146;cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:.79rem;font-weight:650;list-style:none}
-body.companion-premium.sathivo-2d:not(.booking-page-view) .profile-about-card .photo-info-expand summary::-webkit-details-marker{display:none}
-body.companion-premium.sathivo-2d:not(.booking-page-view) .profile-about-card .photo-info-see-less,body.companion-premium.sathivo-2d:not(.booking-page-view) .profile-about-card .photo-info-expand[open] .photo-info-see-more{display:none}
-body.companion-premium.sathivo-2d:not(.booking-page-view) .profile-about-card .photo-info-expand[open] .photo-info-see-less{display:inline}
+body.companion-premium.sathivo-2d:not(.booking-page-view) .profile-about-card .photo-info-preferences[hidden]{display:none!important}
+body.companion-premium.sathivo-2d:not(.booking-page-view) .profile-about-card .photo-info-chips{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:2px 0 0;min-width:0}
+body.companion-premium.sathivo-2d:not(.booking-page-view) .profile-about-card .photo-info-chip{max-width:100%;min-width:0;overflow-wrap:anywhere;border-radius:12px;background:#f7edf2;color:#6b2146;padding:5px 10px;font-size:.78rem;line-height:1.45}
+body.companion-premium.sathivo-2d:not(.booking-page-view) .profile-about-card .photo-info-toggle{appearance:none;background:transparent;border:0;padding:0;box-shadow:none;min-height:44px;width:fit-content;max-width:100%;display:flex;align-items:center;color:#6b2146;cursor:pointer;font:650 .79rem/1.4 system-ui,sans-serif;text-align:left;scroll-margin-bottom:90px}
+body.companion-premium.sathivo-2d:not(.booking-page-view) .profile-about-card .photo-info-toggle:focus-visible{outline:2px solid #9d396d;outline-offset:3px;border-radius:5px}
 body.companion-premium.sathivo-2d:not(.booking-page-view) .profile-activities-card .tags{margin:0}
 body.companion-premium.sathivo-2d:not(.booking-page-view) .detail-copy .trust-chips{margin:0}
 body.companion-premium.sathivo-2d:not(.booking-page-view) .detail-copy .profile-compact-notes{padding:12px;margin:0;background:#e5efe8;border:0;border-radius:12px;color:#285d45;gap:8px}
