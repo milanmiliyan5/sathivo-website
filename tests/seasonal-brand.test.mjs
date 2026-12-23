@@ -22,19 +22,14 @@ test('synchronous head script installs embedded Christmas artwork before first p
  assert.ok(b.classes.has('sathivo-christmas-art-ready'));
  assert.equal(b.style().tag,'style');
  const css=b.style().textContent;
- const wave=readFileSync(new URL('../assets/seasonal/santa-heart-wave-2026.webp',import.meta.url));
- const tree=readFileSync(new URL('../assets/seasonal/christmas-tree-2026.webp',import.meta.url));
- assert.ok(wave.length+tree.length<20000);
- assert.equal(css,read('seasonal-brand.css').replace('assets/seasonal/santa-heart-wave-2026.webp','data:image/webp;base64,'+wave.toString('base64')).replace('assets/seasonal/christmas-tree-2026.webp','data:image/webp;base64,'+tree.toString('base64')));
- assert.match(css,/animation:sathivo-santa-wave-2026 2\.7s ease-in-out infinite/);
- assert.match(css,/transform-origin:23% 45%/);
- assert.match(css,/animation:sathivo-tree-twinkle-2026 3\.2s ease-in-out infinite/);
- assert.match(css,/prefers-reduced-motion:reduce/);
- assert.doesNotMatch(css,/steps\(/);
- assert.match(css,/width:\.80em/);
- assert.match(css,/height:min\(1\.23em,48px\)/);
- assert.match(css,/transform:translate\(-50%,-50%\)/);
+ const logo=readFileSync(new URL('../assets/seasonal/christmas-wordmark-gold-2026.webp',import.meta.url));
+ assert.ok(logo.length<32000,'embedded artwork stays lightweight');
+ assert.equal(css,read('seasonal-brand.css').replace('assets/seasonal/christmas-wordmark-gold-2026.webp','data:image/webp;base64,'+logo.toString('base64')));
+ assert.match(css,/background:url\("data:image\/webp;base64,/);
  assert.match(css,/color:transparent!important/);
+ assert.match(css,/-webkit-text-fill-color:transparent!important/);
+ assert.match(css,/--seasonal-logo-width:clamp\(146px,54vw,216px\)/);
+ assert.match(css,/forced-colors:active/);
  assert.doesNotMatch(js,/new Image|\.onload|createElement\('link'\)/);
 });
 test('season begins and ends exactly at midnight India time, and never repeats automatically',()=>{
@@ -53,7 +48,7 @@ test('public header pages load the blocking classic script in head, not as a def
  assert.ok(targets.length>=30);
  for(const p of targets){
   const html=read(p),head=html.slice(0,html.indexOf('</head>'));
-  assert.match(head,/<script src="js\/seasonal-brand\.js\?v=20261219-santa-6"><\/script>/,p);
+  assert.match(head,/<script src="js\/seasonal-brand\.js\?v=20261223-gold-logo-1"><\/script>/,p);
   assert.equal((html.match(/js\/seasonal-brand\.js/g)||[]).length,1,p);
  }
  assert.doesNotMatch(read('admin.html'),/seasonal-brand\.js/);
