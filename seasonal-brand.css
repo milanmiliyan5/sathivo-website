@@ -38,3 +38,44 @@ html.sathivo-christmas-logo-2026.sathivo-christmas-art-ready :is(.site-header,.r
   -webkit-text-fill-color:LinkText!important;
  }
 }
+/* Two alternating groups of tiny light glows, aligned to the tree artwork.
+   Only opacity changes: the wordmark and layout never move. */
+html.sathivo-christmas-logo-2026.sathivo-christmas-art-ready :is(.site-header,.ref-heading) .brand::before,
+html.sathivo-christmas-logo-2026.sathivo-christmas-art-ready :is(.site-header,.ref-heading) .brand::after {
+ content:"";
+ position:absolute;
+ inset:0;
+ pointer-events:none;
+ --tree-glow-radius:calc(var(--seasonal-logo-width) * .023);
+ opacity:0;
+ animation:sathivo-tree-twinkle 2.8s ease-in-out infinite;
+}
+html.sathivo-christmas-logo-2026.sathivo-christmas-art-ready :is(.site-header,.ref-heading) .brand::before {
+ background:
+  radial-gradient(circle var(--tree-glow-radius) at 90.63% 12.95%, #fff9dc 0%, #fff0a3 25%, #fff0a388 48%, transparent 100%),
+  radial-gradient(circle var(--tree-glow-radius) at 88.39% 35.25%, #fff9dc 0%, #ffc84d 25%, #ffc84d88 48%, transparent 100%),
+  radial-gradient(circle var(--tree-glow-radius) at 94.29% 52.16%, #fff9dc 0%, #ffe38c 25%, #ffe38c88 48%, transparent 100%),
+  radial-gradient(circle var(--tree-glow-radius) at 90.00% 66.19%, #fff9dc 0%, #ffc84d 25%, #ffc84d88 48%, transparent 100%),
+  radial-gradient(circle var(--tree-glow-radius) at 86.07% 69.06%, #fff9dc 0%, #fff0a3 25%, #fff0a388 48%, transparent 100%);
+}
+html.sathivo-christmas-logo-2026.sathivo-christmas-art-ready :is(.site-header,.ref-heading) .brand::after {
+ background:
+  radial-gradient(circle var(--tree-glow-radius) at 90.18% 26.62%, #fff9dc 0%, #ffe38c 25%, #ffe38c88 48%, transparent 100%),
+  radial-gradient(circle var(--tree-glow-radius) at 92.77% 34.89%, #fff9dc 0%, #ffce55 25%, #ffce5588 48%, transparent 100%),
+  radial-gradient(circle var(--tree-glow-radius) at 87.86% 41.01%, #fff9dc 0%, #ff5144 25%, #ff514488 48%, transparent 100%),
+  radial-gradient(circle var(--tree-glow-radius) at 88.13% 51.08%, #fff9dc 0%, #ffce55 25%, #ffce5588 48%, transparent 100%),
+  radial-gradient(circle var(--tree-glow-radius) at 92.50% 60.79%, #fff9dc 0%, #ffc84d 25%, #ffc84d88 48%, transparent 100%),
+  radial-gradient(circle var(--tree-glow-radius) at 96.07% 67.99%, #fff9dc 0%, #ff5540 25%, #ff554088 48%, transparent 100%);
+ animation-delay:-1.4s;
+}
+@keyframes sathivo-tree-twinkle {
+ 0%,100% {opacity:.04}
+ 50% {opacity:1}
+}
+@media (prefers-reduced-motion:reduce), (forced-colors:active) {
+ html.sathivo-christmas-logo-2026.sathivo-christmas-art-ready :is(.site-header,.ref-heading) .brand::before,
+ html.sathivo-christmas-logo-2026.sathivo-christmas-art-ready :is(.site-header,.ref-heading) .brand::after {
+  content:none;
+  animation:none;
+ }
+}

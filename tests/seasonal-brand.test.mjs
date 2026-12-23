@@ -48,8 +48,18 @@ test('public header pages load the blocking classic script in head, not as a def
  assert.ok(targets.length>=30);
  for(const p of targets){
   const html=read(p),head=html.slice(0,html.indexOf('</head>'));
-  assert.match(head,/<script src="js\/seasonal-brand\.js\?v=20261223-gold-logo-1"><\/script>/,p);
+  assert.match(head,/<script src="js\/seasonal-brand\.js\?v=20261223-gold-logo-2"><\/script>/,p);
   assert.equal((html.match(/js\/seasonal-brand\.js/g)||[]).length,1,p);
  }
  assert.doesNotMatch(read('admin.html'),/seasonal-brand\.js/);
+});
+
+test('tree twinkles in alternating opacity-only groups, without changing the logo or layout',()=>{
+ const css=boot(start).style().textContent;
+ assert.match(css,/animation:sathivo-tree-twinkle 2\.8s ease-in-out infinite/);
+ assert.match(css,/animation-delay:-1\.4s/);
+ assert.match(css,/@keyframes sathivo-tree-twinkle\s*\{\s*0%,100% \{opacity:\.04\}\s*50% \{opacity:1\}\s*\}/);
+ assert.match(css,/pointer-events:none/);
+ assert.match(css,/@media \(prefers-reduced-motion:reduce\), \(forced-colors:active\)[\s\S]*animation:none/);
+ assert.equal((css.match(/radial-gradient\(circle var\(--tree-glow-radius\)/g)||[]).length,11);
 });
