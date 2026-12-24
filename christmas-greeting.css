@@ -1,0 +1,16 @@
+/* Christmas 2026 greeting, scoped to this dialog only. */
+dialog.christmas-greeting{position:fixed;inset:0;margin:auto;width:min(390px,calc(100% - 28px));max-width:none;max-height:calc(100dvh - 28px);box-sizing:border-box;overflow:auto;overscroll-behavior:contain;padding:30px 24px 24px;text-align:center;color:#6b2146;background:linear-gradient(155deg,#fdf6f9,#fff 56%,#fcf2ec);border:1px solid #e9d2de;border-radius:26px;box-shadow:0 22px 74px #42213940;font-family:inherit}
+dialog.christmas-greeting[open]{animation:cg-enter .26s ease-out both}
+dialog.christmas-greeting::backdrop{background:#35232f80;backdrop-filter:blur(3px)}
+.christmas-greeting *{box-sizing:border-box}
+.christmas-greeting .cg-close{position:absolute;right:12px;top:12px;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:#6b214610;color:#6b2146;font:25px/1 system-ui;cursor:pointer}
+.christmas-greeting .cg-tree{margin:2px auto 10px;font-size:64px;line-height:1.2}
+.christmas-greeting .cg-brand{margin:8px 0;color:#6b2146;font-size:15px;font-weight:750;letter-spacing:-.025em}
+.christmas-greeting h2{margin:12px 0;font-size:clamp(27px,7vw,34px);line-height:1.15;letter-spacing:-.8px;color:#6b2146}
+.christmas-greeting #christmas-copy{margin:0 auto;max-width:305px;font-size:15px;line-height:1.65;color:#72515f}
+.christmas-greeting .cg-team{margin:18px 0 20px;font-size:13px;font-weight:600;color:#6b2146}
+.christmas-greeting .cg-continue{width:100%;min-height:48px;padding:12px;background:#6b2146;border:0;border-radius:12px;color:#fff;font:inherit;font-size:15px;font-weight:650;cursor:pointer}
+.christmas-greeting button:focus-visible{outline:3px solid #9e527c;outline-offset:3px}
+@keyframes cg-enter{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){dialog.christmas-greeting[open]{animation:none}}
+@media(max-height:540px){dialog.christmas-greeting{padding:18px 22px}.christmas-greeting .cg-tree{font-size:48px}.christmas-greeting .cg-team{margin:12px 0}}
