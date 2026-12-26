@@ -1,0 +1,54 @@
+name: Prepare website rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_sha:
+        description: Full SHA of a known-good main commit
+        required: true
+        type: string
+      apply:
+        description: Create a review branch (unchecked = preview only)
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sathivo-rollback-prepare
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test rollback boundaries
+        run: node --test tests/website-rollback.test.mjs
+      - name: Plan website-only rollback
+        id: plan
+        env:
+          ROLLBACK_TARGET: ${{ inputs.target_sha }}
+          ROLLBACK_APPLY: ${{ inputs.apply }}
+        run: node scripts/prepare-website-rollback.mjs
+      - name: Publish review branch, never main
+        if: inputs.apply && steps.plan.outputs.changed == 'true'
+        shell: bash
+        run: |
+          git fetch origin main
+          test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
+          branch="rollback/site-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git switch -c "$branch"
+          git -c user.name="Sathivo CI" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Prepare website rollback to selected main version"
+          git push origin "HEAD:refs/heads/$branch"
+          printf '\nReview and open a PR: https://github.com/%s/compare/main...%s?expand=1\n\nDo not merge until CI passes and backend compatibility is checked.\n' "$GITHUB_REPOSITORY" "$branch" >> "$GITHUB_STEP_SUMMARY"
