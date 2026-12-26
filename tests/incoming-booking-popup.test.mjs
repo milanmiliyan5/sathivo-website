@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {assertVersionedAsset} from './versioned-asset.mjs';
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
 
 test('incoming reminders use pending bookings and secure per-booking suppression only',async()=>{
@@ -20,6 +21,6 @@ test('all main app pages include the incoming popup through notification boot',a
  assert.match(header,/incoming-booking-popup\.js/);
  for(const path of ['index','account','companions','companion','bookings','requests','chats','chat','notifications','profile']){
   const html=await read(path+'.html');
-  assert.match(html,/header-notifications\.js\?v=(?:20261219-video-notify-1)/);
+  assertVersionedAsset(html,'js/header-notifications.js','20261226');
  }
 });

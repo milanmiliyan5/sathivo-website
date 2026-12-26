@@ -1,3 +1,4 @@
+import {navigationUser,unreadChatCount} from './navigation-reads.js?v=20261226-shared-reads-1';
 import {importantNotificationQuery} from './notification-feed.js?v=20261126-notify-compact-1';
 import {createRefreshQueue} from './refresh-queue.js?v=20261118-1';
 import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
@@ -39,7 +40,7 @@ function mobileNotificationShortcut(){
 async function init(){
  try{
   const client=await getSathivoClient();
-  const u=await client.auth.getUser();
+  const u=await navigationUser(client);
   const user=u.data.user;
   if(!user)return;
   // Delayed, once-per-new-listing popup for signed-in users with a saved location.
@@ -65,7 +66,7 @@ async function init(){
    notificationLinks.forEach(a=>a.setAttribute('aria-label',n?'Notifications, '+n+' unread':'Notifications, all caught up'));
   });
   const chatsRefresh=createRefreshQueue(async()=>{
-   const chats=await client.rpc('get_unread_chat_count');
+   const chats=await unreadChatCount(client,user.id);
    if(!active||chats.error)return;
    const n=Math.max(0,Number(chats.data)||0);
    chatBadges.forEach(b=>{b.textContent=n>99?'99+':String(n);b.hidden=n===0});

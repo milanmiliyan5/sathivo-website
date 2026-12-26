@@ -1,12 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {assertVersionedAsset} from './versioned-asset.mjs';
 const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
 test('mobile nav keeps all five tabs and live counts',async()=>{
  const js=await read('js/mobile-nav.js');
  for(const label of ['Home','Explore','Requests','Chats','Account'])assert.ok(js.includes("'"+label+"'"));
  assert.match(js,/aria-current/);
- assert.match(js,/get_unread_chat_count/);
+ assert.match(js,/unreadChatCount\(client,user\.id\)/);
+ assert.match(await read('js/navigation-reads.js'),/get_unread_chat_count/);
  assert.match(js,/mobile-nav-badge/);
  assert.match(js,/ensureMobileNavStyles/);
  assert.match(js,/mobile-nav-clean\.css\?v=20261216-bell-position-1/);
@@ -19,7 +21,7 @@ test('new CSS removes thick borders and raised active tabs',async()=>{
  assert.match(css,/safe-area-inset-bottom/);
  assert.match(css,/:focus-visible/);
  assert.match(css,/@media\(max-width:360px\)/);
- assert.match(await read('index.html'),/js\/mobile-nav\.js\?v=20261216-bell-position-1/);
+ assertVersionedAsset(await read('index.html'),'js/mobile-nav.js','20261226');
 });
 
 test('Modern Friendship highlights only the active tab with a readable colored pill and dot',async()=>{
