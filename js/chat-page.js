@@ -1,9 +1,10 @@
+import {readWithDeadline,isAuthTemporarilyUnavailable} from './read-deadline.js?v=20261226-1';
 import {mountVideoCall} from './chat-video-call.js?v=20261219-video-notify-1';
 import {voiceTime,voiceWaveform,WAVEFORM_BARS} from './chat-voice-waveform.js?v=20261214-voice-2';
 import {canonicalVoiceWav} from './chat-voice-wav.js?v=20261214-voice-1';
 import {mountVoiceComposer} from './chat-voice-composer.js?v=20261215-voice-5';
 import {showChatAvatars} from './chat-avatars.js?v=20261123-avatar-square-1';
-import {withCurrentBookingNames} from './booking-name-sync.js?v=20261030-1';
+import {withCurrentBookingNames} from './booking-name-sync.js?v=20261030-1-read-1';
 import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
 import {sendMessagePush,sendBookingPush} from './push-events.js?v=20261004-2';
 import {confirmCompletion,completionState,completionLabel,submitCompletion} from './booking-recovery.js?v=20261124-companion-completion-1';
@@ -51,7 +52,7 @@ async function loadDesktopInbox(){
  if(!list||!client||!user||!booking||desktopInboxLoaded||desktopInboxLoading||!window.matchMedia('(min-width: 961px)').matches)return;
  desktopInboxLoading=true;
  try{
-  const {data,error}=await client.rpc('get_chat_list');
+  const {data,error}=await readWithDeadline(()=>client.rpc('get_chat_list'));
   if(error)throw error;
   const rows=await withCurrentBookingNames(client,data||[]);
   const avatarContacts=[];
@@ -195,7 +196,7 @@ async function openViewOnce(r){
 async function normalImageFrame(r){
  const frame=el('button',undefined,'chat-photo-frame chat-photo-button');frame.type='button';frame.setAttribute('aria-label','Open photo full screen');
  try{
-  const {data,error}=await client.storage.from('booking-chat-photos').download(r.photo_path);if(error||!data)throw error||Error('Photo unavailable');
+  const {data,error}=await readWithDeadline(()=>client.storage.from('booking-chat-photos').download(r.photo_path));if(error||!data)throw error||Error('Photo unavailable');
   const url=URL.createObjectURL(data);messageBlobUrls.add(url);
   const img=document.createElement('img');img.className='chat-photo';img.alt='Shared booking photo';img.loading='lazy';img.draggable=false;img.src=url;
   frame.append(img);frame.onclick=()=>void showNormalPhoto(url);
@@ -309,7 +310,7 @@ function voiceMessageFrame(r){
   if(loaded){if(!audio.paused){audio.pause();return;}await beginPlayback();return;}
   pending=true;play.disabled=true;play.classList.add('is-loading');play.setAttribute('aria-busy','true');showStatus('');
   try{
-   const {data,error}=await client.storage.from('booking-chat-voice').download(r.voice_path);
+   const {data,error}=await readWithDeadline(()=>client.storage.from('booking-chat-voice').download(r.voice_path),15000);
    if(error||!data)throw Error('Audio unavailable');
    if(!live())return;
    if(url){URL.revokeObjectURL(url);messageBlobUrls.delete(url);}
@@ -433,7 +434,7 @@ function scheduleMessageRefresh(){
  messageRefreshTimer=setTimeout(()=>{messageRefreshTimer=null;void loadMessages(false).catch(()=>{if(!chatDisposed)$('status').textContent='Could not refresh messages. Reconnecting…';});},120);
 }
 async function readMessages(initial=false){
- const {data,error}=await client.from('booking_messages').select('*').eq('booking_id',booking.id).order('created_at');if(error)throw error;
+ const {data,error}=await readWithDeadline(()=>client.from('booking_messages').select('*').eq('booking_id',booking.id).order('created_at'));if(error)throw error;
  if(chatDisposed)return;
  const rows=data||[];
  // Seed existing message IDs on first load; animate only newly arriving heart messages.
@@ -509,7 +510,7 @@ function loadBooking(){
  return bookingLoad;
 }
 async function readBooking(){
- const {data,error}=await client.from('booking_requests').select('*').eq('id',booking.id).single();if(error)throw error;
+ const {data,error}=await readWithDeadline(()=>client.from('booking_requests').select('*').eq('id',booking.id).single());if(error)throw error;
  const refreshed=(await withCurrentBookingNames(client,[data]))[0];if(chatDisposed)return;
  booking=refreshed;otherId=user.id===booking.customer_id?booking.companion_id:booking.customer_id;
  const other=user.id===booking.customer_id?booking.companion_display_name:booking.customer_display_name;
@@ -625,7 +626,7 @@ async function sendStagedPhoto(){
 }
 async function report(){const sent=await openSafetyReport({client,reporterId:user.id,reportedUserId:otherId,bookingId:booking.id});if(sent)$('status').textContent='Report submitted privately to Sathivo for review.';}
 async function refreshBlockState(){
- const {data,error}=await client.from('user_blocks').select('blocker_id').or('and(blocker_id.eq.'+user.id+',blocked_id.eq.'+otherId+'),and(blocker_id.eq.'+otherId+',blocked_id.eq.'+user.id+')');
+ const {data,error}=await readWithDeadline(()=>client.from('user_blocks').select('blocker_id').or('and(blocker_id.eq.'+user.id+',blocked_id.eq.'+otherId+'),and(blocker_id.eq.'+otherId+',blocked_id.eq.'+user.id+')'));
  if(error){blockReady=false;syncComposer();throw error;}
  blockedByMe=(data||[]).some(b=>b.blocker_id===user.id);
  blockedByOther=(data||[]).some(b=>b.blocker_id===otherId);
@@ -660,11 +661,11 @@ function protectPrivateMedia(){
 async function init(){try{
  const id=new URL(location.href).searchParams.get('booking');if(!/^[0-9a-f-]{36}$/i.test(id||''))throw Error('Invalid booking link.');
  client=await getSathivoClient();
- const u=await client.auth.getUser();user=u.data.user;if(!user){const next='chat.html?booking='+encodeURIComponent(id);const login=new URL('account.html',location.href);login.searchParams.set('next',next);login.hash='login';location.replace(login.href);return}
- const p=await client.from('member_profiles').select('safety_id').eq('user_id',user.id).maybeSingle();if(p.data?.safety_id)mySafetyId=p.data.safety_id;
+ const u=await client.auth.getUser();if(isAuthTemporarilyUnavailable(u))throw Error('Could not verify your account. Refresh to try again.');user=u.data?.user;if(!user){const next='chat.html?booking='+encodeURIComponent(id);const login=new URL('account.html',location.href);login.searchParams.set('next',next);login.hash='login';location.replace(login.href);return}
+ const p=await readWithDeadline(()=>client.from('member_profiles').select('safety_id').eq('user_id',user.id).maybeSingle(),5000);if(p.data?.safety_id)mySafetyId=p.data.safety_id;
  booking={id};await loadBooking();
  // Resolve the capability alongside the remaining chat setup, without trusting cached permission.
- const voiceAvailability=(async()=>{try{const {data,error}=await client.rpc('booking_voice_available',{p_booking:booking.id});return !error&&data===true;}catch{return false;}})();
+ const voiceAvailability=(async()=>{try{const {data,error}=await readWithDeadline(()=>client.rpc('booking_voice_available',{p_booking:booking.id}),5000);return !error&&data===true;}catch{return false;}})();
  const desktopLayout=window.matchMedia('(min-width: 961px)');
  if(desktopLayout.matches)void loadDesktopInbox();
  desktopLayout.addEventListener('change',event=>{if(event.matches)void loadDesktopInbox()});

@@ -1,5 +1,6 @@
+import {readWithDeadline} from './read-deadline.js?v=20261226-1';
 import {showChatAvatars} from './chat-avatars.js?v=20261123-avatar-square-1';
-import {withCurrentBookingNames} from './booking-name-sync.js?v=20261030-1';
+import {withCurrentBookingNames} from './booking-name-sync.js?v=20261030-1-read-1';
 import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
 const $=id=>document.getElementById(id);
 let client,user,messageChannel,bookingChannel;
@@ -143,7 +144,7 @@ async function load(){
   $('status').textContent='Loading chats…';
  }
  try{
-  const {data,error}=await client.rpc('get_chat_list');if(error)throw error;
+  const {data,error}=await readWithDeadline(()=>client.rpc('get_chat_list'));if(error)throw error;
   const rows=await withCurrentBookingNames(client,data||[]);
   if(disposed||seq!==loadSequence)return;
   chatRows=rows;hasLoaded=true;

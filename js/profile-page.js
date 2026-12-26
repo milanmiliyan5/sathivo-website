@@ -1,3 +1,4 @@
+import {readWithDeadline,isAuthTemporarilyUnavailable} from './read-deadline.js?v=20261226-1';
 import {profileActivityIcon} from './profile-activity-icons.js?v=20261215-1';
 import {requestNewProfileAge} from './age-screening.js?v=20261211-2';
 import {bioContainsRestrictedContent,bioModerationMessage} from './bio-moderation.js?v=20261210-2';
@@ -470,9 +471,9 @@ async function init(){
   try{
     if(!authConfig.accountsEnabled)throw Error('Profile services could not load. Please refresh.');
     client=await getSathivoClient();
-    const result=await client.auth.getUser();user=result.data?.user;
+    const result=await client.auth.getUser();if(isAuthTemporarilyUnavailable(result))throw Error('Could not verify your account. Refresh to try again.');user=result.data?.user;
     if(!user){message('Sign in to create or edit your free profile.');$('signin').hidden=false;return;}
-    const [loc,profile,activeBadge]=await Promise.all([client.from('profile_locations').select('*').order('state'),client.from('member_profiles').select('*').eq('user_id',user.id).maybeSingle(),client.from('active_member_badges').select('user_id').eq('user_id',user.id).maybeSingle()]);
+    const [loc,profile,activeBadge]=await Promise.all([readWithDeadline(()=>client.from('profile_locations').select('*').order('state')),readWithDeadline(()=>client.from('member_profiles').select('*').eq('user_id',user.id).maybeSingle()),readWithDeadline(()=>client.from('active_member_badges').select('user_id').eq('user_id',user.id).maybeSingle(),5000)]);
     if(loc.error||profile.error)throw Error('Your profile could not load. Refresh to retry; your saved details are safe.');
     // A public community-activity badge is independent from account email verification.
     $('active-member-own-badge').hidden=!!activeBadge.error||!activeBadge.data;

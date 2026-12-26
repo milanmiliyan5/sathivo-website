@@ -135,7 +135,7 @@ async function refreshCitySuggestions(){
    try{
      const ids=selectedLocationIds();
      if(ids?.length){
-       const {data,error}=await sharedPublicRead('cities:'+JSON.stringify(ids),()=>publicClient.rpc('browse_public_city_suggestions',{p_location_ids:ids}));
+       const {data,error}=await sharedPublicRead('cities:'+JSON.stringify(ids),()=>boundedRead(()=>publicClient.rpc('browse_public_city_suggestions',{p_location_ids:ids})));
        if(!error)names=(data||[]).map(r=>r.city_name).filter(Boolean);
      }
    }catch{}
@@ -314,7 +314,7 @@ function activeMemberBadge(row){
 async function loadFavorites({strict=false}={}){
  favoritesLoaded=false;
  if(!currentUser){favoriteIds=new Set();return;}
- const {data,error}=await client.from('companion_favorites').select('companion_public_id').eq('user_id',currentUser.id);
+ const {data,error}=await boundedRead(()=>client.from('companion_favorites').select('companion_public_id').eq('user_id',currentUser.id));
  if(error&&strict)throw Error('Could not load saved companions. Please try again.');
  if(!error){favoriteIds=new Set((data||[]).map(r=>r.companion_public_id));favoritesLoaded=true;}
 }
@@ -505,7 +505,7 @@ async function list({fromPagination=false}={}){
    p_offset:discover?0:page*pageSize,
    p_limit:pageSize+1
   };
-  const {data,error}=await sharedPublicRead('browse:'+JSON.stringify(browseArgs),()=>publicClient.rpc('browse_public_companions_v3',browseArgs).select(cardFields));
+  const {data,error}=await sharedPublicRead('browse:'+JSON.stringify(browseArgs),()=>boundedRead(()=>publicClient.rpc('browse_public_companions_v3',browseArgs).select(cardFields),10000));
   if(seq!==request)return;if(error)throw error;
   const all=data||[],rows=all.slice(0,pageSize);
   if(seq!==request)return;
@@ -1051,7 +1051,7 @@ function refreshAccountInBackground(){
 async function loadPublicLocations(){
  const cached=cachedLocations();
  if(cached){locations=cached;locationsLoaded=true;return;}
- const {data,error}=await sharedPublicRead('location-index',()=>publicClient.from('profile_locations').select('id,state,district,city').order('state'));
+ const {data,error}=await sharedPublicRead('location-index',()=>boundedRead(()=>publicClient.from('profile_locations').select('id,state,district,city').order('state')));
  if(error)throw error;
  locations=data||[];
  locationsLoaded=true;
@@ -1065,7 +1065,7 @@ async function init(){
   setupDirectory();
   // Public data uses its own isolated anonymous client, never the user's
   // potentially expired browser session.
-  publicClient=await (directory?getSathivoPublicClient():boundedTask(()=>getSathivoPublicClient()));
+  publicClient=await boundedTask(()=>getSathivoPublicClient());
   // Public listings must not wait for a possibly expired account session.
   // The public client uses its own anonymous, non-persistent auth state.
   try{if(directory)await loadPublicLocations();}
@@ -1128,10 +1128,10 @@ export async function loadOwnPublicPreview(accountClient,expectedUserId){
  if(listing.moderation_status!=='active')return {state:'unavailable'};
  publicClient=await getSathivoPublicClient();
  // Match Explore's RPC, filters and optional public badges exactly.
- const response=await publicClient.rpc('browse_public_companions_v3',{
+ const response=await boundedRead(()=>publicClient.rpc('browse_public_companions_v3',{
   p_location_ids:null,p_city:null,p_gender:null,p_category:null,p_mode:null,
   p_sort:'newest',p_public_ids:[listing.public_id],p_offset:0,p_limit:1
- });
+ }),10000);
  if(response.error)throw response.error;
  const visible=(response.data||[]).find(row=>row.public_id===listing.public_id);
  if(!visible)return {state:'unavailable'};

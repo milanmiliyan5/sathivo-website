@@ -1,9 +1,10 @@
+import {readWithDeadline,isAuthTemporarilyUnavailable} from './read-deadline.js?v=20261226-1';
 import {createCustomerProfileButton,createRequestProfileShareButton,closeRequestProfileDialog} from './request-customer-profile.js?v=20261217-1';
 import {showCompletedBookingRating} from './booking-rating-dialog.js?v=20261122-1';
 import {renderBookingProgress,renderCompactRates,renderCompactPaymentNote} from './booking-progress.js?v=20261216-free-rate-1';
 import {offerCompletionFeedback} from './feedback-prompt.js?v=20261119-feedback-1';
 import {confirmCompletion,appendRecoveryControls,runRecovery,completionState,completionLabel,submitCompletion} from './booking-recovery.js?v=20261124-companion-completion-1';
-import {withCurrentBookingNames} from './booking-name-sync.js?v=20261030-1';
+import {withCurrentBookingNames} from './booking-name-sync.js?v=20261030-1-read-1';
 import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
 import {sendBookingPush} from './push-events.js?v=20261004-1';
 import {askCancellationReason,cancellationLabel} from './booking-cancel.js?v=20261006-1';
@@ -214,8 +215,8 @@ function scheduleRequestRefresh(){
 }
 async function readRequests(){
  const [bookings,reviews]=await Promise.all([
-  client.from('booking_requests').select('*').or('customer_id.eq.'+user.id+',companion_id.eq.'+user.id).order('created_at',{ascending:false}),
-  client.from('booking_reviews').select('booking_id').eq('reviewer_id',user.id)
+  readWithDeadline(()=>client.from('booking_requests').select('*').or('customer_id.eq.'+user.id+',companion_id.eq.'+user.id).order('created_at',{ascending:false})),
+  readWithDeadline(()=>client.from('booking_reviews').select('booking_id').eq('reviewer_id',user.id),5000)
  ]);
  if(bookings.error)throw bookings.error;
  const accessible=(bookings.data||[]).filter(r=>r.customer_id===user.id||r.companion_id===user.id);
@@ -289,7 +290,7 @@ async function init(){try{
  if(initialHistory)view=initialHistory.view;
  setRequestLoading(true);
  client=await getSathivoClient();
- const u=await client.auth.getUser();user=u.data.user;if(!user){if(linkedRequestId){const signIn=new URL('account.html',location.href);signIn.searchParams.set('next','requests.html?id='+linkedRequestId);signIn.hash='login';location.replace(signIn.href)}else location.replace('account.html#login');return}
+ const u=await client.auth.getUser();if(isAuthTemporarilyUnavailable(u))throw Error('Could not verify your account. Refresh to try again.');user=u.data?.user;if(!user){if(linkedRequestId){const signIn=new URL('account.html',location.href);signIn.searchParams.set('next','requests.html?id='+linkedRequestId);signIn.hash='login';location.replace(signIn.href)}else location.replace('account.html#login');return}
  const restored=requestHistory(history.state);
  if(restored){view=restored.view;linkedRequestChecked=true;}
  else writeRequestHistory('replaceState',false);
@@ -307,7 +308,7 @@ async function init(){try{
   if(entry.view===null){showMenu();focusRequestMenu();}
   else openView(entry.view,{record:false});
  });
- await markLinkedNotification();await load();
+ await markLinkedNotification();try{await load();}catch(e){finishRequestLoadingError(e);}if(requestDisposed)return;
  channel=client.channel('incoming-requests:'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'booking_requests'},scheduleRequestRefresh).subscribe(status=>{if(status==='SUBSCRIBED')scheduleRequestRefresh();});
  }catch(e){finishRequestLoadingError(e)}}
 window.addEventListener('online',scheduleRequestRefresh);

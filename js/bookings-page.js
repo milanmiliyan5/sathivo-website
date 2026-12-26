@@ -1,7 +1,8 @@
+import {readWithDeadline,isAuthTemporarilyUnavailable} from './read-deadline.js?v=20261226-1';
 import {showCompletedBookingRating} from './booking-rating-dialog.js?v=20261122-1';
 import {offerCompletionFeedback} from './feedback-prompt.js?v=20261119-feedback-1';
 import {confirmCompletion,appendRecoveryControls,runRecovery,completionState,completionLabel,submitCompletion} from './booking-recovery.js?v=20261124-companion-completion-1';
-import {withCurrentBookingNames} from './booking-name-sync.js?v=20261030-1';
+import {withCurrentBookingNames} from './booking-name-sync.js?v=20261030-1-read-1';
 import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
 import {sendBookingPush} from './push-events.js?v=20261004-1';
 import {askCancellationReason,cancellationLabel} from './booking-cancel.js?v=20261006-1';
@@ -119,8 +120,8 @@ function scheduleRefresh(){
 }
 async function readBookings(){
  const [bookings,reviews]=await Promise.all([
-  client.from('booking_requests').select('*').order('created_at',{ascending:false}),
-  client.from('booking_reviews').select('booking_id').eq('reviewer_id',user.id)
+  readWithDeadline(()=>client.from('booking_requests').select('*').order('created_at',{ascending:false})),
+  readWithDeadline(()=>client.from('booking_reviews').select('booking_id').eq('reviewer_id',user.id),5000)
  ]);
  if(bookings.error)throw bookings.error;
  const prior=rows;
@@ -171,7 +172,7 @@ async function rateBooking(booking){
   if(success){reviewedBookings.add(booking.id);render();$('status').textContent='Thanks for rating your completed plan.';}
  }finally{promptOpen=false;}
 }
-async function init(){try{client=await getSathivoClient();const u=await client.auth.getUser();user=u.data.user;if(!user){if(linkedBookingId){const signIn=new URL('account.html',location.href);signIn.searchParams.set('next','bookings.html?id='+linkedBookingId);signIn.hash='login';location.replace(signIn.href)}else location.replace('account.html#login');return}showBookingConfirmation();selectFilter(filter);document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{selectFilter(b.dataset.filter);render()});await load();bookingChannel=client.channel('bookings:'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'booking_requests'},scheduleRefresh).subscribe(status=>{if(status==='SUBSCRIBED')scheduleRefresh();})}catch(e){$('status').textContent=e.message||'Could not load bookings.'}}
+async function init(){try{client=await getSathivoClient();const u=await client.auth.getUser();if(isAuthTemporarilyUnavailable(u))throw Error('Could not verify your account. Refresh to try again.');user=u.data?.user;if(!user){if(linkedBookingId){const signIn=new URL('account.html',location.href);signIn.searchParams.set('next','bookings.html?id='+linkedBookingId);signIn.hash='login';location.replace(signIn.href)}else location.replace('account.html#login');return}showBookingConfirmation();selectFilter(filter);document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{selectFilter(b.dataset.filter);render()});try{await load();}catch(e){$('status').textContent=e.message||'Could not load bookings. Refresh to try again.';}if(disposed)return;bookingChannel=client.channel('bookings:'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'booking_requests'},scheduleRefresh).subscribe(status=>{if(status==='SUBSCRIBED')scheduleRefresh();})}catch(e){$('status').textContent=e.message||'Could not load bookings.'}}
 window.addEventListener('online',scheduleRefresh);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleRefresh();});
 window.addEventListener('pagehide',()=>{disposed=true;clearTimeout(refreshTimer);if(bookingChannel)void client.removeChannel(bookingChannel);});
