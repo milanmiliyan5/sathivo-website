@@ -88,7 +88,7 @@ test('all public companion chips use isolated, non-stretching pill styling acros
 
 test('Explore shows every published activity, including 17 selected tags, without +more',async()=>{
  const script=await read('js/companions-page.js');
- const fragment=script.slice(script.indexOf('function tags(row){'),script.indexOf('function portrait(row){'));
+ const fragment=script.slice(script.indexOf('function tags(row){'),script.indexOf('function portrait('));
  assert.ok(fragment.startsWith('function tags(row){'));
  const el=(tag,text='',cls='')=>({tag,text,cls,dataset:{},attrs:{},children:[],setAttribute(k,v){this.attrs[k]=v},append(...kids){this.children.push(...kids)}});
  const document={createTextNode:text=>({type:'text',text})};
