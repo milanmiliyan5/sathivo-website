@@ -15,7 +15,7 @@ test('saved companion premium grid stays isolated from public Explore and detail
  assert.match(css,/#saved-pagination\[hidden\]\{display:none!important\}/);
  assert.doesNotMatch(read('companion.html'),/saved-companions-premium\.css/);
  const card=j.slice(j.indexOf('function savedCard(row){'),j.indexOf('function feedNodes(rows){'));
- assert.match(card,/encodeURIComponent\(row\.public_id\)/);
+ assert.match(card,/exploreProfileUrl\(row\.public_id\)/);
  assert.match(card,/portrait\(row\)/);
  assert.match(card,/favoriteButton\(row\)/);
  assert.match(card,/Remove '\+row\.display_name\+' from saved companions/);
@@ -24,3 +24,4 @@ test('saved companion premium grid stays isolated from public Explore and detail
  assert.match(j,/p_public_ids:savedIds/);
  assert.match(j,/const pageSize=savedView\?24:10/);
 });
+
