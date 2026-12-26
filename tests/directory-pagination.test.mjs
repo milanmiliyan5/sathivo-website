@@ -9,7 +9,7 @@ async function harness({reduced=false,enrich=async()=>{}}={}){
  const fragment=source.slice(source.indexOf('function scrollToDirectoryResults('),source.indexOf('function bookingForm('));
  const calls=[],pending=[],nodes={};
  const $=id=>id==='explore-quick-categories'?null:nodes[id]??=( {value:'',checked:false,dataset:{},hidden:true,replaceChildren(...children){this.children=children},focus(options){calls.push({id,focus:options})},scrollIntoView(options){calls.push({id,scroll:options,rendered:this.children?.length})}} );
- const context=vm.createContext({$,boundedRead:read=>read(),window:{matchMedia:()=>({matches:reduced})},savedView:false,request:0,page:1,directoryFilterKey:'',discoverCursors:new Map(),discoverSeed:'test-seed',locationsLoaded:true,currentUser:null,selectedLocationIds:()=>null,selectedCity:()=>'',scopeName:()=>'',sortLabel:()=>'',el:()=>({}),feedNodes:rows=>rows,enrichDirectoryCards:enrich,publicClient:{rpc:()=>({select:()=>new Promise(resolve=>pending.push(resolve))})}});
+ const context=vm.createContext({$,directory:true,bookingView:false,URLSearchParams,location:{search:''},boundedRead:read=>read(),window:{matchMedia:()=>({matches:reduced})},savedView:false,request:0,page:1,directoryFilterKey:'',discoverCursors:new Map(),discoverSeed:'test-seed',locationsLoaded:true,currentUser:null,selectedLocationIds:()=>null,selectedCity:()=>'',scopeName:()=>'',sortLabel:()=>'',el:()=>({}),feedNodes:rows=>rows,enrichDirectoryCards:enrich,publicClient:{rpc:()=>({select:()=>new Promise(resolve=>pending.push(resolve))})}});
  vm.runInContext(source.slice(source.indexOf('const publicReads=new Map();'),source.indexOf('const locationCacheKey=')),context);
  vm.runInContext(source.slice(source.indexOf('function syncExploreCategories('),source.indexOf('function setupExploreCategories(')),context);
  vm.runInContext(fragment,context);
@@ -122,3 +122,4 @@ test('written reviews are fetched only when opened, and duplicate toggles coales
  resolve({data:[]});await pending;await ctx.loadWrittenReviews();assert.equal(calls,1);
  assert.match(source,/reviewsDisclosure\.panel\.addEventListener\('toggle'/);
 });
+
