@@ -21,10 +21,12 @@ test('compact booking retains all backend request arguments and safety',()=>{
 });
 
 test('Book Now uses a separate booking URL and never embeds a form in profile details',()=>{
- const routing=vm.createContext({encodeURIComponent});
+ const routing=vm.createContext({encodeURIComponent,URLSearchParams,location:{search:""}});
  vm.runInContext(source.slice(source.indexOf('function bookingPageUrl('),source.indexOf('if(bookingView){')),routing);
  const id='550e8400-e29b-41d4-a716-446655440000';
  assert.equal(routing.bookingPageUrl(id),'companion.html?id='+id+'&view=booking');
+ routing.location.search='?returnExplore=0123456789abcdef';
+ assert.equal(routing.bookingPageUrl(id),'companion.html?id='+id+'&view=booking&returnExplore=0123456789abcdef');
  assert.equal(routing.profilePageUrl(id),'companion.html?id='+id);
  assert.match(source,/let bookingAction=profileBookingAction\(r,access\)/);
  assert.match(source,/rateRow\.append\(rateBox,bookingAction\);copy\.append\(rateRow\)/);
@@ -37,3 +39,4 @@ test('Book Now uses a separate booking URL and never embeds a form in profile de
  assert.match(source,/const bookingOwner=currentUser\.id/);
  assert.match(source,/identity\.data\?\.user\?\.id!==bookingOwner/);
 });
+
