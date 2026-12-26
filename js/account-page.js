@@ -160,7 +160,7 @@ async function refreshPublicPreview(){
  const current=()=>seq===previewSequence&&activePanel==='account'&&accountView==='public-preview'&&accountRecoveryUser?.id===owner?.id;
  if(!owner||!appClient)return;
  try{
-  previewModule=await import('./companions-page.js?v=20261226-photo-batch-1-read-1-search-1');
+  previewModule=await import('./companions-page.js?v=20261226-explore-return-1');
   if(!current())return;
   const preview=await previewModule.loadOwnPublicPreview(appClient,owner.id);
   if(!current())return;
@@ -630,3 +630,4 @@ window.addEventListener('pagehide', () => {
 // A back/forward cache restore must not revive an old in-memory recovery grant.
 window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
 void initialize();
+
