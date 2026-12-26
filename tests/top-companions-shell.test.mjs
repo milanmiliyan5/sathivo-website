@@ -24,7 +24,8 @@ test('Top Companions preserves Explore controls and uses a daily real-data leade
  assert.match(js,/value==='male'\?'Male':value==='female'\?'Female':value==='other'\?'Other':''/);
  assert.match(js,/if\(gender\)identity\.append/);
  assert.match(css,/\.tc-identity\{display:flex;flex-direction:column/);
- assert.match(js,/createSignedUrl\(row.photo_path,60\)/);
+ assert.match(js,/signListingPhoto\(client,row\.photo_path\)/);
+ assert.match(await read('js/listing-photo-signing.js'),/const TTL=60;/);
  assert.match(js,/avatarAsset\(row.photo_path\)/);
  assert.doesNotMatch(page,/About rankings|tc-info|tc-opt-out/);
  assert.doesNotMatch(js,/top_companions_preference/);

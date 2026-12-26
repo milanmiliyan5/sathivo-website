@@ -12,7 +12,8 @@ test('premium leaderboard uses real rank order, safe photos and all existing cat
  assert.match(j,/if\(podium&&index<3\)li\.classList\.add/);
  assert.match(j,/if\(podium&&index===0\)/);
  assert.match(j,/encodeURIComponent\(row\.public_id\)/);
- assert.match(j,/createSignedUrl\(row\.photo_path,60\)/);
+ assert.match(j,/signListingPhoto\(client,row\.photo_path\)/);
+ assert.match(read('js/listing-photo-signing.js'),/const TTL=60;/);
  assert.match(j,/slice\(0,20\)/);
  assert.match(j,/Number\(row\.points\)/);
  assert.match(j,/Number\(row\.completed_count\)/);

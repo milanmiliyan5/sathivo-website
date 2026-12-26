@@ -11,7 +11,7 @@ test('premium detail separates photo, real about data, rate and booking, without
  assert.match(css,/body\.companion-premium\.sathivo-2d:not\(\.booking-page-view\)/);
  assert.match(css,/aspect-ratio:5\/4/);
  const photo=js.slice(js.indexOf('function detailPhotoFrame('),js.indexOf('function profileAbout('));
- assert.match(photo,/frame\.append\(portrait\(row\)\)/);
+ assert.match(photo,/frame\.append\(portrait\(row,\{priority:true\}\)\)/);
  assert.doesNotMatch(photo,/photo-info|bio|shade/);
  const about=js.slice(js.indexOf('function profileAbout('),js.indexOf('// Compact profile notes:'));
  for(const value of ['row.bio','row.languages','row.interests','row.availability','See More','photo-info-full'])assert.ok(about.includes(value),value);
