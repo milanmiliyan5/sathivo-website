@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 import {setTimeout as sleep} from 'node:timers/promises';
+import {navigationUser,unreadChatCount} from '../js/navigation-reads.js';
 import {createRefreshQueue} from '../js/refresh-queue.js';
 import {importantNotificationQuery} from '../js/notification-feed.js';
 
@@ -14,7 +15,7 @@ test('header scopes refreshes by event and restores a single channel after Back'
   channel(name){const c={name,events:[],on(type,filter,fn){this.events.push({filter,fn});return this},subscribe(fn){fn('SUBSCRIBED');return this}};channels.push(c);return c},
   async removeChannel(){removed++}
  };
- const context={createIncomingVideoAlert:()=>({show(){},clear(){}}),importantNotificationQuery,getSathivoClient:async()=>client,createRefreshQueue:task=>createRefreshQueue(task,{delay:1}),
+ const context={navigationUser,unreadChatCount,createIncomingVideoAlert:()=>({show(){},clear(){}}),importantNotificationQuery,getSathivoClient:async()=>client,createRefreshQueue:task=>createRefreshQueue(task,{delay:1}),
   document:{hidden:false,querySelector:()=>null,querySelectorAll:()=>[],addEventListener:(n,f)=>{handlers[n]=f}},
   window:{addEventListener:(n,f)=>{handlers[n]=f}}};
  let source=await readFile(new URL('../js/header-notifications.js',import.meta.url),'utf8');

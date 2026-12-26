@@ -1,3 +1,4 @@
+import {navigationUser,pendingBookingCount} from './navigation-reads.js?v=20261226-shared-reads-1';
 import {createRefreshQueue} from './refresh-queue.js?v=20261118-1';
 import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
 function placeIndicator(){
@@ -18,11 +19,11 @@ function placeIndicator(){
 async function init(){
  try{
   const client=await getSathivoClient();
-  const u=await client.auth.getUser(),user=u.data.user;if(!user)return;
+  const u=await navigationUser(client),user=u.data.user;if(!user)return;
   const indicator=placeIndicator();const activity=document.querySelector('#account-incoming-requests');
   const indicators=[indicator,activity].filter(Boolean);if(!indicators.length)return;
   let active=true,channel=null;
-  const refresh=async()=>{const {count,error}=await client.from('booking_requests').select('id',{count:'exact',head:true}).eq('companion_id',user.id).eq('status','pending');if(!active||error)return;const n=count||0;indicators.forEach(link=>{const badge=link.querySelector('.request-badge');if(!badge)return;badge.textContent=n>99?'99+':String(n);badge.hidden=n===0;link.setAttribute('aria-label',n?(String(n)+' incoming request'+(n===1?'':'s')):'Requests, no pending incoming requests')})};
+  const refresh=async()=>{const {count,error}=await pendingBookingCount(client,user.id);if(!active||error)return;const n=count||0;indicators.forEach(link=>{const badge=link.querySelector('.request-badge');if(!badge)return;badge.textContent=n>99?'99+':String(n);badge.hidden=n===0;link.setAttribute('aria-label',n?(String(n)+' incoming request'+(n===1?'':'s')):'Requests, no pending incoming requests')})};
   const queued=createRefreshQueue(refresh);
   function start(){
    active=true;
