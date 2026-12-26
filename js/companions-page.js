@@ -1,3 +1,4 @@
+import {sealExploreState,openExploreState} from './explore-return-state.js?v=20261226-1';
 import {loadSignedListingPhoto} from './signed-listing-photo.js?v=20261203-visible-1';
 import {signListingPhoto} from './listing-photo-signing.js?v=20261226-batch-1';
 import {experienceCategoryGroups,experienceLabel,experienceSafetyNote,experienceVisual,meetingModeVisual} from './experience-categories.js?v=20261123-pastels-1';
@@ -46,7 +47,8 @@ let discoverCursors=new Map(),directoryFilterKey='';
 // profile records, signed URLs, booking data or account-specific responses.
 const publicReads=new Map();
 const resumeParam=new URLSearchParams(location.search).get('returnExplore');
-const resumeKey='sathivo.explore-return.v1';
+const resumeKey='sathivo.explore-return.v2';
+let encryptedDirectory=null,pendingDirectorySeal=null;
 let appliedFilters=null,restoreScroll=null,restoringCity=null;
 let exploreToken=directory?discoverSeed:'';
 function validCitySuggestion(value){
@@ -66,22 +68,68 @@ function readDirectoryFilters(){
   sort:$('sort').value||'discover',saved:$('saved-only').checked};
 }
 function directorySnapshot(){
- return {token:exploreToken,savedView,filters:appliedFilters,seed:discoverSeed,page,
-  cursors:appliedFilters.saved?[]:[...discoverCursors],filterKey:appliedFilters.saved?'':directoryFilterKey,scroll:window.scrollY,filtersOpen:!!$('directory-filters')?.open};
+ const filters=appliedFilters||readDirectoryFilters();
+ return {token:exploreToken,savedView,filters,seed:discoverSeed,page,
+  cursors:filters.saved?[]:[...discoverCursors],filterKey:filters.saved?'':directoryFilterKey};
+}
+// Remove only the old Explore state, never other session or account data.
+function clearLegacyExploreState(){
+ try{sessionStorage.removeItem('sathivo.explore-return.v1');}catch{}
+ try{
+  if(history.state&&Object.prototype.hasOwnProperty.call(history.state,'sathivoExplore')){
+   const next={...history.state};delete next.sathivoExplore;history.replaceState(next,'');
+  }
+ }catch{}
+}
+clearLegacyExploreState();
+function discardEncryptedDirectory(){
+ encryptedDirectory=null;pendingDirectorySeal=null;
+ try{
+  const next={...history.state};delete next.sathivoExploreV2;history.replaceState(next,'');
+ }catch{}
+ try{
+  const value=JSON.parse(sessionStorage.getItem(resumeKey)||'null');
+  if(value?.token===exploreToken)sessionStorage.removeItem(resumeKey);
+ }catch{}
 }
 function saveDirectoryPosition(){
- if(!directory||!appliedFilters)return;
- const snapshot=directorySnapshot();
- try{history.replaceState({...history.state,sathivoExplore:snapshot},'');}catch{}
- try{sessionStorage.setItem(resumeKey,JSON.stringify(snapshot));}catch{}
+ if(!directory||!encryptedDirectory||encryptedDirectory.seq!==request)return;
+ // Only the encrypted envelope and non-sensitive scroll/disclosure UI state are stored.
+ const envelope={...encryptedDirectory.envelope,scroll:window.scrollY,filtersOpen:!!$('directory-filters')?.open};
+ try{history.replaceState({...history.state,sathivoExploreV2:envelope},'');}catch{}
+ try{sessionStorage.setItem(resumeKey,JSON.stringify(envelope));}catch{}
 }
-function getDirectorySnapshot(){
+function prepareDirectoryPosition(){
+ if(!directory)return Promise.resolve();
+ const seq=request;
+ if(encryptedDirectory?.seq===seq)return Promise.resolve();
+ if(pendingDirectorySeal?.seq===seq)return pendingDirectorySeal.promise;
+ const snapshot=directorySnapshot();
+ const promise=Promise.resolve().then(()=>sealExploreState(snapshot)).then(envelope=>{
+  if(seq===request&&envelope){encryptedDirectory={seq,envelope};saveDirectoryPosition();}
+ }).catch(()=>{}).finally(()=>{if(pendingDirectorySeal?.seq===seq)pendingDirectorySeal=null;});
+ pendingDirectorySeal={seq,promise};
+ return promise;
+}
+async function saveBeforeProfileNavigation(event,href){
+ if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey){saveDirectoryPosition();return;}
+ if(!encryptedDirectory||encryptedDirectory.seq!==request){
+  event.preventDefault();
+  // No indefinite navigation delay if storage or cryptography is unavailable.
+  await boundedTask(prepareDirectoryPosition,350).catch(()=>{});
+  saveDirectoryPosition();window.location.assign(href);
+ }else saveDirectoryPosition();
+}
+async function getDirectorySnapshot(){
  try{
-  const entry=history.state?.sathivoExplore;
+  const entry=history.state?.sathivoExploreV2;
   const stored=resumeParam&&JSON.parse(sessionStorage.getItem(resumeKey)||'null');
-  const snapshot=entry||(stored?.token===resumeParam?stored:null);
+  const envelope=entry||(stored?.token===resumeParam?stored:null);
+  if(!envelope||envelope.savedView!==savedView)return null;
+  const snapshot=await boundedTask(()=>openExploreState(envelope),500);
   if(snapshot?.savedView===savedView&&snapshot.filters&&typeof snapshot.seed==='string'&&
-     Array.isArray(snapshot.cursors)&&Number.isInteger(snapshot.page)&&snapshot.page>=0)return snapshot;
+     Array.isArray(snapshot.cursors)&&Number.isInteger(snapshot.page)&&snapshot.page>=0)
+   return {...snapshot,scroll:envelope.scroll,filtersOpen:envelope.filtersOpen};
  }catch{}
  return null;
 }
@@ -459,7 +507,7 @@ function card(row){
  const n=el('article',undefined,'companion-card'),copy=el('div',undefined,'card-copy'),head=el('div',undefined,'card-heading-row'),name=namedHeading('h2',row);
  const link=el('a',row.display_name,'companion-profile-link');
  link.href=exploreProfileUrl(row.public_id);
- if(directory)link.addEventListener('click',saveDirectoryPosition);
+ if(directory)link.addEventListener('click',event=>void saveBeforeProfileNavigation(event,link.href));
  link.setAttribute('aria-label','View profile of '+row.display_name);
  // The name is the native keyboard-accessible profile link. Recognition and
  // public gender remain outside the link, and the favorite is independent.
@@ -478,13 +526,15 @@ function card(row){
  n.addEventListener('click',event=>{
   if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
   if(event.target.closest('a,button,input,select,textarea,[role="button"],[role="link"]'))return;
-  saveDirectoryPosition();window.location.assign(link.href);
+  event.preventDefault();
+  if(directory){void boundedTask(prepareDirectoryPosition,350).catch(()=>{}).finally(()=>{saveDirectoryPosition();window.location.assign(link.href);});}
+  else window.location.assign(link.href);
  });
  return n;
 }
 function savedCard(row){
  const n=el('article',undefined,'saved-companion-row');
- const link=el('a',undefined,'saved-companion-link');link.href=exploreProfileUrl(row.public_id);link.addEventListener('click',saveDirectoryPosition);
+ const link=el('a',undefined,'saved-companion-link');link.href=exploreProfileUrl(row.public_id);link.addEventListener('click',event=>void saveBeforeProfileNavigation(event,link.href));
  const copy=el('div',undefined,'saved-companion-copy');
  copy.append(el('h2',row.display_name),el('p',row.city_name||locationName(row.location_id),'saved-location'));
  const activities=(Array.isArray(row.categories)?row.categories:[]).map(experienceLabel);
@@ -547,7 +597,7 @@ async function list({fromPagination=false}={}){
  syncExploreCategories();
  // Keep the Saved view unchanged; Explore downloads only ten visible cards plus one lookahead.
  const pageSize=savedView?24:10;
- const seq=++request;$('empty').hidden=true;$('retry').hidden=true;$('previous').disabled=$('next').disabled=true;$('status').textContent=savedView?'Loading saved companions…':'Finding good company…';
+ const seq=++request;discardEncryptedDirectory();$('empty').hidden=true;$('retry').hidden=true;$('previous').disabled=$('next').disabled=true;$('status').textContent=savedView?'Loading saved companions…':'Finding good company…';
  if(savedView)$('saved-pagination').hidden=true;
  $('results').replaceChildren(...Array.from({length:6},()=>{const n=el('article',undefined,savedView?'saved-companion-row saved-row-skeleton':'companion-card companion-skeleton');n.innerHTML='<div class="portrait skeleton-block"></div><div class="card-copy"><i></i><i></i><i></i><i></i></div>';return n}));
  const savedOnly=savedView||selected.saved;
@@ -616,6 +666,7 @@ async function list({fromPagination=false}={}){
   if(savedView)$('saved-pagination').hidden=page===0&&all.length<=pageSize;
   if(fromPagination)scrollToDirectoryResults(rows.length>0);
   else restoreDirectoryPosition();
+  void prepareDirectoryPosition();
   if(!savedView&&rows.length)void enrichDirectoryCards(rows,nodes,seq);
  }catch(error){if(seq!==request)return;$('results').replaceChildren();$('status').textContent='Could not load companions. Please try again.';$('retry').hidden=false;if(fromPagination)scrollToDirectoryResults(false);}
 }
@@ -1086,7 +1137,7 @@ function setupExploreCategories(){
 }
 // State/district options are bundled locally, so they remain usable even when
 // Auth refreshes or the network is slow. Avoid registering handlers twice on retry.
-function setupDirectory(){
+async function setupDirectory(){
  if(!directory||filtersReady)return;
  filtersReady=true;
  const disclosure=$('directory-filters');
@@ -1100,7 +1151,7 @@ function setupDirectory(){
  }
  const requestedCategory=new URLSearchParams(location.search).get('category');
  if(!savedView&&requestedCategory&&experienceCategoryGroups.some(group=>group.items.includes(requestedCategory)))$('category').value=requestedCategory;
- const snapshot=getDirectorySnapshot();
+ const snapshot=await getDirectorySnapshot();
  if(snapshot){
   exploreToken=snapshot.token;discoverSeed=snapshot.seed;
   restoreDirectoryControls(snapshot.filters);page=snapshot.page;discoverCursors=new Map(snapshot.cursors);
@@ -1161,7 +1212,7 @@ async function init(){
  initializing=true;
  if(!directory&&$('detail')?.hidden)setProfileLoading(true);
  try{
-  setupDirectory();
+  await setupDirectory();
   // Public data uses its own isolated anonymous client, never the user's
   // potentially expired browser session.
   publicClient=await boundedTask(()=>getSathivoPublicClient());
@@ -1247,4 +1298,5 @@ if(directory||$('detail')){
  $('retry').onclick=()=>{if(!directory&&!publicClient){location.reload();return;}void init();};
  void init();
 }
+
 
