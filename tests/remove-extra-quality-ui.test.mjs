@@ -38,8 +38,10 @@ test('manual global Refresh All and safety/report moderation remain unchanged',a
  const refresh = page.slice(page.indexOf('async function refreshAll('),page.indexOf('function initFeaturePush('));
  const batch = refresh.match(/await Promise\.allSettled\(\[([^\]]+)\]\)/);
  assert.ok(batch,'Refresh waits for every section');
- for(const call of ['load()', 'loadStats()', 'refreshContributions(client)', 'refreshSidebarBadges()', 'founder?.refresh()', 'includeHistory?refreshDeletions(client):Promise.resolve(true)', 'refreshOfficialInbox(client)', 'refreshPrivateMediaStats()', 'includeHistory?founder?.refreshAudit():Promise.resolve(true)'])assert.ok(batch[1].split(',').map(s=>s.trim()).includes(call),call);
- assert.match(page,/await refreshAll\(\{includeHistory:false\}\);startPresence\(\)/);
+ for(const call of ['loadStats()', 'sectionLoader.request(key,{force:true})', 'refreshPrivateMediaStats()', 'founder?.refreshAudit()'])assert.ok(batch[1].includes(call),call);
+ assert.match(refresh,/await refreshSidebarBadges\(\)/);assert.match(refresh,/\[\.\.\.allowedSections\]\.map\(section=>sectionDataset\[section\]\)/);
+ for(const loader of ['loadUsers','loadBookings','loadSupports','loadReports','loadListings','loadContributions','refreshDeletions(client)','refreshOfficialInbox(client)','loadFounder','referrals?.refresh()'])assert.ok(page.includes(loader),loader);
+ assert.match(page,/const overview=refreshOverview\(\);\s*startPresence\(\)/);
  assert.match(html,/id="support-section"/);
  assert.match(html,/id="reports-section"/);
  assert.match(page,/async function setSupport\(/);

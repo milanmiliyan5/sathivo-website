@@ -12,5 +12,5 @@ test('founder controls are manual, confirmed, and real database updates',async()
  assert.match(html,/id="founder-section" hidden/);assert.match(js,/a\.data\.role==='owner'/);
  assert.match(module,/from\('founder_controls'\)\.update/);assert.match(module,/window\.confirm/);
  assert.match(module,/from\('founder_audit'\)/);assert.doesNotMatch(module,/setInterval|setTimeout/);
- assert.match(js,/showUserDetails/);assert.match(js,/renderIssueSummary/);
+ assert.match(js,/showUserDetails/);assert.match(js,/renderOverviewActivity/);assert.match(js,/summary.issue_preview/);
 });

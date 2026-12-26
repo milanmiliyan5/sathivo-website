@@ -1,3 +1,5 @@
+import {createAdminSectionLoader,sectionDataset} from './admin-section-loader.js?v=20261226-lazy-1';
+import {initAdminReferrals} from './admin-referrals.js?v=20261226-lazy-1';
 import {initVideoHistory} from './admin-video-history.js?v=20261218-1';
 import {avatarAsset} from './avatar-utils.js?v=20261121-avatars-1';
 import {photoReviewKind} from './photo-review.js?v=20261210-1';
@@ -17,7 +19,8 @@ import {todayAccounts} from './admin-account-date.js?v=20261115-1';
 const $=id=>document.getElementById(id);
 let client,user,profiles=[],bookings=[],supports=[],reports=[],listings=[],presenceChannel;
 let policyWarnings=[],founder=null;
-let registeredUsersAvailable=false,accountRequest=null;
+let registeredUsersAvailable=false,accountRequest=null,sectionLoader=null,referrals=null,ownerToolsStarted=false,videoStarted=false,authorized=false,activeSection='overview';
+const allowedSections=new Set();
 const nf=new Intl.NumberFormat('en-IN');
 const dateFormatter=new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeZone:'Asia/Kolkata'});
 const dateTimeFormatter=new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'});
@@ -44,6 +47,7 @@ async function refreshSidebarBadges(){
    if(error)throw error;
    if(!data||typeof data!=='object'||!data.snapshot)throw Error('Invalid sidebar badge response');
    badgeSnapshot=data.snapshot;
+   snapshotReady=true;
    badgeCounts=data;
    updateSidebarBadges(document,data);
    return data;
@@ -53,31 +57,54 @@ async function refreshSidebarBadges(){
  }).finally(()=>{badgeRequest=null;});
  return badgeRequest;
 }
-// Navigation never reloads all tables. Only acknowledge items already in a successful
-// initial/manual snapshot; no new records are hidden without first being loaded.
+// Only acknowledge records whose corresponding dataset has successfully loaded.
+async function acknowledgeSection(section){
+ const key=sidebarBadgeSections[section];
+ if(!key||!sidebarReadAcknowledgements.includes(key)||!authorized||!badgeSnapshot||!snapshotReady||dashboardRequest)return;
+ if(acknowledgingSections.has(key)||!safeBadgeCount(badgeCounts?.[key]))return;
+ if(!sectionLoader?.ready(sectionDataset[section]))return;
+ if(key==='users'&&!registeredUsersAvailable)return;
+ if(key==='contributions'&&$('contribution-admin-status').textContent.includes('unavailable'))return;
+ acknowledgingSections.add(key);
+ try{
+  const {error}=await client.rpc('sathivo_admin_mark_sidebar_seen',{p_section:key,p_seen_through:badgeSnapshot});
+  if(error)throw error;
+  badgeCounts={...badgeCounts,[key]:0};
+  updateSidebarBadges(document,badgeCounts);
+ }catch(e){console.warn('Could not acknowledge new '+key+' items:',e?.message||'Connection problem')}
+ finally{acknowledgingSections.delete(key)}
+}
+function sectionFromHash(hash){
+ const target=document.getElementById(hash);
+ const section=target?.closest('#admin-content > .dashboard-section')?.id;
+ return allowedSections.has(section)?section:'overview';
+}
 async function onSidebarSectionSelected(section){
-  // Deletion history is owner-only and loads on demand, not with every dashboard section.
-  if(section==='deletions-section'){
-    if(client&&user&&founder)await refreshDeletions(client);
-    return;
-  }
-  const key=sidebarBadgeSections[section];
-  if(!key||!sidebarReadAcknowledgements.includes(key)||!client||!user||!badgeSnapshot||!snapshotReady||dashboardRequest)return;
-  if(acknowledgingSections.has(key)||!safeBadgeCount(badgeCounts?.[key]))return;
-  if(key==='users'&&!registeredUsersAvailable)return;
-  if(key==='contributions'&&$('contribution-admin-status').textContent.includes('unavailable'))return;
-  acknowledgingSections.add(key);
-  try{
-    const {error}=await client.rpc('sathivo_admin_mark_sidebar_seen',{
-      p_section:key,p_seen_through:badgeSnapshot,
-    });
-    if(error)throw error;
-    // The next manual refresh will fetch counts again. Clear only the acknowledged
-    // badge in this browser; preserve other sections and newly arriving records.
-    badgeCounts={...badgeCounts,[key]:0};
-    updateSidebarBadges(document,badgeCounts);
-  }catch(e){console.warn('Could not acknowledge new '+key+' items:',e?.message||'Connection problem')}
-  finally{acknowledgingSections.delete(key)}
+ if(!authorized||!allowedSections.has(section))return;
+ const prior=activeSection;activeSection=section;
+ // Only one top-level section is visible. Owner-only sections remain inaccessible.
+ document.querySelectorAll('#admin-content > .dashboard-section').forEach(panel=>{panel.hidden=panel.id!==section;});
+ document.querySelectorAll('.sidebar-link').forEach(link=>{
+  const selected=link.dataset.section===section;link.classList.toggle('is-active',selected);
+  if(selected)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
+ });
+ const key=sectionDataset[section];
+ if(!key)return;
+ // Take the badge snapshot before reading the detailed records.
+ if(badgeRequest)await badgeRequest;
+ if(dashboardRequest)await dashboardRequest;
+ if(!authorized||activeSection!==section)return;
+ const ok=await sectionLoader.request(key,{force:key==='deletions'&&prior!==section});
+ if(ok&&authorized&&activeSection===section)await acknowledgeSection(section);
+}
+function routeHash(){
+ const hash=location.hash.slice(1),section=sectionFromHash(hash);
+ void onSidebarSectionSelected(section);
+ requestAnimationFrame(()=>{
+  const target=document.getElementById(hash);
+  const anchor=target?.closest('#admin-content > .dashboard-section')?.id===section&&!target.hidden?target:$(section);
+  anchor?.scrollIntoView({block:'start',behavior:'instant'});
+ });
 }
 
 let statsRequest=null;
@@ -111,8 +138,10 @@ async function fetchStats(){
   $('metrics-updated').textContent='Updated '+new Intl.DateTimeFormat('en-IN',{hour:'numeric',minute:'2-digit',second:'2-digit',timeZone:'Asia/Kolkata'}).format(new Date())+' IST · Manual refresh';
   try{
    if(visualResult.status==='rejected'||visualResult.value.error||!Array.isArray(visualResult.value.data?.days)||visualResult.value.data.days.length!==30)throw Error('Analytics unavailable');
-   renderAdminVisuals(visualResult.value.data,row);
-  }catch(e){visualUnavailable(row);throw Error('Dashboard charts could not be refreshed.');}
+   const summary=visualResult.value.data;
+    renderAdminVisuals(summary,row);
+    renderOverviewActivity(summary);
+  }catch(e){visualUnavailable(row);$('metric-accounts-today').textContent='—';throw Error('Dashboard charts could not be refreshed.');}
 }
 
 // The presence connection stays subscribed for accurate counts; the displayed
@@ -137,7 +166,7 @@ async function setSupport(id,status){
   if(!error){
     const row=supports.find(r=>r.id===id);
     if(row)row.status=status;
-    renderSupport();renderFeedback();renderRecentActivity();renderIssueSummary();
+    renderSupport();renderFeedback();
     setStatus('Support status saved. Use Refresh for updated dashboard totals.');
   }
 }
@@ -147,7 +176,7 @@ async function setReport(id,status){
   if(!error){
     const row=reports.find(r=>r.id===id);
     if(row)row.status=status;
-    renderReports();renderRecentActivity();
+    renderReports();
     setStatus('Report status saved. Use Refresh for updated dashboard totals.');
   }
 }
@@ -174,17 +203,22 @@ async function setListing(userId,status){
 
 const visibilityLabels={published:'Published',moderation:'Awaiting moderation',publication_unconfirmed:'Public requested · unconfirmed',private_confirmed:'Private by choice',hidden_unconfirmed:'Hidden · choice unrecorded',missing_listing:'Missing listing · review',legacy_unknown:'Legacy · choice unrecorded',setup_incomplete:'Setup incomplete',not_applicable:'Not applicable'};
 function visibilityLabel(p){return visibilityLabels[p.visibility_status]||'Visibility unavailable';}
+let memberDetailToken=0;
 function showUserDetails(p){
  const dialog=$('founder-user-dialog'),body=$('founder-user-details');
  if(!dialog||!body)return;
- const memberBookings=bookings.filter(b=>b.customer_id===p.user_id||b.companion_id===p.user_id);
- const memberReports=reports.filter(r=>r.reported_user_id===p.user_id);
- const listing=listings.find(r=>r.user_id===p.user_id);
- const fields=[['Member',p.display_name||'Unnamed member'],['Internal ID',p.user_id],['Safety ID',p.safety_id||'Not assigned'],['Profile type',p.profile_kind||'Signup only'],['Joined',fmtDateTime(p.joined_at)],['Email verification',p.email_verified_at?'Verified':'Not verified'],['Companion listing',visibilityLabel(p)],['Setup stage',p.setup_stage||'Not recorded'],['Loaded bookings',memberBookings.length],['Completed bookings in snapshot',memberBookings.filter(b=>b.status==='completed').length],['Reports received in snapshot',memberReports.length]];
+ const token=++memberDetailToken;
+ const fields=[['Member',p.display_name||'Unnamed member'],['Internal ID',p.user_id],['Safety ID',p.safety_id||'Not assigned'],['Profile type',p.profile_kind||'Signup only'],['Joined',fmtDateTime(p.joined_at)],['Email verification',p.email_verified_at?'Verified':'Not verified'],['Companion listing',visibilityLabel(p)],['Setup stage',p.setup_stage||'Not recorded'],['Loaded bookings','Loading…'],['Completed bookings in snapshot','Loading…'],['Reports received in snapshot','Loading…']];
  body.replaceChildren(...fields.map(([label,val])=>{const row=node('div',undefined,'founder-detail-row');row.append(node('strong',label),node('span',val));return row;}));
  const actions=$('founder-member-actions');actions.replaceChildren();actions.hidden=!founder;
  if(founder&&p.user_id!==user.id)void founder.attachMember(p,actions).catch(()=>{actions.textContent='Could not load member controls.';});
  if(!dialog.open)dialog.showModal();
+ void Promise.all([sectionLoader.request('bookings'),sectionLoader.request('reports')]).then(([bookingOk,reportOk])=>{
+  if(!authorized||token!==memberDetailToken||!dialog.open)return;
+  const memberBookings=bookings.filter(b=>b.customer_id===p.user_id||b.companion_id===p.user_id);
+  const counts=[bookingOk?memberBookings.length:'Unavailable',bookingOk?memberBookings.filter(b=>b.status==='completed').length:'Unavailable',reportOk?reports.filter(r=>r.reported_user_id===p.user_id).length:'Unavailable'];
+  for(let i=0;i<counts.length;i++)body.children[fields.length-3+i].lastElementChild.textContent=String(counts[i]);
+ });
 }
 function userRow(p){
   const tr=node('tr'),who=node('div',undefined,'user-cell');
@@ -218,8 +252,7 @@ function resetTablePage(id){const state=tablePages.get(id);if(state)state.page=0
 function renderUsers(){
   const dateFilter=value('user-date-filter');
   const todays=registeredUsersAvailable?todayAccounts(profiles):null;
-  if(todays===null)$('metric-accounts-today').textContent='—';
-  else metric('metric-accounts-today',todays.length);
+  if(todays!==null)metric('metric-accounts-today',todays.length);
   if(dateFilter==='today'&&todays===null){
     renderTablePage('users',[],userRow,7,'Today’s registered accounts are temporarily unavailable. Refresh to try again.');
     $('user-count').textContent='Daily signup count unavailable.';
@@ -474,7 +507,7 @@ function reportRow(r){
         const {data,error}=await client.rpc('issue_reviewed_policy_warning',{p_report_id:r.id,p_confirmed:true});
         if(error||!data)throw error||Error('Warning not confirmed.');
         policyWarnings.push({source_report_id:r.id,acknowledged_at:null});
-        r.status='actioned';renderReports();renderRecentActivity();
+        r.status='actioned';renderReports();
         setStatus('Policy warning issued. Refresh to see current acknowledgement and audit history.');
       }catch(e){setStatus(e.message||'Could not issue warning. Refresh and retry.');issue.disabled=false;}
     };
@@ -573,31 +606,27 @@ function renderListings(){
   $('listing-count').textContent=rows.length+' of '+listings.length+' listing'+(listings.length===1?'':'s')+' shown.';
 }
 
-function renderRecentActivity(){
-  const items=[];
-  for(const p of profiles)if(p.joined_at)items.push({kind:'USER',title:p.display_name||'New member',detail:'Joined as '+(p.profile_kind||'member'),at:p.joined_at});
-  for(const b of bookings)if(b.created_at)items.push({kind:'BOOK',title:(b.customer_display_name||'Customer')+' → '+(b.companion_display_name||'Companion'),detail:(b.category||'Booking')+' · '+(b.status||'unknown'),at:b.created_at});
-  for(const s of supports)if(s.created_at){if(s.category==='feedback')items.push({kind:'FEED',title:s.subject||'Feedback',detail:(s.rating?s.rating+'/5 · ':'')+(s.status||'open'),at:s.created_at});else items.push({kind:'HELP',title:s.subject||'Support request',detail:(s.category||'support')+' · '+(s.status||'unknown'),at:s.created_at});}
-  for(const r of reports)if(r.created_at)items.push({kind:'SAFE',title:'Report: '+(r.reason||'other'),detail:r.status||'open',at:r.created_at});
-  items.sort((a,b)=>new Date(b.at)-new Date(a.at));
-  const top=items.slice(0,10);
-  if(!top.length){$('recent-activity').replaceChildren(node('div','No recent activity yet.','activity-empty'));return}
-  $('recent-activity').replaceChildren(...top.map(item=>{
-    const row=node('article',undefined,'activity-item'),icon=node('div',item.kind,'activity-icon'),copy=node('div',undefined,'activity-copy');
-    copy.append(node('strong',item.title),node('span',item.detail));
-    row.append(icon,copy,node('time',fmtDateTime(item.at),'activity-time'));
-    return row;
-  }));
+function renderOverviewActivity(summary){
+ const lastDay=summary.days.at(-1);
+ if(lastDay&&Number.isSafeInteger(Number(lastDay.signups)))metric('metric-accounts-today',lastDay.signups);
+ else $('metric-accounts-today').textContent='—';
+ if(!Array.isArray(summary.recent_activity)||!summary.issue_counts||!Array.isArray(summary.issue_preview)){
+  $('recent-activity').replaceChildren(node('div','Activity summary unavailable. Refresh All to retry.','activity-empty'));
+  for(const id of ['metric-feedback','visual-open-issues','founder-open-issues','founder-total-issues'])$(id).textContent='—';
+  return;
+ }
+ const top=summary.recent_activity;
+ $('recent-activity').replaceChildren(...(top.length?top.map(item=>{
+  const row=node('article',undefined,'activity-item'),icon=node('div',item.kind,'activity-icon'),copy=node('div',undefined,'activity-copy');
+  copy.append(node('strong',item.title),node('span',item.detail));
+  row.append(icon,copy,node('time',fmtDateTime(item.at),'activity-time'));return row;
+ }):[node('div','No recent activity yet.','activity-empty')]));
+ const counts=summary.issue_counts;
+ metric('metric-feedback',counts.open_feedback);metric('visual-open-issues',counts.open_issues);metric('founder-open-issues',counts.open_issues);metric('founder-total-issues',counts.total_issues);
+ const list=$('founder-issue-list');if(list)list.replaceChildren(...(summary.issue_preview.length?summary.issue_preview.map(r=>{
+  const row=node('div',undefined,'founder-detail-row');row.append(node('strong',r.subject||'Technical report'),node('span',r.status+' · '+fmtDateTime(r.created_at)));return row;
+ }):[node('p','No open technical reports in the loaded snapshot.')]));
 }
-
-function renderIssueSummary(){
- const issues=supports.filter(r=>r.category==='technical'||r.feedback_type==='bug');
- const open=issues.filter(r=>['open','reviewed'].includes(r.status));
- metric('visual-open-issues',open.length);metric('founder-open-issues',open.length);metric('founder-total-issues',issues.length);
- const list=$('founder-issue-list');if(!list)return;
- list.replaceChildren(...(open.length?open.slice(0,10).map(r=>{const row=node('div',undefined,'founder-detail-row');row.append(node('strong',r.subject||'Technical report'),node('span',r.status+' · '+fmtDateTime(r.created_at)));return row;}):[node('p','No open technical reports in the loaded snapshot.')]));
-}
-function renderAll(){renderUsers();renderBookings();renderSupport();renderFeedback();renderReports();renderListings();renderRecentActivity();renderIssueSummary()}
 
 // Initial load and explicit refresh share the authorized full signup API.
 function fetchRegisteredUsers(){
@@ -623,29 +652,61 @@ async function fetchReportSnapshot(){
   if(recent.error||priority.error)return {error:recent.error||priority.error};
   return {data:[...new Map([...priority.data,...recent.data].map(r=>[r.id,r])).values()],error:null};
 }
-async function load(){
-  const [rr,ll,pp,ss,bb,warnings]=await Promise.all([
-    fetchReportSnapshot(),
-    fetchAllListings(),
-    fetchRegisteredUsers(),
-    client.from('support_requests').select('id,email,category,subject,message,status,rating,feedback_type,created_at').order('created_at',{ascending:false}).limit(500),
-    client.from('booking_requests').select('id,customer_id,companion_id,category,meeting_mode,requested_for,duration_minutes,status,created_at,customer_display_name,companion_display_name,listed_hourly_rate,offered_hourly_rate,agreed_hourly_rate,cancel_reason,cancel_note,cancelled_by,cancelled_at').order('created_at',{ascending:false}).limit(500),
-    client.from('account_policy_warnings').select('source_report_id,acknowledged_at,issued_at').order('issued_at',{ascending:false}).limit(250)
-  ]);
-  const failure=[rr,ll,ss,bb].find(x=>x.error);if(failure)throw failure.error;
-  let users=!pp.error&&Array.isArray(pp.data?.users)?pp.data.users:null;
-  registeredUsersAvailable=users!==null;
-  if(!users){
-    const fallback=await client.from('member_profiles')
-      .select('user_id,display_name,profile_kind,gender,safety_id,joined_at,email_verified_at')
-      .order('joined_at',{ascending:false}).limit(1000);
-    if(fallback.error)throw fallback.error;
-    users=(fallback.data||[]).map(p=>({...p,has_profile:true}));
-    setStatus('Some new signups may be missing. Account list is temporarily using saved profiles.');
-  }else setStatus('');
-  policyWarnings=warnings.error?[]:warnings.data||[];
-  reports=rr.data||[];listings=ll.data||[];profiles=users;supports=ss.data||[];bookings=bb.data||[];
-  renderAll();$('admin-content').hidden=false;
+async function loadUsers(){
+ const pp=await fetchRegisteredUsers();
+ let users=!pp.error&&Array.isArray(pp.data?.users)?pp.data.users:null;
+ registeredUsersAvailable=users!==null;
+ if(!users){
+  const fallback=await client.from('member_profiles').select('user_id,display_name,profile_kind,gender,safety_id,joined_at,email_verified_at').order('joined_at',{ascending:false}).limit(1000);
+  if(fallback.error)throw fallback.error;
+  users=(fallback.data||[]).map(p=>({...p,has_profile:true}));
+ }
+ profiles=users;renderUsers();return registeredUsersAvailable;
+}
+async function loadBookings(){
+ const result=await client.from('booking_requests').select('id,customer_id,companion_id,category,meeting_mode,requested_for,duration_minutes,status,created_at,customer_display_name,companion_display_name,listed_hourly_rate,offered_hourly_rate,agreed_hourly_rate,cancel_reason,cancel_note,cancelled_by,cancelled_at').order('created_at',{ascending:false}).limit(500);
+ if(result.error)throw result.error;
+ bookings=result.data||[];renderBookings();
+ if(founder&&!videoStarted){videoStarted=true;void initVideoHistory(client);}
+ return true;
+}
+async function loadSupports(){
+ const result=await client.from('support_requests').select('id,email,category,subject,message,status,rating,feedback_type,created_at').order('created_at',{ascending:false}).limit(500);
+ if(result.error)throw result.error;
+ supports=result.data||[];renderSupport();renderFeedback();return true;
+}
+async function loadReports(){
+ const [rr,warnings]=await Promise.all([fetchReportSnapshot(),client.from('account_policy_warnings').select('source_report_id,acknowledged_at,issued_at').order('issued_at',{ascending:false}).limit(250)]);
+ if(rr.error||warnings.error)throw rr.error||warnings.error;
+ reports=rr.data||[];policyWarnings=warnings.data||[];renderReports();return true;
+}
+async function loadListings(){
+ const result=await fetchAllListings();if(result.error)throw result.error;
+ listings=result.data||[];renderListings();return true;
+}
+async function loadContributions(){
+ await refreshContributions(client);
+ return !$('contribution-admin-status').textContent.includes('unavailable');
+}
+async function loadFounder(){
+ if(!founder)return false;
+ if(!ownerToolsStarted){ownerToolsStarted=true;initAppControl(client);initAdControls(client);}
+ return founder.refresh();
+}
+function setDatasetState(key,state){
+ const notes={users:['user-count'],bookings:['booking-count'],supports:['support-count','feedback-count'],reports:['report-count'],listings:['listing-count']};
+ for(const section of Object.keys(sectionDataset).filter(s=>sectionDataset[s]===key))$(section)?.setAttribute('aria-busy',String(state==='loading'));
+ for(const id of notes[key]||[]){
+  if(state==='loading')$(id).textContent='Loading records…';
+  if(state==='error')$(id).textContent=key==='users'&&!registeredUsersAvailable?'Complete signup list unavailable. Saved profiles may be shown. Reopen or Refresh All to retry.':'Could not load records. Previous snapshot may be outdated. Reopen or Refresh All to retry.';
+ }
+}
+function setupSectionLoader(){
+ sectionLoader=createAdminSectionLoader({
+  users:loadUsers,bookings:loadBookings,supports:loadSupports,reports:loadReports,listings:loadListings,
+  contributions:loadContributions,deletions:()=>refreshDeletions(client),inbox:()=>refreshOfficialInbox(client),
+  founder:loadFounder,referrals:()=>referrals?.refresh()
+ },setDatasetState);
 }
 
 function closeSidebar(){$('admin-sidebar').classList.remove('is-open');$('sidebar-backdrop').hidden=true;$('sidebar-toggle').setAttribute('aria-expanded','false')}
@@ -673,13 +734,13 @@ function initUi(){
   $('sidebar-toggle').addEventListener('click',()=>{const open=!$('admin-sidebar').classList.contains('is-open');$('admin-sidebar').classList.toggle('is-open',open);$('sidebar-backdrop').hidden=!open;$('sidebar-toggle').setAttribute('aria-expanded',String(open))});
   $('sidebar-backdrop').addEventListener('click',closeSidebar);
   $('founder-user-close').addEventListener('click',()=>$('founder-user-dialog').close());
-  document.querySelectorAll('.sidebar-link').forEach(a=>a.addEventListener('click',()=>{document.querySelectorAll('.sidebar-link').forEach(x=>x.classList.remove('is-active'));a.classList.add('is-active');closeSidebar();void onSidebarSectionSelected(a.dataset.section)}));
+  document.querySelectorAll('.sidebar-link').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();closeSidebar();if(!authorized)return;const section=a.dataset.section;if(location.hash==='#'+section)routeHash();else location.hash=section;}));
   $('today-accounts-card').addEventListener('click',()=>{
     $('user-search').value='';
     $('user-gender-filter').value='all';
     $('user-type-filter').value='all';
     $('user-date-filter').value='today';
-    resetTablePage('users');renderUsers();
+    resetTablePage('users');if(tablePages.has('users'))renderUsers();
     const usersLink=document.querySelector('.sidebar-link[data-section="users-section"]');
     if(usersLink)usersLink.click();
     else location.hash='users-section';
@@ -721,41 +782,37 @@ async function refreshPrivateMediaStats(){
   }catch{status.textContent='Monitoring unavailable';}
 }
 let dashboardRequest=null;
-async function refreshAll({includeHistory=true}={}){
-  // Coalesce double clicks and wait for *all* sections to finish.
-  if(dashboardRequest)return dashboardRequest;
-  setRefreshing(true);snapshotReady=false;
-  dashboardRequest=(async()=>{
-    try{
-      // Wait for every request, even if one fails; never unlock Refresh while
-      // requests from the previous snapshot are still running.
-      const results=await Promise.allSettled([load(),loadStats(),refreshContributions(client),refreshSidebarBadges(),founder?.refresh(),includeHistory?refreshDeletions(client):Promise.resolve(true),refreshOfficialInbox(client),refreshPrivateMediaStats(),includeHistory?founder?.refreshAudit():Promise.resolve(true)]);
-      updateOnline();
-      const failed=results.find(result=>result.status==='rejected');
-      if(failed)throw failed.reason;
-      const badges=results[3].value;
-      if(!badges||results[4].value===false||results[5].value===false||results[6].value===false||results[8].value===false||$('contribution-admin-status').textContent.includes('unavailable')){
-        setStatus('Some admin sections could not be refreshed. Try Refresh again.');
-        return false;
-      }
-      if(!registeredUsersAvailable){
-        setStatus('Other sections updated, but the complete signup list is temporarily unavailable.');
-        return false;
-      }
-      snapshotReady=true;
-      setStatus(includeHistory?'All admin sections updated. Use Refresh to load new activity.':'Dashboard updated. Press Refresh All to load detailed history.');
-      return true;
-    }catch(e){
-      setStatus('Could not refresh all admin data: '+(e?.message||'Connection problem'));
-      return false;
-    }finally{
-      setRefreshing(false);
-      dashboardRequest=null;
-    }
-  })();
-  return dashboardRequest;
+async function refreshOverview(){
+ const badge=refreshSidebarBadges();
+ const results=await Promise.allSettled([loadStats(),sectionLoader.request('contributions',{force:true}),badge,refreshPrivateMediaStats()]);
+ snapshotReady=!!(await badge);
+ updateOnline();
+ if(results.some(r=>r.status==='rejected'||r.value===false||r.value===null)){
+  setStatus('Some dashboard metrics could not be refreshed. Try Refresh All.');return false;
+ }
+ setStatus('Dashboard updated. Open a section to load its records.');return true;
 }
-
+async function refreshAll(){
+ if(!authorized)return false;
+ if(dashboardRequest)return dashboardRequest;
+ setRefreshing(true);snapshotReady=false;
+ dashboardRequest=(async()=>{
+  try{
+   // The deliberate global refresh still loads every available section; normal navigation does not.
+   const badges=await refreshSidebarBadges();
+   snapshotReady=!!badges;
+   const keys=[...new Set([...allowedSections].map(section=>sectionDataset[section]).filter(Boolean))];
+   const results=await Promise.allSettled([loadStats(),...keys.map(key=>sectionLoader.request(key,{force:true})),refreshPrivateMediaStats(),founder?.refreshAudit()]);
+   updateOnline();
+   if(!badges||results.some(r=>r.status==='rejected'||r.value===false)){
+    setStatus('Some admin sections could not be refreshed. Try Refresh All again.');return false;
+   }
+   setStatus('All admin sections updated. Use Refresh All to load new activity.');return true;
+  }catch(e){setStatus('Could not refresh all admin data: '+(e?.message||'Connection problem'));return false;}
+  finally{setRefreshing(false);dashboardRequest=null;}
+ })();
+ return dashboardRequest;
+}
 
 function initFeaturePush(){
  const panel=$('feature-push-panel'),form=$('feature-push-form'),input=$('feature-push-body'),button=$('feature-push-send'),status=$('feature-push-status');
@@ -791,7 +848,7 @@ async function init(){
     client.auth.onAuthStateChange((event,session)=>{
       if(event==='SIGNED_OUT'||(session?.user?.id&&session.user.id!==adminUserId)){
         $('admin-content').hidden=true;
-        snapshotReady=false;
+        snapshotReady=false;authorized=false;
         location.replace('account.html#login');
       }
     });
@@ -801,15 +858,16 @@ async function init(){
     $('admin-email').textContent=user.email||a.data.role||'Authorized admin';
     $('refresh-dashboard').addEventListener('click',()=>void refreshAll());
     initFeaturePush();
-    if(a.data.role==='owner'){void initVideoHistory(client);founder=initFounder(client);initAppControl(client);initAdControls(client);$('visual-founder-link').hidden=false;initDeletions();initOfficialInbox(client);}
+    if(a.data.role==='owner'){founder=initFounder(client);$('visual-founder-link').hidden=false;initDeletions();initOfficialInbox(client);referrals=initAdminReferrals(client);}
+    document.querySelectorAll('.sidebar-link').forEach(link=>{if(!link.hidden)allowedSections.add(link.dataset.section);});
+    setupSectionLoader();authorized=true;
     $('admin-content').hidden=false;
     setStatus('Loading admin data…');
-    await refreshAll({includeHistory:false});startPresence();
-    // The hash target was hidden during authorization; align it after layout is available.
-    requestAnimationFrame(()=>{const target=document.getElementById(location.hash.slice(1));if(target&&target.closest('#admin-content')&&!target.hidden)target.scrollIntoView({block:'start',behavior:'instant'});});
-    const initialSection=location.hash.slice(1);
-    if(initialSection==='deletions-section'||sidebarBadgeSections[initialSection])void onSidebarSectionSelected(initialSection);
-    window.addEventListener('hashchange',()=>{const section=location.hash.slice(1);if(section==='deletions-section'||sidebarBadgeSections[section])void onSidebarSectionSelected(section)});
+    const overview=refreshOverview();
+    startPresence();
+    window.addEventListener('hashchange',routeHash);
+    routeHash();
+    await overview;
 
   }catch(e){setStatus(e.message||'Could not load admin.')}
 }

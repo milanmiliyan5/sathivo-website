@@ -14,8 +14,8 @@ test('Admin has one global manual data refresh button covering every section',as
    assert.match(html,new RegExp('id="'+section+'"'));
  }
  assert.match(page,/\$\('refresh-dashboard'\)\.addEventListener\('click',\(\)=>void refreshAll\(\)\)/);
- assert.match(page,/Promise\.allSettled\(\[load\(\),loadStats\(\),refreshContributions\(client\),refreshSidebarBadges\(\),founder\?\.refresh\(\),includeHistory\?refreshDeletions\(client\):Promise\.resolve\(true\),refreshOfficialInbox\(client\),refreshPrivateMediaStats\(\),includeHistory\?founder\?\.refreshAudit\(\):Promise\.resolve\(true\)\]\)/);
- assert.match(page,/await refreshAll\(\{includeHistory:false\}\);startPresence\(\)/);
+ assert.match(page,/keys\.map\(key=>sectionLoader\.request\(key,\{force:true\}\)\)/);
+ assert.match(page,/const overview=refreshOverview\(\);\s*startPresence\(\)/);
 });
 test('Admin does not automatically fetch all records every few seconds or on section navigation',async()=>{
  const page=await read('js/admin-page.js');
