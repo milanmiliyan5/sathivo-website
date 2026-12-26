@@ -36,7 +36,7 @@ test('public directory can initialize filters and profiles without a valid login
  const detail=await read('companion.html');
  assert.match(source,/getSathivoPublicClient/);
  assert.match(source,/opts\('state',statesAndUTs/);
- assert.match(source,/sharedPublicRead\('location-index',\(\)=>publicClient\.from\('profile_locations'\)/);
+ assert.match(source,/sharedPublicRead\('location-index',\(\)=>boundedRead\(\(\)=>publicClient\.from\('profile_locations'\)/);
  assert.match(source,/publicClient\.rpc\('browse_public_companions_v3'/);
  assert.match(source,/publicClient\.rpc\('browse_public_city_suggestions'/);
  assert.match(source,/signListingPhoto\(publicClient,row\.photo_path\)/);
@@ -44,7 +44,7 @@ test('public directory can initialize filters and profiles without a valid login
  assert.match(source,/publicClient\.from\('companion_listings'\)/);
  assert.match(source,/function refreshAccountInBackground\(\)[\s\S]*?void \(async\(\)=>\{[\s\S]*?await client\.auth\.getUser\(\)/);
  const init=source.slice(source.indexOf('async function init(){'),source.indexOf('export async function loadOwnPublicPreview'));
- assert.ok(init.indexOf('setupDirectory();')>=0 && init.indexOf('setupDirectory();')<init.indexOf('publicClient=await (directory?getSathivoPublicClient()'));
+ assert.ok(init.indexOf('setupDirectory();')>=0 && init.indexOf('setupDirectory();')<init.indexOf('publicClient=await boundedTask(()=>getSathivoPublicClient()'));
  assert.match(source,/\$\('retry'\)\.onclick=\(\)=>\{if\(!directory&&!publicClient\)\{location\.reload\(\);return;\}void init\(\);\}/);
  assert.ok(source.includes("if(!savedView&&!locationsLoaded&&($('state').value"));
  assert.match(directory,/js\/companions-page\.js\?v=\d{8}-[a-z0-9-]+/i);
