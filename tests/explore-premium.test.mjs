@@ -18,7 +18,7 @@ test('Explore 2.0 is compact and light with all existing filters and routes pres
 });
 test('card links, genuine metadata, filters and pagination share the existing data path',async()=>{
  const js=await read('js/companions-page.js'),card=js.slice(js.indexOf('function card(row)'),js.indexOf('function savedCard(row)'));
- assert.match(card,/link\.href=profilePageUrl\(row\.public_id\)/);
+ assert.match(card,/link\.href=exploreProfileUrl\(row\.public_id\)/);
  assert.match(card,/namedHeading\('h2',row\)/);
  assert.match(card,/favoriteButton\(row\)/);
  assert.match(card,/experienceAndRating\(row\)/);
@@ -39,11 +39,12 @@ test('quick categories use native selection and reset the current page without e
  const category={value:'Movies',options:buttons.map(b=>({value:b.dataset.category}))};
  const disclosure={open:true};let calls=0;
  const nodes={'explore-quick-categories':group,category,'directory-filters':disclosure};
- const ctx=vm.createContext({$:id=>nodes[id],savedView:false,page:3,list(){calls++;ctx.syncExploreCategories();}});
+ const ctx=vm.createContext({$:id=>nodes[id],savedView:false,appliedFilters:{category:'Movies'},page:3,restoreDirectoryControls(filters){category.value=filters.category;},applyDirectoryFilters(){ctx.appliedFilters={category:category.value};ctx.page=0;calls++;ctx.syncExploreCategories();}});
  vm.runInContext(source.slice(source.indexOf('function syncExploreCategories('),source.indexOf('// State/district options are bundled locally')),ctx);
  ctx.setupExploreCategories();
  assert.equal(group.hidden,false);assert.equal(buttons[2].pressed,'true');
  buttons[1].click();assert.equal(category.value,'Coffee');assert.equal(ctx.page,0);assert.equal(calls,1);assert.equal(disclosure.open,false);assert.equal(buttons[1].pressed,'true');
- category.value='';ctx.syncExploreCategories();assert.equal(buttons[0].pressed,'true');assert.equal(calls,1);
+ category.value='';ctx.syncExploreCategories();assert.equal(buttons[1].pressed,'true');assert.equal(calls,1);
  ctx.savedView=true;group.hidden=true;ctx.setupExploreCategories();assert.equal(group.hidden,true);
 });
+
