@@ -46,7 +46,7 @@ test('new messages update existing row, keep avatar, and reorder only when neces
 });
 test('realtime loading cannot overlap and successful refresh hides stale retry',async()=>{
  const status={},retry={hidden:true},list={querySelector:()=>true,replaceChildren(){}},empty={};let resolve,requests=0,rendered=0,trailing=0;
- const ctx=vm.createContext({client:{rpc(){requests++;return new Promise(r=>{resolve=r})}},user:{id:'u'},disposed:false,loading:false,refreshPending:false,loadSequence:0,hasLoaded:true,chatRows:[],$:id=>({'status':status,'chats-retry':retry,'chats':list,'empty':empty})[id],withCurrentBookingNames:async(c,r)=>r,renderChats:()=>rendered++,scheduleRefresh:()=>trailing++});
+ const ctx=vm.createContext({readWithDeadline:read=>read(),client:{rpc(){requests++;return new Promise(r=>{resolve=r})}},user:{id:'u'},disposed:false,loading:false,refreshPending:false,loadSequence:0,hasLoaded:true,chatRows:[],$:id=>({'status':status,'chats-retry':retry,'chats':list,'empty':empty})[id],withCurrentBookingNames:async(c,r)=>r,renderChats:()=>rendered++,scheduleRefresh:()=>trailing++});
  vm.runInContext(source.slice(source.indexOf('async function load(){'),source.indexOf('function scheduleRefresh(){')),ctx);
  const pending=ctx.load();await ctx.load();assert.equal(requests,1);
  resolve({error:new Error('offline')});await pending;assert.equal(retry.hidden,false);assert.equal(rendered,0);assert.equal(trailing,1);
