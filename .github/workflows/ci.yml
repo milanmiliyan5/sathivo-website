@@ -37,6 +37,10 @@ jobs:
           sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d sathivo_free_rate_ci -f tests/free-companionship-db.sql
       - name: Isolated video booking and notification PostgreSQL regression
         run: sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d postgres -f tests/booking-video-db.sql
+      - name: Isolated marketplace write PostgreSQL integration
+        run: |
+          sudo -u postgres createdb sathivo_marketplace_ci
+          sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d sathivo_marketplace_ci -f tests/marketplace-write-rate-limits-ci.sql
       - run: npm run check:live
         env:
           SATHIVO_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
