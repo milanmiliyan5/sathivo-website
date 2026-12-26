@@ -39,7 +39,8 @@ test('public directory can initialize filters and profiles without a valid login
  assert.match(source,/sharedPublicRead\('location-index',\(\)=>publicClient\.from\('profile_locations'\)/);
  assert.match(source,/publicClient\.rpc\('browse_public_companions_v3'/);
  assert.match(source,/publicClient\.rpc\('browse_public_city_suggestions'/);
- assert.match(source,/publicClient\.storage\.from\('listing-photos'\)/);
+ assert.match(source,/signListingPhoto\(publicClient,row\.photo_path\)/);
+ assert.match(await read('js/listing-photo-signing.js'),/client\.storage\.from\('listing-photos'\)/);
  assert.match(source,/publicClient\.from\('companion_listings'\)/);
  assert.match(source,/function refreshAccountInBackground\(\)[\s\S]*?void \(async\(\)=>\{[\s\S]*?await client\.auth\.getUser\(\)/);
  const init=source.slice(source.indexOf('async function init(){'),source.indexOf('export async function loadOwnPublicPreview'));

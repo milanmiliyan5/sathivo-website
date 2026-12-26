@@ -1,4 +1,5 @@
 import {loadSignedListingPhoto} from './signed-listing-photo.js?v=20261203-visible-1';
+import {signListingPhoto} from './listing-photo-signing.js?v=20261226-batch-1';
 import {experienceCategoryGroups,experienceLabel,experienceSafetyNote,experienceVisual,meetingModeVisual} from './experience-categories.js?v=20261123-pastels-1';
 import {getSathivoClient,getSathivoPublicClient} from './supabase-client.js?v=20261025-polish-1';
 import {sendBookingPush} from './push-events.js?v=20261004-1';
@@ -220,13 +221,14 @@ function activityOutline(label){
  const shape=Object.hasOwn(shapes,label)?shapes[label]:'<circle cx="12" cy="12" r="8"/><path d="M12 8v8m-4-4h8"/>';
  return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6b2146" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true" style="display:block">'+shape+'</svg>';
 }
-function portrait(row){
+function portrait(row,{priority=false}={}){
  const initial=String(row.display_name||'Sathivo').slice(0,1).toUpperCase(),n=el('div',initial,'portrait');
  if(!row.photo_path)return n;
  const builtIn=avatarAsset(row.photo_path);
  if(builtIn){const img=el('img');img.alt=row.display_name+' — profile avatar';img.loading='lazy';img.src=builtIn;n.classList.add('is-builtin-avatar');n.replaceChildren(img);return n;}
  const img=el('img');img.alt=row.display_name+' — profile photo';
- loadSignedListingPhoto(n,img,()=>sharedPublicRead('photo-sign:'+row.photo_path,()=>publicClient.storage.from('listing-photos').createSignedUrl(row.photo_path,60)),()=>n.replaceChildren(document.createTextNode(initial)));
+ if(priority)img.fetchPriority='high';
+ loadSignedListingPhoto(n,img,()=>signListingPhoto(publicClient,row.photo_path),()=>n.replaceChildren(document.createTextNode(initial)));
  return n;
 }
 function trustChips(row,compact=false){const n=el('div',undefined,'trust-chips'+(compact?' compact':''));if(row.email_verified_at)n.append(el('span','✓ Email verified'));if(row.adult_confirmed)n.append(el('span','18+ self-declared'));if(row.boundaries_accepted)n.append(el('span','Platonic boundaries'));return n;}
@@ -658,7 +660,7 @@ function bookingForm(r,access='checking'){
 // asynchronously and portrait() replaces its own children after signing its URL.
 function detailPhotoFrame(row){
  const frame=el('div',undefined,'detail-photo-frame');
- frame.append(portrait(row));
+ frame.append(portrait(row,{priority:true}));
  return frame;
 }
 function profileAbout(row){
