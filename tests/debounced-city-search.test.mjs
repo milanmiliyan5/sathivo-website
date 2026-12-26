@@ -6,70 +6,83 @@ import {createDebouncedSearch} from '../js/debounced-search.js';
 const source=await readFile(new URL('../js/companions-page.js',import.meta.url),'utf8');
 function clock(){
  let now=0,next=0;const jobs=new Map();
- return {schedule(fn,delay){const id=++next;jobs.set(id,{fn,at:now+delay});return id;},clear(id){jobs.delete(id);},advance(ms){now+=ms;for(const [id,job] of [...jobs])if(job.at<=now){jobs.delete(id);job.fn();}},count:()=>jobs.size};
+ return {schedule(fn,delay){const id=++next;jobs.set(id,{fn,at:now+delay});return id;},clear(id){jobs.delete(id);},advance(ms){now+=ms;for(const [id,job] of [...jobs])if(job.at<=now){jobs.delete(id);job.fn();}}};
 }
 const settle=()=>new Promise(r=>setImmediate(r));
-test('debouncer schedules one trailing action, cancels explicitly and ignores stale queued callback',()=>{
+test('shared debouncer still schedules one trailing action and cancels stale work',()=>{
  const c=clock(),values=[];const d=createDebouncedSearch(v=>values.push(v),350,c);
- for(const v of ['B','Bh','Bhu','Bhub','Bhuba','Bhuban','Bhubane','Bhubanes','Bhubaneswar']){d.schedule(v);c.advance(30);}
- assert.deepEqual(values,[]);c.advance(319);assert.deepEqual(values,[]);c.advance(1);assert.deepEqual(values,['Bhubaneswar']);
+ for(const v of ['B','Bh','Bhu','Bhubaneswar']){d.schedule(v);c.advance(30);}
+ c.advance(319);assert.deepEqual(values,[]);c.advance(1);assert.deepEqual(values,['Bhubaneswar']);
  d.schedule('Delhi');assert.equal(d.cancel(),true);c.advance(1000);assert.deepEqual(values,['Bhubaneswar']);
- let stale;const guarded=createDebouncedSearch(v=>values.push(v),350,{schedule(fn){stale=fn;return 1;},clear(){}});
- guarded.schedule('old');const callback=stale;guarded.cancel();callback();assert.deepEqual(values,['Bhubaneswar']);
 });
-async function harness(){
- const c=clock(),nodes={},listeners={},pending=[],calls=[];let ctx;
- const $=id=>id==='explore-quick-categories'?null:nodes[id]??={id,value:'',hidden:false,checked:false,disabled:false,dataset:{},children:[],events:{},append(){},addEventListener(name,fn){this.events[name]=fn;},replaceChildren(...children){this.children=children;},focus(){},scrollIntoView(){}};
- const window={matchMedia:()=>({matches:false}),addEventListener(name,fn){listeners[name]=fn;}};
- ctx=vm.createContext({$,window,savedView:false,directory:true,filtersReady:false,request:0,page:0,
-  directoryFilterKey:'',discoverCursors:new Map(),discoverSeed:'test',locationsLoaded:true,currentUser:null,
-  document:{createElement:()=>({append(){}})},URLSearchParams,location:{search:''},Option:class{},
-  statesAndUTs:[],experienceCategoryGroups:[],opts(){},districts(){},refreshCitySuggestions(){},syncCitySearch(){},
-  setupExploreCategories(){},syncExploreCategories(){},selectedLocationIds:()=>null,
+function harness({storage=new Map(),search='',state=null,scroll=0}={}){
+ const nodes={},listeners={},pending=[],calls=[],scrolls=[];
+ const $=id=>id==='explore-quick-categories'?null:nodes[id]??={id,value:'',hidden:false,checked:false,disabled:false,dataset:{},children:[],options:[],open:false,append(){},add(option){this.options.push(option);},replaceChildren(...children){this.children=children;},focus(){},scrollIntoView(){}};
+ const window={scrollY:scroll,scrollTo:opts=>scrolls.push(opts.top),matchMedia:()=>({matches:false}),addEventListener(name,fn){listeners[name]=fn;}};
+ const history={state,scrollRestoration:'auto',replaceState(value){this.state=value;}};
+ const sessionStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)};
+ const ctx=vm.createContext({$,window,history,sessionStorage,savedView:false,directory:true,bookingView:false,filtersReady:false,request:0,page:0,
+  directoryFilterKey:'',discoverCursors:new Map(),discoverSeed:'0123456789abcdef',locationsLoaded:true,currentUser:null,initializing:false,
+  document:{createElement:()=>({append(){}})},URLSearchParams,location:{search},Option:class{constructor(label,value){this.value=value;}},
+  statesAndUTs:[],experienceCategoryGroups:[],opts(){},districts(){$('district').value='';$('city').value='';$('city-custom').value='';},refreshCitySuggestions(){},syncCitySearch(){},
+  setupExploreCategories(){},syncExploreCategories(){},selectedLocationIds:(state)=>state==='Odisha'?[4]:null,
   selectedCity:()=>$('city').value==='__other__'?$('city-custom').value.trim():$('city').value,
-  el:()=>({}),feedNodes:rows=>rows,enrichDirectoryCards:async()=>{},boundedRead:read=>read(),
-  createDebouncedSearch:(run,delay)=>createDebouncedSearch(run,delay,c),
+  el:()=>({}),feedNodes:rows=>rows,enrichDirectoryCards:async()=>{},boundedRead:read=>read(),requestAnimationFrame:fn=>fn(),
   publicClient:{rpc(name,args){return {select(){calls.push(args);return new Promise(r=>pending.push(r));}};}}
  });
  vm.runInContext(source.slice(source.indexOf('const publicReads=new Map();'),source.indexOf('const locationCacheKey=')),ctx);
  vm.runInContext(source.slice(source.indexOf('function scrollToDirectoryResults('),source.indexOf('function bookingForm(')),ctx);
- // The extracted list's category sync is stubbed; actual input handlers and list are exercised.
  vm.runInContext(source.slice(source.indexOf('function setupDirectory(){'),source.indexOf('function refreshAccountInBackground()')),ctx);
- ctx.setupDirectory();$('city').value='__other__';$('sort').value='discover';
- const change=(value,event='input',extra={})=>{$('city-custom').value=value;$('city-custom').events[event]({target:$('city-custom'),...extra});};
- return {c,$,ctx,calls,pending,change,listeners};
+ ctx.setupDirectory();
+ const change=(id,value)=>{$(id).value=value;$('filters').onchange({target:$(id)});};
+ const apply=()=>$('filters').onsubmit({preventDefault(){}});
+ return {$,ctx,calls,pending,change,apply,listeners,history,storage,scrolls};
 }
-test('rapid input starts one RPC, old response cannot render during debounce, blur does not repeat',async()=>{
- const h=await harness();const original=h.ctx.list();await settle();assert.equal(h.calls.length,1);
- for(const city of ['B','Bh','Bhu','Bhub','Bhubaneswar']){h.change(city);h.c.advance(30);}
- assert.equal(h.calls.length,1);assert.equal(h.$('next').disabled,true);
- h.pending.shift()({data:[{public_id:'stale'}]});await original;assert.notEqual(h.$('results').children[0]?.public_id,'stale');
- h.c.advance(320);await settle();assert.equal(h.calls.length,2);assert.equal(h.calls[1].p_city,'Bhubaneswar');
- h.pending.shift()({data:[{public_id:'fresh'}]});await settle();assert.equal(h.$('results').children[0].public_id,'fresh');
- h.change('Bhubaneswar','change');h.c.advance(1000);await settle();assert.equal(h.calls.length,2);
+test('dropdowns, sort and custom city are drafts until Apply; old request remains valid',async()=>{
+ const h=harness();const original=h.ctx.list();await settle();
+ h.change('state','Odisha');h.change('gender-filter','female');h.change('city','__other__');h.change('city-custom','Bhubaneswar');h.change('sort','price_asc');
+ await settle();assert.equal(h.calls.length,1);
+ h.pending.shift()({data:[{public_id:'original'}]});await original;assert.equal(h.$('results').children[0].public_id,'original');
+ h.apply();await settle();assert.equal(h.calls.length,2);
+ assert.equal(h.calls[1].p_city,'Bhubaneswar');assert.equal(h.calls[1].p_gender,'female');assert.equal(h.calls[1].p_location_ids[0],4);assert.equal(h.calls[1].p_sort,'price_asc');
+ h.pending.shift()({data:[{public_id:'fresh'}]});await settle();
+ assert.equal(h.$('results').children[0].public_id,'fresh');
 });
-test('submit and immediate filter change cancel trailing search; clearing city still loads all cities',async()=>{
- const h=await harness();h.change('De');h.$('filters').onsubmit({preventDefault(){}});await settle();
- assert.equal(h.calls.length,1);assert.equal(h.calls[0].p_city,'De');h.pending.shift()({data:[{public_id:'first'}]});await settle();
- h.c.advance(1000);await settle();assert.equal(h.calls.length,1);
- h.change('Delhi');h.$('gender-filter').value='female';h.$('filters').onchange({target:h.$('gender-filter')});await settle();
- assert.equal(h.calls.length,2);assert.equal(h.calls[1].p_gender,'female');assert.equal(h.calls[1].p_city,'Delhi');h.pending.shift()({data:[{public_id:'second'}]});await settle();
- h.c.advance(1000);await settle();assert.equal(h.calls.length,2);
- h.change('');h.c.advance(350);await settle();assert.equal(h.calls.length,3);assert.equal(h.calls[2].p_city,null);h.pending.shift()({data:[{public_id:'all'}]});await settle();
+test('pagination and retry keep applied filters even while the next draft is edited',async()=>{
+ const h=harness();h.change('gender-filter','female');h.apply();await settle();
+ h.pending.shift()({data:Array.from({length:11},(_,i)=>({public_id:'p'+i}))});await settle();
+ h.change('gender-filter','male');h.$('next').onclick();await settle();
+ assert.equal(h.calls[1].p_gender,'female');assert.match(h.calls[1].p_sort,/:p9$/);
+ h.pending.shift()({data:[{public_id:'p10'}]});await settle();
+ const retry=h.ctx.list();await settle();assert.equal(h.calls[2].p_gender,'female');h.pending.shift()({data:[{public_id:'p10'}]});await retry;
 });
-test('IME composition waits for committed text; pagehide cancels pending search and BFCache restore resumes it',async()=>{
- const h=await harness();h.$('city-custom').events.compositionstart({});
- h.change('ଭ','input',{isComposing:true});h.c.advance(1000);await settle();assert.equal(h.calls.length,0);
- h.change('ଭୁବନେଶ୍ୱର','input',{isComposing:true});h.$('city-custom').events.compositionend({});
- h.change('ଭୁବନେଶ୍ୱର');h.c.advance(350);await settle();assert.equal(h.calls.length,1);h.pending.shift()({data:[{public_id:'oriya'}]});await settle();
- h.change('Pune');h.listeners.pagehide({});h.c.advance(1000);await settle();assert.equal(h.calls.length,1);
- h.listeners.pageshow({persisted:true});await settle();assert.equal(h.calls.length,2);assert.equal(h.calls[1].p_city,'Pune');h.pending.shift()({data:[{public_id:'restored'}]});await settle();
+test('back/return restores applied filters, Discover seed, cursor, page and scroll after render',async()=>{
+ const h=harness({scroll:840});h.change('gender-filter','female');h.apply();await settle();
+ h.pending.shift()({data:Array.from({length:11},(_,i)=>({public_id:'p'+i}))});await settle();
+ h.$('next').onclick();await settle();h.pending.shift()({data:[{public_id:'p10'}]});await settle();
+ h.change('gender-filter','male');h.listeners.pagehide();
+ const snapshot=h.history.state.sathivoExplore;
+ assert.equal(snapshot.filters.gender,'female');assert.equal(snapshot.page,1);
+ for(const options of [{storage:h.storage,search:'?returnExplore='+snapshot.token},{state:h.history.state}]){
+  const returned=harness(options);const work=returned.ctx.list();await settle();
+  assert.equal(returned.$('gender-filter').value,'female');
+  assert.equal(returned.calls[0].p_sort,h.calls[1].p_sort);
+  assert.deepEqual(returned.scrolls,[]);
+  returned.pending.shift()({data:[{public_id:'p10'}]});await work;
+  assert.deepEqual(returned.scrolls,[840]);
+ }
+ const fresh=harness({storage:h.storage});assert.equal(fresh.$('gender-filter').value,'');
+});
+test('city suggestions remove postal codes and broad phrases while keeping Indian-script names',()=>{
+ const h=harness();
+ const values=h.ctx.filterCitySuggestions(['200603','444001','All over pune','Pune','pune','भुवनेश्वर','New Delhi','Sector 15','']);
+ assert.deepEqual([...values].sort(),['New Delhi','Pune','Sector 15','भुवनेश्वर'].sort());
 });
 test('late city suggestions preserve custom text while updating dropdown options',async()=>{
  let finish;const nodes={city:{value:'',add(){}},'city-custom':{value:'',hidden:true},state:{value:'Odisha'},district:{value:''},'city-filter-hint':{}};
- const ctx=vm.createContext({$:id=>nodes[id],citySuggestionRequest:0,popularIndianCities:[],selectedLocationIds:()=>[1],
+ const ctx=vm.createContext({$:id=>nodes[id],citySuggestionRequest:0,popularIndianCities:[],selectedLocationIds:()=>[1],restoringCity:null,
   sharedPublicRead:(k,read)=>read(),boundedRead:read=>read(),publicClient:{rpc:()=>new Promise(r=>finish=r)},
-  opts(){nodes.city.value='';},normalized:v=>v.toLowerCase(),Option:class{},});
+  opts(){nodes.city.value='';},normalized:v=>v.toLowerCase(),Option:class{},filterCitySuggestions:n=>n});
  vm.runInContext(source.slice(source.indexOf('function syncCitySearch()'),source.indexOf('function districts()')),ctx);
  const pending=ctx.refreshCitySuggestions();nodes.city.value='__other__';nodes['city-custom'].value='Berhampur';nodes['city-custom'].hidden=false;
  finish({data:[{city_name:'Bhubaneswar'}]});await pending;

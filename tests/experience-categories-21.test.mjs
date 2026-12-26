@@ -36,7 +36,7 @@ test('profile form and Explore use the same categories and preserve published va
  assert.match(browse,/for\(const group of experienceCategoryGroups\)/);
  assert.match(browse,/document\.createElement\('optgroup'\)/);
  assert.match(browse,/new Option\(experienceLabel\(value\),value\)/);
- assert.ok(browse.includes("p_category:savedView?null:($('category').value||null)"));
+ assert.ok(browse.includes("p_category:savedView?null:(selected.category||null)"));
  assert.match(browse,/r\.categories\.forEach\(v=>category\.add\(new Option\(experienceLabel\(v\),v\)\)\)/);
  assert.match(browse,/p_category:category\.value/);
 });
@@ -158,3 +158,4 @@ test('Explore begins with compact Top Companions and filter controls, followed b
  assert.match(css,/directory-explore-first #status/);
  assert.match(css,/directory-explore-first #results/);
 });
+

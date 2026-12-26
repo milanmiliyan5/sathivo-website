@@ -46,7 +46,8 @@ test('public directory can initialize filters and profiles without a valid login
  const init=source.slice(source.indexOf('async function init(){'),source.indexOf('export async function loadOwnPublicPreview'));
  assert.ok(init.indexOf('setupDirectory();')>=0 && init.indexOf('setupDirectory();')<init.indexOf('publicClient=await boundedTask(()=>getSathivoPublicClient()'));
  assert.match(source,/\$\('retry'\)\.onclick=\(\)=>\{if\(!directory&&!publicClient\)\{location\.reload\(\);return;\}void init\(\);\}/);
- assert.ok(source.includes("if(!savedView&&!locationsLoaded&&($('state').value"));
+ assert.ok(source.includes("if(!savedView&&!locationsLoaded&&(selected.state"));
  assert.match(directory,/js\/companions-page\.js\?v=\d{8}-[a-z0-9-]+/i);
  assert.match(detail,/js\/companions-page\.js\?v=\d{8}-[a-z0-9-]+/i);
 });
+

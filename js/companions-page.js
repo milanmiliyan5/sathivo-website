@@ -1,4 +1,3 @@
-import {createDebouncedSearch} from './debounced-search.js?v=20261226-1';
 import {loadSignedListingPhoto} from './signed-listing-photo.js?v=20261203-visible-1';
 import {signListingPhoto} from './listing-photo-signing.js?v=20261226-batch-1';
 import {experienceCategoryGroups,experienceLabel,experienceSafetyNote,experienceVisual,meetingModeVisual} from './experience-categories.js?v=20261123-pastels-1';
@@ -12,7 +11,7 @@ const $=id=>document.getElementById(id),directory=!!$('filters');
 // The booking view is a separate, directly navigable URL, not an inline form.
 const bookingView=!directory&&!!$('detail')&&new URLSearchParams(location.search).get('view')==='booking';
 function bookingPageUrl(publicId){
- return 'companion.html?id='+encodeURIComponent(publicId)+'&view=booking';
+ return 'companion.html?id='+encodeURIComponent(publicId)+'&view=booking'+(new URLSearchParams(location.search).get('returnExplore')?'&returnExplore='+encodeURIComponent(new URLSearchParams(location.search).get('returnExplore')):'');
 }
 function profilePageUrl(publicId){
  return 'companion.html?id='+encodeURIComponent(publicId);
@@ -24,7 +23,7 @@ if(bookingView){
  $('detail').classList.add('booking-page-content');
  const back=$('main')?.querySelector(':scope > a.text-link');
  const id=new URLSearchParams(location.search).get('id')||'';
- if(back){back.textContent='← Back to profile';back.href=profilePageUrl(id);}
+ if(back){back.textContent='← Back to profile';back.href=profilePageUrl(id)+(new URLSearchParams(location.search).get('returnExplore')?'&returnExplore='+encodeURIComponent(new URLSearchParams(location.search).get('returnExplore')):'');}
  $('status').textContent='Loading booking details…';
  if($('profile-skeleton'))$('profile-skeleton').hidden=true;
  if($('booking-skeleton'))$('booking-skeleton').hidden=false;
@@ -41,12 +40,86 @@ let client,publicClient,locations=[],locationsLoaded=false,page=0,request=0,curr
 
 // One seed per page visit. Keyset cursors keep the order stable without
 // repeating earlier profiles if another member publishes or hides mid-browse.
-const discoverSeed=directory?Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,'0')).join(''):'';
+let discoverSeed=directory?Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,'0')).join(''):'';
 let discoverCursors=new Map(),directoryFilterKey='';
 // Coalesce identical public reads only while pending. Never cache published
 // profile records, signed URLs, booking data or account-specific responses.
 const publicReads=new Map();
-let citySearch=null,lastCityEditValue=null;
+const resumeParam=new URLSearchParams(location.search).get('returnExplore');
+const resumeKey='sathivo.explore-return.v1';
+let appliedFilters=null,restoreScroll=null,restoringCity=null;
+let exploreToken=directory?discoverSeed:'';
+function validCitySuggestion(value){
+ return typeof value==='string'&&value.trim().length>0&&value.trim().length<=80&&/\p{L}/u.test(value)&&!/^all\s+over\b/i.test(value.trim());
+}
+function filterCitySuggestions(names){
+ const seen=new Set();
+ return names.filter(validCitySuggestion).map(name=>name.trim()).filter(name=>{
+  const key=name.toLocaleLowerCase('en-IN');
+  if(seen.has(key))return false;
+  seen.add(key);return true;
+ }).sort((a,b)=>a.localeCompare(b,'en-IN'));
+}
+function readDirectoryFilters(){
+ return {state:$('state').value,district:$('district').value,city:selectedCity(),
+  gender:$('gender-filter').value,category:$('category').value,mode:$('mode').value,
+  sort:$('sort').value||'discover',saved:$('saved-only').checked};
+}
+function directorySnapshot(){
+ return {token:exploreToken,savedView,filters:appliedFilters,seed:discoverSeed,page,
+  cursors:appliedFilters.saved?[]:[...discoverCursors],filterKey:appliedFilters.saved?'':directoryFilterKey,scroll:window.scrollY,filtersOpen:!!$('directory-filters')?.open};
+}
+function saveDirectoryPosition(){
+ if(!directory||!appliedFilters)return;
+ const snapshot=directorySnapshot();
+ try{history.replaceState({...history.state,sathivoExplore:snapshot},'');}catch{}
+ try{sessionStorage.setItem(resumeKey,JSON.stringify(snapshot));}catch{}
+}
+function getDirectorySnapshot(){
+ try{
+  const entry=history.state?.sathivoExplore;
+  const stored=resumeParam&&JSON.parse(sessionStorage.getItem(resumeKey)||'null');
+  const snapshot=entry||(stored?.token===resumeParam?stored:null);
+  if(snapshot?.savedView===savedView&&snapshot.filters&&typeof snapshot.seed==='string'&&
+     Array.isArray(snapshot.cursors)&&Number.isInteger(snapshot.page)&&snapshot.page>=0)return snapshot;
+ }catch{}
+ return null;
+}
+function restoreDirectoryControls(filters){
+ $('state').value=filters.state;districts();
+ $('district').value=filters.district;
+ if(filters.city){
+  // Suggestions load asynchronously; keep the exact search as editable text until they arrive.
+  if(!Array.from($('city').options).some(option=>option.value==='__other__'))$('city').add(new Option('Other city / town — type to search','__other__'));
+  $('city').value='__other__';$('city-custom').value=filters.city;restoringCity=filters.city;
+ }else {$('city').value='';restoringCity=null;}
+ syncCitySearch();
+ for(const [id,value] of [['gender-filter',filters.gender],['category',filters.category],['mode',filters.mode],['sort',filters.sort]])$(id).value=value;
+ $('saved-only').checked=filters.saved;
+ void refreshCitySuggestions();
+}
+function restoreDirectoryPosition(){
+ if(restoreScroll===null)return;
+ const offset=restoreScroll;restoreScroll=null;
+ requestAnimationFrame(()=>window.scrollTo({top:offset,behavior:'instant'}));
+}
+function applyDirectoryFilters(options={}){
+ appliedFilters=readDirectoryFilters();page=0;restoreScroll=null;if(publicClient&&(!initializing||locationsLoaded))void list(options);
+}
+function exploreProfileUrl(publicId){
+ const url=profilePageUrl(publicId);
+ return directory?url+'&returnExplore='+encodeURIComponent(exploreToken):url;
+}
+function setExploreBackLink(){
+ if(directory||!resumeParam||!/^[0-9a-f]{16}$/.test(resumeParam))return;
+ if(bookingView)return;
+ const back=$('main')?.querySelector(':scope > a.text-link');
+ if(!back)return;
+ let saved=false;
+ try{const snapshot=JSON.parse(sessionStorage.getItem(resumeKey)||'null');saved=snapshot?.token===resumeParam&&snapshot.savedView;}catch{}
+ back.href='companions.html?'+(saved?'saved=1&':'')+'returnExplore='+encodeURIComponent(resumeParam);
+}
+setExploreBackLink();
 function sharedPublicRead(key,read){
  const existing=publicReads.get(key);
  if(existing)return existing;
@@ -112,10 +185,10 @@ let favoritesLoaded=false;
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 function opts(id,rows,title){$(id).replaceChildren(new Option(title,''));rows.forEach(([v,t])=>$(id).add(new Option(t,String(v))));}
 const normalized=value=>String(value||'').trim().toLocaleLowerCase('en-IN');
-function matching(){return locations.filter(r=>(!$('state')?.value||r.state===$('state').value)&&(!$('district')?.value||r.district===$('district').value));}
-function selectedLocationIds(){
+function matching(state=$('state')?.value,district=$('district')?.value){return locations.filter(r=>(!state||r.state===state)&&(!district||r.district===district));}
+function selectedLocationIds(state=$('state').value,district=$('district').value){
  if(!directory)return null;
- if($('state').value||$('district').value)return matching().map(r=>r.id);
+ if(state||district)return matching(state,district).map(r=>r.id);
  return null;
 }
 function selectedCity(){
@@ -136,19 +209,21 @@ async function refreshCitySuggestions(){
  else{
    try{
      const ids=selectedLocationIds();
-     if(ids?.length){
+     if(ids?.length&&publicClient){
        const {data,error}=await sharedPublicRead('cities:'+JSON.stringify(ids),()=>boundedRead(()=>publicClient.rpc('browse_public_city_suggestions',{p_location_ids:ids})));
        if(!error)names=(data||[]).map(r=>r.city_name).filter(Boolean);
      }
    }catch{}
  }
  if(seq!==citySuggestionRequest)return;
- const filtered=[...new Set(names)].sort((a,b)=>a.localeCompare(b,'en-IN'));
+ const filtered=filterCitySuggestions(names);
  // A late suggestions response must not erase a city the user has started typing.
  const selected=select.value;
  opts('city',filtered.map(name=>[name,normalized(name)==='bengaluru'?'Bengaluru (Bangalore)':name]),'All cities / towns');
  select.add(new Option('Other city / town — type to search','__other__'));
- if(selected==='__other__'||filtered.includes(selected))select.value=selected;
+ if(selected==='__other__'&&restoringCity&&$('city-custom').value===restoringCity&&filtered.includes(restoringCity))select.value=restoringCity;
+ else if(selected==='__other__'||filtered.includes(selected))select.value=selected;
+ restoringCity=null;
  syncCitySearch();
  $('city-filter-hint').textContent=state
    ? district?'Cities with published companions in '+district+'. Or type another city.':'Cities with published companions in '+state+'. Or type another city.'
@@ -343,7 +418,7 @@ async function toggleFavorite(publicId){
  if(error){if(directory)$('status').textContent='Could not update saved companions. Try again.';return}
  if(saved)favoriteIds.delete(publicId);else favoriteIds.add(publicId);
  syncFavoriteButtons(publicId);
- if(directory&&$('saved-only').checked){page=0;void list();}
+ if(directory&&appliedFilters?.saved){page=0;void list();}
 }
 function favoriteButton(row,large=false){
  const b=el('button',favoriteIds.has(row.public_id)?'♥':'♡','favorite-button'+(large?' favorite-button-large':''));
@@ -383,7 +458,8 @@ function compactCardActivities(row){
 function card(row){
  const n=el('article',undefined,'companion-card'),copy=el('div',undefined,'card-copy'),head=el('div',undefined,'card-heading-row'),name=namedHeading('h2',row);
  const link=el('a',row.display_name,'companion-profile-link');
- link.href=profilePageUrl(row.public_id);
+ link.href=exploreProfileUrl(row.public_id);
+ if(directory)link.addEventListener('click',saveDirectoryPosition);
  link.setAttribute('aria-label','View profile of '+row.display_name);
  // The name is the native keyboard-accessible profile link. Recognition and
  // public gender remain outside the link, and the favorite is independent.
@@ -402,13 +478,13 @@ function card(row){
  n.addEventListener('click',event=>{
   if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
   if(event.target.closest('a,button,input,select,textarea,[role="button"],[role="link"]'))return;
-  window.location.assign(link.href);
+  saveDirectoryPosition();window.location.assign(link.href);
  });
  return n;
 }
 function savedCard(row){
  const n=el('article',undefined,'saved-companion-row');
- const link=el('a',undefined,'saved-companion-link');link.href='companion.html?id='+encodeURIComponent(row.public_id);
+ const link=el('a',undefined,'saved-companion-link');link.href=exploreProfileUrl(row.public_id);link.addEventListener('click',saveDirectoryPosition);
  const copy=el('div',undefined,'saved-companion-copy');
  copy.append(el('h2',row.display_name),el('p',row.city_name||locationName(row.location_id),'saved-location'));
  const activities=(Array.isArray(row.categories)?row.categories:[]).map(experienceLabel);
@@ -466,16 +542,24 @@ function showDirectoryEmpty(kind){
  $('empty').hidden=false;
 }
 async function list({fromPagination=false}={}){
- // Every explicit filter, retry and pagination action supersedes a scheduled typed search.
- citySearch?.cancel();lastCityEditValue=selectedCity();
+ // Only applied filters drive results, pagination, retry and quick category actions.
+ const selected=appliedFilters||readDirectoryFilters();
  syncExploreCategories();
  // Keep the Saved view unchanged; Explore downloads only ten visible cards plus one lookahead.
  const pageSize=savedView?24:10;
  const seq=++request;$('empty').hidden=true;$('retry').hidden=true;$('previous').disabled=$('next').disabled=true;$('status').textContent=savedView?'Loading saved companions…':'Finding good company…';
  if(savedView)$('saved-pagination').hidden=true;
  $('results').replaceChildren(...Array.from({length:6},()=>{const n=el('article',undefined,savedView?'saved-companion-row saved-row-skeleton':'companion-card companion-skeleton');n.innerHTML='<div class="portrait skeleton-block"></div><div class="card-copy"><i></i><i></i><i></i><i></i></div>';return n}));
- const savedOnly=savedView||$('saved-only').checked;
- if(savedOnly&&!currentUser){location.href='account.html#login';return}
+ const savedOnly=savedView||selected.saved;
+ if(savedOnly&&!currentUser){
+  try{
+   client=client||await getSathivoClient();
+   const auth=await client.auth.getUser();
+   if(seq!==request)return;
+   currentUser=auth.error?null:auth.data?.user||null;
+  }catch{if(seq!==request)return;}
+  if(!currentUser){location.href='account.html#login';return;}
+ }
  if(savedOnly&&!favoritesLoaded){
   try{await loadFavorites({strict:true});}
   catch{if(seq===request){$('results').replaceChildren();$('status').textContent='Could not load saved companions. Please try again.';$('retry').hidden=false;$('page-label').textContent='';}return;}
@@ -484,19 +568,19 @@ async function list({fromPagination=false}={}){
  const savedIds=savedOnly?[...favoriteIds]:null;
  if(savedView)$('saved-count').textContent=savedIds.length+' saved';
  if(savedOnly&&!savedIds.length){$('results').replaceChildren();showDirectoryEmpty('saved');$('previous').disabled=$('next').disabled=true;$('page-label').textContent='';return}
- if(!savedView&&!locationsLoaded&&($('state').value||$('district').value)){
+ if(!savedView&&!locationsLoaded&&(selected.state||selected.district)){
   $('results').replaceChildren();$('status').textContent='Location filters are temporarily unavailable. Please try again.';$('retry').hidden=false;$('page-label').textContent='';return;
  }
- const locationIds=savedView?null:selectedLocationIds();
+ const locationIds=savedView?null:selectedLocationIds(selected.state,selected.district);
  if(locationIds!==null&&!locationIds.length){$('results').replaceChildren();showDirectoryEmpty(savedOnly?'savedFiltered':'search');$('previous').disabled=$('next').disabled=true;$('page-label').textContent='';return;}
  try{
-  const sort=savedView?'newest':($('sort').value||'discover'),discover=sort==='discover';
+  const sort=savedView?'newest':selected.sort,discover=sort==='discover';
   const filters={
    p_location_ids:locationIds?.length?locationIds:null,
-   p_city:savedView?null:(selectedCity()||null),
-   p_gender:savedView?null:($('gender-filter').value||null),
-   p_category:savedView?null:($('category').value||null),
-   p_mode:savedView?null:($('mode').value||null),
+   p_city:savedView?null:(selected.city||null),
+   p_gender:savedView?null:(selected.gender||null),
+   p_category:savedView?null:(selected.category||null),
+   p_mode:savedView?null:(selected.mode||null),
    p_public_ids:savedIds
   };
   const filterKey=JSON.stringify([sort,filters]);
@@ -531,6 +615,7 @@ async function list({fromPagination=false}={}){
   $('previous').disabled=page===0;$('next').disabled=all.length<=pageSize;$('page-label').textContent='';
   if(savedView)$('saved-pagination').hidden=page===0&&all.length<=pageSize;
   if(fromPagination)scrollToDirectoryResults(rows.length>0);
+  else restoreDirectoryPosition();
   if(!savedView&&rows.length)void enrichDirectoryCards(rows,nodes,seq);
  }catch(error){if(seq!==request)return;$('results').replaceChildren();$('status').textContent='Could not load companions. Please try again.';$('retry').hidden=false;if(fromPagination)scrollToDirectoryResults(false);}
 }
@@ -981,7 +1066,7 @@ function syncExploreCategories(){
  const group=$('explore-quick-categories');
  if(!group||savedView)return;
  group.querySelectorAll('button[data-category]').forEach(button=>{
-  button.setAttribute('aria-pressed',String(button.dataset.category===$('category').value));
+  button.setAttribute('aria-pressed',String(button.dataset.category===(appliedFilters?.category??$('category').value)));
  });
 }
 function setupExploreCategories(){
@@ -991,9 +1076,10 @@ function setupExploreCategories(){
   button.addEventListener('click',()=>{
    const value=button.dataset.category;
    if(!$('category').options||!Array.from($('category').options).some(option=>option.value===value))return;
+   if(appliedFilters)restoreDirectoryControls(appliedFilters);
    $('category').value=value;
    const disclosure=$('directory-filters');if(disclosure)disclosure.open=false;
-   page=0;void list();
+   applyDirectoryFilters();
   });
  });
  syncExploreCategories();group.hidden=false;
@@ -1014,48 +1100,24 @@ function setupDirectory(){
  }
  const requestedCategory=new URLSearchParams(location.search).get('category');
  if(!savedView&&requestedCategory&&experienceCategoryGroups.some(group=>group.items.includes(requestedCategory)))$('category').value=requestedCategory;
+ const snapshot=getDirectorySnapshot();
+ if(snapshot){
+  exploreToken=snapshot.token;discoverSeed=snapshot.seed;
+  restoreDirectoryControls(snapshot.filters);page=snapshot.page;discoverCursors=new Map(snapshot.cursors);
+  directoryFilterKey=snapshot.filterKey;if(disclosure)disclosure.open=!!snapshot.filtersOpen;restoreScroll=Number.isFinite(snapshot.scroll)?Math.max(0,snapshot.scroll):0;
+ }
+ appliedFilters=readDirectoryFilters();
+ if('scrollRestoration' in history)history.scrollRestoration='manual';
+ window.addEventListener('pagehide',saveDirectoryPosition);
  setupExploreCategories();
- $('filters').onsubmit=e=>{e.preventDefault();page=0;const mobile=window.matchMedia('(max-width: 640px)').matches;if(mobile&&disclosure)disclosure.open=false;void list({fromPagination:mobile});};
+ $('filters').onsubmit=e=>{e.preventDefault();const mobile=window.matchMedia('(max-width: 640px)').matches;if(mobile&&disclosure)disclosure.open=false;applyDirectoryFilters({fromPagination:mobile});};
  $('filters').onchange=e=>{
+  if(['state','district','city','city-custom'].includes(e.target.id))restoringCity=null;
   if(e.target.id==='state')districts();
   else if(e.target.id==='district'){$('city').value='';$('city-custom').value='';$('city-custom').hidden=true;void refreshCitySuggestions();}
   else if(e.target.id==='city')syncCitySearch();
-  if(['state','district','city','gender-filter'].includes(e.target.id)){page=0;void list();}
  };
- // Only free-text city input is debounced. Dropdowns and the Search button remain immediate.
- const custom=$('city-custom');
- citySearch=createDebouncedSearch(city=>{
-  if(!savedView&&$('city').value==='__other__'&&selectedCity()===city)void list();
- },350);
- let composing=false,compositionDirty=false,restoreCitySearch=false;
- function invalidateCityResults(){
-  // Invalidate a previous response now, not only when the trailing request starts.
-  request++;page=0;$('previous').disabled=$('next').disabled=true;
-  $('empty').hidden=true;$('retry').hidden=true;$('status').textContent='Finding good company…';
- }
- function queueCitySearch(event,force=false){
-  if(savedView||$('city').value!=='__other__')return;
-  const city=selectedCity();
-  if(composing||event.isComposing){
-   if(city!==lastCityEditValue){lastCityEditValue=city;compositionDirty=true;citySearch.cancel();invalidateCityResults();}
-   return;
-  }
-  if(!force&&city===lastCityEditValue)return;
-  lastCityEditValue=city;invalidateCityResults();citySearch.schedule(city);
- }
- custom.addEventListener('input',queueCitySearch);
- // Some mobile autofill implementations dispatch change without input.
- // The current value guard also suppresses the normal blur/change duplicate.
- custom.addEventListener('change',queueCitySearch);
- custom.addEventListener('compositionstart',()=>{composing=true;compositionDirty=citySearch.cancel();});
- custom.addEventListener('compositionend',event=>{composing=false;const force=compositionDirty;compositionDirty=false;queueCitySearch(event,force);});
- window.addEventListener('pagehide',()=>{restoreCitySearch=citySearch.cancel()||compositionDirty;});
- window.addEventListener('pageshow',event=>{
-  if(event.persisted&&restoreCitySearch&&!savedView&&$('city').value==='__other__'){restoreCitySearch=false;composing=compositionDirty=false;void list();}
- });
- $('filters').onreset=e=>{e.preventDefault();$('state').value='';districts();$('city-custom').value='';$('category').value=$('mode').value=$('gender-filter').value='';$('sort').value='discover';$('saved-only').checked=false;page=0;void list();};
- $('saved-only').addEventListener('change',()=>{if($('saved-only').checked&&!currentUser){$('saved-only').checked=false;location.href='account.html#login';return}page=0;void list();});
- $('sort').addEventListener('change',()=>{page=0;void list();});
+ $('filters').onreset=e=>{e.preventDefault();restoringCity=null;$('state').value='';districts();$('city-custom').value='';$('category').value=$('mode').value=$('gender-filter').value='';$('sort').value='discover';$('saved-only').checked=savedView;applyDirectoryFilters();};
  $('previous').onclick=()=>{if(page>0&&!$('previous').disabled){page--;void list({fromPagination:true});}};
  $('next').onclick=()=>{if(!$('next').disabled){page++;void list({fromPagination:true});}};
 }
@@ -1119,7 +1181,8 @@ async function init(){
    detailAuthReady=true;authStarted=true;
    await detail();return;
   }
-  if(savedView){
+  if(directory)void refreshCitySuggestions();
+  if(savedView||(directory&&appliedFilters?.saved)){
    // Saved profiles are private account data. Authenticate before applying
    // the existing saved-only filter; ordinary Explore remains public-first.
    client=await getSathivoClient();
@@ -1129,7 +1192,7 @@ async function init(){
    if(!currentUser){location.href='account.html#login';return;}
    await loadFavorites({strict:true});
    authStarted=true;
-   $('saved-only').checked=true;
+   if(savedView)$('saved-only').checked=true;
    await list();
   }else if(directory)await list();
   else await detail();
@@ -1184,3 +1247,4 @@ if(directory||$('detail')){
  $('retry').onclick=()=>{if(!directory&&!publicClient){location.reload();return;}void init();};
  void init();
 }
+
