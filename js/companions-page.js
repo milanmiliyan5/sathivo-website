@@ -1,3 +1,4 @@
+import {createDebouncedSearch} from './debounced-search.js?v=20261226-1';
 import {loadSignedListingPhoto} from './signed-listing-photo.js?v=20261203-visible-1';
 import {signListingPhoto} from './listing-photo-signing.js?v=20261226-batch-1';
 import {experienceCategoryGroups,experienceLabel,experienceSafetyNote,experienceVisual,meetingModeVisual} from './experience-categories.js?v=20261123-pastels-1';
@@ -45,6 +46,7 @@ let discoverCursors=new Map(),directoryFilterKey='';
 // Coalesce identical public reads only while pending. Never cache published
 // profile records, signed URLs, booking data or account-specific responses.
 const publicReads=new Map();
+let citySearch=null,lastCityEditValue=null;
 function sharedPublicRead(key,read){
  const existing=publicReads.get(key);
  if(existing)return existing;
@@ -142,9 +144,12 @@ async function refreshCitySuggestions(){
  }
  if(seq!==citySuggestionRequest)return;
  const filtered=[...new Set(names)].sort((a,b)=>a.localeCompare(b,'en-IN'));
+ // A late suggestions response must not erase a city the user has started typing.
+ const selected=select.value;
  opts('city',filtered.map(name=>[name,normalized(name)==='bengaluru'?'Bengaluru (Bangalore)':name]),'All cities / towns');
  select.add(new Option('Other city / town — type to search','__other__'));
- $('city-custom').value='';$('city-custom').hidden=true;
+ if(selected==='__other__'||filtered.includes(selected))select.value=selected;
+ syncCitySearch();
  $('city-filter-hint').textContent=state
    ? district?'Cities with published companions in '+district+'. Or type another city.':'Cities with published companions in '+state+'. Or type another city.'
    : 'Top 25 popular Indian cities. Choose a state for local suggestions.';
@@ -461,6 +466,8 @@ function showDirectoryEmpty(kind){
  $('empty').hidden=false;
 }
 async function list({fromPagination=false}={}){
+ // Every explicit filter, retry and pagination action supersedes a scheduled typed search.
+ citySearch?.cancel();lastCityEditValue=selectedCity();
  syncExploreCategories();
  // Keep the Saved view unchanged; Explore downloads only ten visible cards plus one lookahead.
  const pageSize=savedView?24:10;
@@ -1015,7 +1022,37 @@ function setupDirectory(){
   else if(e.target.id==='city')syncCitySearch();
   if(['state','district','city','gender-filter'].includes(e.target.id)){page=0;void list();}
  };
- $('city-custom').addEventListener('change',()=>{page=0;void list();});
+ // Only free-text city input is debounced. Dropdowns and the Search button remain immediate.
+ const custom=$('city-custom');
+ citySearch=createDebouncedSearch(city=>{
+  if(!savedView&&$('city').value==='__other__'&&selectedCity()===city)void list();
+ },350);
+ let composing=false,compositionDirty=false,restoreCitySearch=false;
+ function invalidateCityResults(){
+  // Invalidate a previous response now, not only when the trailing request starts.
+  request++;page=0;$('previous').disabled=$('next').disabled=true;
+  $('empty').hidden=true;$('retry').hidden=true;$('status').textContent='Finding good company…';
+ }
+ function queueCitySearch(event,force=false){
+  if(savedView||$('city').value!=='__other__')return;
+  const city=selectedCity();
+  if(composing||event.isComposing){
+   if(city!==lastCityEditValue){lastCityEditValue=city;compositionDirty=true;citySearch.cancel();invalidateCityResults();}
+   return;
+  }
+  if(!force&&city===lastCityEditValue)return;
+  lastCityEditValue=city;invalidateCityResults();citySearch.schedule(city);
+ }
+ custom.addEventListener('input',queueCitySearch);
+ // Some mobile autofill implementations dispatch change without input.
+ // The current value guard also suppresses the normal blur/change duplicate.
+ custom.addEventListener('change',queueCitySearch);
+ custom.addEventListener('compositionstart',()=>{composing=true;compositionDirty=citySearch.cancel();});
+ custom.addEventListener('compositionend',event=>{composing=false;const force=compositionDirty;compositionDirty=false;queueCitySearch(event,force);});
+ window.addEventListener('pagehide',()=>{restoreCitySearch=citySearch.cancel()||compositionDirty;});
+ window.addEventListener('pageshow',event=>{
+  if(event.persisted&&restoreCitySearch&&!savedView&&$('city').value==='__other__'){restoreCitySearch=false;composing=compositionDirty=false;void list();}
+ });
  $('filters').onreset=e=>{e.preventDefault();$('state').value='';districts();$('city-custom').value='';$('category').value=$('mode').value=$('gender-filter').value='';$('sort').value='discover';$('saved-only').checked=false;page=0;void list();};
  $('saved-only').addEventListener('change',()=>{if($('saved-only').checked&&!currentUser){$('saved-only').checked=false;location.href='account.html#login';return}page=0;void list();});
  $('sort').addEventListener('change',()=>{page=0;void list();});
