@@ -21,10 +21,10 @@ test('dashboard owner analytics wired into manual refresh',async()=>{
 
 test('owner deletion section loads on click, hash navigation and direct links without refreshing all',async()=>{
  const page=await read('js/admin-page.js'),html=await read('admin.html');
- assert.match(page,/if\(section==='deletions-section'\)\{\s*if\(client&&user&&founder\)await refreshDeletions\(client\);\s*return;/);
- assert.match(page,/if\(initialSection==='deletions-section'\|\|sidebarBadgeSections\[initialSection\]\)/);
- assert.match(page,/if\(section==='deletions-section'\|\|sidebarBadgeSections\[section\]\)/);
- assert.match(html,/js\/admin-page\.js\?v=20261220-deletions-auto-load-1/);
+ assert.match(page,/sectionLoader\.request\(key,\{force:key==='deletions'&&prior!==section\}\)/);
+ assert.match(page,/window\.addEventListener\('hashchange',routeHash\)/);
+ assert.match(page,/routeHash\(\);\s*await overview/);
+ assert.match(html,/js\/admin-page\.js\?v=20261226-section-load-1/);
 });
 test('deletion history denies uninitialized loads, coalesces concurrent loads and retries after failure',async()=>{
  const old=globalThis.document, nodes=new Map();

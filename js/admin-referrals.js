@@ -1,11 +1,10 @@
-import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
 import {groupInvitations,activityWeek} from './referral-monitor-model.js?v=20261216-groups-1';
-const $=id=>document.getElementById(id);let client,busy=false;
+const $=id=>document.getElementById(id);let client,busy=false,loaded=false;
 const message=t=>$('ref-admin-status').textContent=t;
 const el=(tag,text)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=String(text);return x;};
 function cell(row,text){const c=el('td',text);row.append(c);return c;}
 function action(root,label,fn){const button=el('button',label);button.type='button';button.className='admin-btn';button.onclick=fn;root.append(button);}
-async function run(name,args){if(busy)return;busy=true;try{const r=await client.rpc(name,args);if(r.error)throw r.error;await load();message('Updated successfully.');}catch(e){message(e?.message||'Could not update.');}finally{busy=false;}}
+async function run(name,args){if(busy||!loaded)return;busy=true;try{const r=await client.rpc(name,args);if(r.error)throw r.error;await load();message('Updated successfully.');}catch(e){message(e?.message||'Could not update.');}finally{busy=false;}}
 async function loadPrivate(){const root=$('ref-admin-test-entries'),status=$('ref-test-load-status');status.textContent='Loading referral records…';root.replaceChildren();for(const id of ['ref-test-joined','ref-test-pending','ref-test-approved','ref-test-pending-reward'])$(id).textContent='—';
 try{const pr=await client.rpc('sathivo_test_invite_summary');if(pr.error)throw pr.error;if(!Array.isArray(pr.data?.entries))throw Error('Owner report unavailable');const rows=pr.data.entries;const pending=rows.filter(e=>e.status==='pending').length;const approved=rows.filter(e=>e.status==='approved').length;$('ref-test-joined').textContent=rows.length;$('ref-test-pending').textContent=pending;$('ref-test-approved').textContent=approved;$('ref-test-pending-reward').textContent='₹'+pending*25;status.textContent=rows.length?'Actual signup records · '+rows.length:'No private signup tests recorded.';
 const ist=v=>v?new Date(v).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'—';
@@ -30,5 +29,22 @@ message(data.launch_ready?'Public campaign '+(data.enabled?'active':'paused'):'P
 const preview=$('ref-admin-preview');preview.replaceChildren();for(const p of data.preview_accounts||[]){const tr=el('tr');cell(tr,p.display_name+' · '+p.safety_id);cell(tr,p.active?'Active test':'Expired');cell(tr,p.approved+'/3');cell(tr,'₹'+p.earned);cell(tr,'₹'+p.simulated_paid+' (simulated)');cell(tr,new Date(p.expires_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}));preview.append(tr);}if(!preview.children.length){const tr=el('tr'),c=cell(tr,'No test records available.');c.colSpan=6;preview.append(tr);}
 const entries=$('ref-admin-entries');entries.replaceChildren();for(const e of data.entries||[]){const tr=el('tr');cell(tr,[e.referrer_name||e.referrer,e.referrer_safety_id].filter(Boolean).join(' · '));cell(tr,[e.referred_name||e.referred,e.referred_safety_id].filter(Boolean).join(' · '));cell(tr,e.status);cell(tr,(e.eligible?'Profile fields meet existing rules':'Profile needs review')+' · Declared: '+(e.declared_gender||'unknown')+' · 18+: '+(e.declared_adult===true?'declared':'not confirmed')+' · '+e.active_days+' recorded days (target 7) · Last recorded: '+(e.last_recorded_day||'—'));cell(tr,e.requests_received+' received / '+(e.requests_sent??'—')+' sent / '+e.requests_pending+' pending received / '+(e.requests_accepted??'—')+' accepted / '+(e.requests_completed??'—')+' completed / '+(e.requests_cancelled??'—')+' cancelled / '+(e.distinct_booking_members??'—')+' distinct members');cell(tr,new Date(e.created_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}));const c=cell(tr,e.reason||'');if(e.status==='pending'){action(c,'Approve',()=>{if(confirm('Have you personally reviewed identity, activity and booking behaviour? This records your manual decision only.'))void run('sathivo_referral_admin_review',{p_id:e.id,p_approve:true,p_reason:''});});action(c,'Reject',()=>{const reason=prompt('Reason for rejection');if(reason?.trim())void run('sathivo_referral_admin_review',{p_id:e.id,p_approve:false,p_reason:reason});});}entries.append(tr);}if(!entries.children.length){const tr=el('tr'),c=cell(tr,'No real referrals recorded.');c.colSpan=7;entries.append(tr);}
 const payouts=$('ref-admin-payouts');payouts.replaceChildren();for(const p of data.payouts||[]){const tr=el('tr');cell(tr,p.display_name||p.user_id);cell(tr,'₹'+p.amount);cell(tr,p.account_name);cell(tr,p.upi_id);cell(tr,p.status);cell(tr,p.utr||p.reason||'—');const c=cell(tr,'');if(p.status==='pending'){action(c,'Reserve for manual payment',()=>{if(confirm('Reserve this payout before sending. Check receiver name and amount in your banking app.'))void run('sathivo_referral_admin_payout',{p_id:p.id,p_action:'processing',p_reference:''});});action(c,'Reject',()=>{const reason=prompt('Reason for rejection');if(reason?.trim())void run('sathivo_referral_admin_payout',{p_id:p.id,p_action:'reject',p_reference:reason});});}if(p.status==='processing'){action(c,'Mark as paid',()=>{const utr=prompt('Enter UTR only after the bank confirms successful payment. Never resend an uncertain transfer.');if(utr?.trim())void run('sathivo_referral_admin_payout',{p_id:p.id,p_action:'paid',p_reference:utr});});}payouts.append(tr);}}
-async function init(){try{client=await getSathivoClient();const {data}=await client.auth.getUser();if(!data.user)return;const a=await client.from('platform_admins').select('role').eq('user_id',data.user.id).maybeSingle();if(a.data?.role!=='owner')return;$('ref-admin-panel').hidden=false;$('ref-admin-link').hidden=false;$('ref-admin-refresh').onclick=()=>load().catch(()=>message('Referral backend not installed or unavailable.'));$('ref-admin-form').onsubmit=e=>{e.preventDefault();void run('sathivo_referral_admin_config',{p_enabled:$('ref-enabled').checked,p_budget:Number($('ref-budget').value)});};await load();}catch{message('Referral backend not installed or unavailable. Campaign is not active.');}}
-void init();
+// Called only after the admin page verifies the owner role; RPCs still enforce access.
+export function initAdminReferrals(c){
+ client=c;$('ref-admin-panel').hidden=false;$('ref-admin-link').hidden=false;
+ $('ref-admin-refresh').onclick=()=>void refresh();
+ const form=$('ref-admin-form');
+ const lock=locked=>{for(const control of form.elements)control.disabled=locked;};
+ lock(true);
+ form.onsubmit=e=>{e.preventDefault();if(!loaded||running||busy)return;void run('sathivo_referral_admin_config',{p_enabled:$('ref-enabled').checked,p_budget:Number($('ref-budget').value)});};
+ $('ref-admin-status').textContent='Open Referrals to load records.';
+ let running=null;
+ function refresh(){
+  if(running)return running;
+  if(busy)return Promise.resolve(false);
+  loaded=false;lock(true);
+  running=load().then(()=>{loaded=true;const enabledDisabled=$('ref-enabled').disabled;lock(false);$('ref-enabled').disabled=enabledDisabled;return true;}).catch(()=>{message('Referral backend not installed or unavailable.');return false;}).finally(()=>{running=null;});
+  return running;
+ }
+ return {refresh};
+}

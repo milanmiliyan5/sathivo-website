@@ -435,5 +435,5 @@ test('admin dashboard uses confirmed server identity and hides on session loss',
  assert.match(source,/u\.error\|\|!user\?\.email_confirmed_at/);
  assert.match(source,/client\.auth\.onAuthStateChange\(\(event,session\)=>/);
  assert.match(source,/event==='SIGNED_OUT'\|\|\(session\?\.user\?\.id&&session\.user\.id!==adminUserId\)/);
- assert.match(source,/\$\('admin-content'\)\.hidden=true;\s*snapshotReady=false;\s*location\.replace\('account\.html#login'\)/);
+ assert.match(source,/\$\('admin-content'\)\.hidden=true;\s*snapshotReady=false;authorized=false;\s*location\.replace\('account\.html#login'\)/);
 });
