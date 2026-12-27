@@ -31,7 +31,7 @@ function makeRow(row,index,kind,podium=false){
  if(row.photo_path){const builtin=avatarAsset(row.photo_path);if(builtin)showPhoto(builtin);else {const img=node('img');img.alt='';loadSignedListingPhoto(avatar,img,()=>signListingPhoto(client,row.photo_path),()=>avatar.replaceChildren(document.createTextNode(Array.from(name.trim())[0]?.toUpperCase()||'♡')));}}
  const metric=node('span','tc-metric');
  const value=kind==='active'?Number(row.points).toLocaleString('en-IN'):kind==='booked'?Number(row.completed_count).toLocaleString('en-IN'):'★ '+Number(row.average_rating).toFixed(1);
- metric.append(node('strong','',value),node('small','',kind==='active'?'Points':kind==='booked'?'Bookings':Number(row.review_count)+' reviews'));
+ metric.append(node('strong','',value),node('small','',kind==='active'?'30-day points':kind==='booked'?'Bookings':Number(row.review_count)+' reviews'));
  const arrow=node('span','tc-chevron','›');arrow.setAttribute('aria-hidden','true');
  const identity=node('span','tc-identity');
  identity.append(node('span','tc-name',name));
@@ -59,7 +59,7 @@ async function load(kind=category){
   list.classList.toggle('tc-has-podium',podium);
   list.replaceChildren(...rows.map((row,i)=>makeRow(row,i,kind,podium)));
   $('tc-list-heading').hidden=!rows.length;
-  $('tc-metric-label').textContent=kind==='active'?'Points':kind==='booked'?'Bookings':'Rating';
+  $('tc-metric-label').textContent=kind==='active'?'30-day points':kind==='booked'?'Bookings':'Rating';
   status.textContent=rows.length?'':kind==='rated'?'No rated companions yet.':kind==='booked'?'No completed bookings yet.':'No active companions yet.';
  }catch{if(request===seq){status.textContent='Could not load rankings. Please try again.';retry.hidden=false;}}
  finally{if(request===seq)list.setAttribute('aria-busy','false');}
