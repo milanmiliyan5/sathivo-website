@@ -1001,6 +1001,7 @@ async function detail(){
     const blocked=await ownBlockState(target,uid);
     blockBtn.textContent=blocked?'Unblock User':'Block User';
     safetyFeedback.textContent=blocked?'This user is blocked. Existing bookings are not automatically cancelled.':'User unblocked.';
+    void refreshLifetimePoints();
    }catch{safetyFeedback.textContent='Could not update block status. Please try again.';}
    finally{profileBlockBusy=false;blockBtn.disabled=false;}
   };
@@ -1009,6 +1010,25 @@ async function detail(){
   safetyControls.append(safetyHeading,safetyActions,safetyFeedback);
   const locationLabel=el('p',locationName(r.location_id,r.city_name),'profile-detail-location');
   copy.append(locationLabel);
+  // Lifetime recognition is optional and separate from rolling ranking points.
+  const lifetimePoints=el('p',undefined,'profile-detail-location profile-lifetime-points');
+  lifetimePoints.hidden=true;copy.append(lifetimePoints);
+  let lifetimeRequest=0;
+  async function refreshLifetimePoints(){
+   const request=++lifetimeRequest;
+   lifetimePoints.hidden=true;
+   if(!detailAuthReady||detailAuthFailed)return;
+   const viewer=currentUser?.id||null;
+   try{
+    const pointsClient=viewer?client:publicClient;
+    const {data,error}=await boundedRead(()=>pointsClient.rpc('public_companion_lifetime_points',{p_public_id:r.public_id}),4000);
+    if(error||request!==lifetimeRequest||!copy.isConnected||viewer!==(currentUser?.id||null))return;
+    const points=Number(data);
+    if(data==null||!Number.isSafeInteger(points)||points<100)return;
+    lifetimePoints.textContent=points.toLocaleString('en-IN')+' Lifetime Points';
+    lifetimePoints.hidden=false;
+   }catch{/* Optional recognition must never block the public profile. */}
+  }
   const rateRow=el('div',undefined,'profile-rate-row'),rateBox=el('div',undefined,'profile-rate-box');
   rateBox.append(el('small','Hourly rate'),el('div',rateText(r.hourly_rate),'detail-rate'));
   // The profile contains only the booking entry point; the form lives in the dedicated booking view.
@@ -1038,6 +1058,7 @@ async function detail(){
     }
     const nextAction=profileBookingAction(r,settledAccess);
     bookingAction.replaceWith(nextAction);bookingAction=nextAction;
+    void refreshLifetimePoints();
    };
   const trust=el('section',undefined,'profile-trust-panel');trust.append(el('strong','Trust & account details'));const trustGrid=el('div',undefined,'profile-trust-grid');
   trustGrid.append(el('span',r.email_verified_at?'✓ Email verified':'Email verification unavailable'),el('span',r.adult_confirmed?'18+ self-declared':'Age declaration missing'),el('span',r.boundaries_accepted?'Platonic boundaries accepted':'Boundaries declaration missing'));
