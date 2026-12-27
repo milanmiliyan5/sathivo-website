@@ -1,0 +1,71 @@
+// Owner-only read; no browser polling, writes, personal data, or raw errors.
+const $=id=>document.getElementById(id);
+const nf=new Intl.NumberFormat('en-IN');
+const fmt=new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'});
+const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
+export function countText(value){
+ return typeof value==='number'&&Number.isSafeInteger(value)&&value>=0?nf.format(value):'—';
+}
+function timeText(value){
+ if(typeof value!=='string')return '—';
+ const date=new Date(value);return Number.isNaN(date.getTime())?'—':fmt.format(date);
+}
+export function probeStatus(state){
+ return ({ok:'Healthy',failed:'Failed',no_response:'No response',stale:'Stale',pending:'Awaiting check'})[state]||'Unknown';
+}
+function card(label,value,note){
+ const a=node('article',undefined,'metric-card');
+ a.append(node('span',label),node('strong',value),node('small',note));
+ return a;
+}
+const probes={website:'Website',auth:'Auth service',data_api:'Data API / database'};
+function render(data){
+ if(!data||!Array.isArray(data.probes)||!Array.isArray(data.jobs)||!data.notifications||timeText(data.generated_at)==='—')throw Error('Invalid health response');
+ const serviceCards=Object.keys(probes).map(key=>{
+  const p=data.probes.find(item=>item.probe===key)||{};
+  const notes=[p.checked_at?'Checked '+timeText(p.checked_at)+' IST':'No completed check',
+   p.http_status!=null?'HTTP '+countText(p.http_status):null,
+   p.elapsed_ms!=null?'Last '+countText(p.elapsed_ms)+' ms':null,
+   '24h: '+countText(p.failed)+' failed / '+countText(p.samples),
+   p.p95_ms!=null?'Probe p95 '+countText(p.p95_ms)+' ms':'Probe p95 pending'].filter(Boolean);
+  return card(probes[key],probeStatus(p.state),notes.join(' · '));
+ });
+ $('health-probes').replaceChildren(...serviceCards);
+ const rows=data.jobs.map(job=>{
+  const tr=node('tr');
+  const states={succeeded:'Succeeded',failed:'Failed',running:'Running',starting:'Starting',connecting:'Connecting',sending:'Sending'};
+  const values=[String(job.name||'Unknown').replace(/^sathivo-/,''),job.active===false?'Disabled':states[job.last_status]||(job.last_run?'Unknown':'Awaiting first run'),timeText(job.last_run),countText(job.completed),countText(job.failed)];
+  ['Job','Status','Last run (IST)','Completed','Failed'].forEach((label,i)=>{
+   const cell=node('td',values[i]);cell.dataset.label=label;tr.append(cell);
+  });
+  return tr;
+ });
+ $('health-jobs').replaceChildren(...rows);
+ const n=data.notifications;
+ $('health-events').replaceChildren(
+  card('Bookings recorded',countText(data.bookings_recorded),'Created booking records; not failure rate'),
+  card('Extra web push sent',countText(n.extra_web_push_sent),'Recorded by announcement sender'),
+  card('Extra web push failed',countText(n.extra_web_push_failed),'Recorded by announcement sender'),
+  card('Booking emails marked sent',countText(n.booking_emails_marked_sent),'Of '+countText(n.booking_emails_recorded)+' recorded')
+ );
+ const allowed=['sent','failed','disabled','skipped','pending','queued','error','unknown'];
+ const statuses=n.reminder_email_statuses&&typeof n.reminder_email_statuses==='object'?n.reminder_email_statuses:{};
+ const statusPairs=allowed.filter(k=>Object.hasOwn(statuses,k)).map(k=>k+': '+countText(statuses[k]));
+ if(Object.keys(statuses).some(k=>!allowed.includes(k)))statusPairs.push('other outcomes recorded');
+ $('health-reminder-statuses').textContent='Booking reminder email outcomes: '+(statusPairs.join(' · ')||'No recorded outcomes');
+ $('health-data').hidden=false;
+ $('health-status').textContent='Updated '+timeText(data.generated_at)+' IST · Checks run independently of this page.';
+}
+export async function loadSystemHealth(client){
+ $('health-status').textContent='Loading health checks…';
+ $('health-data').hidden=true;
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);
+ try{
+  const {data,error}=await client.rpc('owner_system_health').abortSignal(controller.signal);
+  if(error)throw error;
+  render(data);return true;
+ }catch{
+  $('health-status').textContent='Health summary unavailable. Refresh All to retry. A missing summary is not a healthy result.';
+  return false;
+ }finally{clearTimeout(timeout);}
+}

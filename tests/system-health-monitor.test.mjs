@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {probeStatus,countText} from '../js/admin-system-health.js';
+const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
+test('owner only health section is lazy and unknown is not zero or healthy',async()=>{
+ const html=await read('admin.html'),js=await read('js/admin-page.js'),loader=await read('js/admin-section-loader.js');
+ assert.match(html,/id="health-nav"[^>]+hidden/);
+ assert.match(html,/id="health-section" hidden/);
+ assert.match(js,/if\(a\.data\.role==='owner'\)\{\$\('health-nav'\)\.hidden=false/);
+ assert.match(loader,/'health-section':'health'/);
+ assert.match(js,/health:\(\)=>loadSystemHealth\(client\)/);
+ assert.equal(probeStatus('stale'),'Stale');
+ assert.equal(probeStatus('unknown'),'Unknown');
+ assert.equal(countText(null),'—');
+ assert.equal(countText(0),'0');
+});
+test('health collection uses fixed public requests and privatized owner read',async()=>{
+ const sql=await read('supabase/migrations/20261227171250_owner_system_health_monitor.sql');
+ assert.match(sql,/primary key\(slot,probe\)/i);
+ assert.match(sql,/pg_try_advisory_xact_lock/);
+ assert.match(sql,/enable row level security/);
+ assert.match(sql,/revoke all on function sathivo_monitor_internal\.tick\(\) from public,anon,authenticated/);
+ assert.match(sql,/user_id=auth\.uid\(\) and role='owner'/);
+ assert.match(sql,/net\.http_get\(url:='https:\/\/sathivo\.co\/'/);
+ assert.match(sql,/auth\/v1\/health/);
+ assert.match(sql,/rest\/v1\/rpc\/sathivo_referral_open/);
+ assert.match(sql,/interval '15 minutes'/);
+ assert.match(sql,/interval '14 days'/);
+ assert.doesNotMatch(sql,/service_role|secret_key/i);
+});

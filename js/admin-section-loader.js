@@ -22,5 +22,5 @@ export const sectionDataset=Object.freeze({
  'users-section':'users','bookings-section':'bookings','support-section':'supports',
  'feedback-section':'supports','reports-section':'reports','listings-section':'listings',
  'deletions-section':'deletions','official-inbox-section':'inbox','referrals-section':'referrals',
- 'contributions-section':'contributions','founder-section':'founder'
+ 'contributions-section':'contributions','founder-section':'founder','health-section':'health'
 });
