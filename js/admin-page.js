@@ -1,5 +1,5 @@
 import {createAdminSectionLoader,sectionDataset} from './admin-section-loader.js?v=20261227-health-1';
-import {loadSystemHealth} from './admin-system-health.js?v=20261227-1';
+import {loadSystemHealth} from './admin-system-health.js?v=20261227-push-2';
 import {initAdminReferrals} from './admin-referrals.js?v=20261226-lazy-1';
 import {initVideoHistory} from './admin-video-history.js?v=20261218-1';
 import {avatarAsset} from './avatar-utils.js?v=20261121-avatars-1';

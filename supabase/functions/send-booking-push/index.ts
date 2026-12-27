@@ -1,6 +1,12 @@
 import { createClient } from "npm:@supabase/supabase-js@2.116.0";
 import webpush from "npm:web-push@3.6.7";
 import { deliverAndroid } from "./fcm.ts";
+import { retryDelay, retryOnce } from "./retry.mjs";
+
+type Outcome = "sent"|"failed"|"unknown"|"invalid"|"skipped"|"no_device";
+type RetryJob = {channel:"web"|"android";wait:number;run:()=>Promise<Outcome>};
+type Tracker = {rows:{channel:string;phase:string;outcome:string}[];jobs:RetryJob[];allowRetry:boolean};
+const observe=(t:Tracker|undefined,channel:string,outcome:Outcome)=>t?.rows.push({channel,phase:"initial",outcome});
 
 const allowedOrigins = new Set([
   "https://sathivo.co",
@@ -100,7 +106,7 @@ function pushTtl(expiresAt?:string) {
   const remaining=Math.floor((Date.parse(expiresAt)-Date.now())/1000);
   return Number.isFinite(remaining)?Math.max(0,Math.min(35,remaining)):0;
 }
-async function deliver(admin, target, payload) {
+async function deliver(admin, target, payload, tracker?:Tracker) {
   await ensureVapid(admin);
   const { data: subscriptions, error: subError } = await admin
     .from("push_subscriptions")
@@ -109,6 +115,7 @@ async function deliver(admin, target, payload) {
   if (subError) throw subError;
 
   let sent = 0;
+  if(!subscriptions?.length)observe(tracker,"web","no_device");
   for (const sub of subscriptions ?? []) {
     const ttl=pushTtl(payload.expires_at);
     if(!ttl)break;
@@ -118,13 +125,29 @@ async function deliver(admin, target, payload) {
         JSON.stringify(payload),
         { TTL: ttl, urgency: "high" },
       );
-      sent++;
+      sent++;observe(tracker,"web","sent");
     } catch (error) {
       const statusCode = Number(error?.statusCode ?? 0);
       if (statusCode === 404 || statusCode === 410) {
-        await admin.from("push_subscriptions").delete().eq("endpoint", sub.endpoint);
+        observe(tracker,"web","invalid");
+        await admin.from("push_subscriptions").delete().eq("endpoint", sub.endpoint).eq("user_id",target);
       } else {
-        console.error("Push send failed", statusCode, error?.message ?? error);
+        observe(tracker,"web",statusCode?"failed":"unknown");
+        console.error("Push send failed", statusCode);
+        const wait=tracker?.allowRetry?retryDelay(statusCode,error?.headers?.["retry-after"]):null;
+        if(wait!==null&&tracker)tracker.jobs.push({channel:"web",wait,run:async()=>{
+          const {data:current,error:lookup}=await admin.from("push_subscriptions").select("p256dh,auth_key").eq("endpoint",sub.endpoint).eq("user_id",target).maybeSingle();
+          if(lookup)throw lookup;
+          if(!current||current.p256dh!==sub.p256dh||current.auth_key!==sub.auth_key)return "skipped";
+          try{
+            await webpush.sendNotification({endpoint:sub.endpoint,keys:{p256dh:sub.p256dh,auth:sub.auth_key}},JSON.stringify(payload),{TTL:pushTtl(payload.expires_at),urgency:"high"});
+            return "sent";
+          }catch(retryError){
+            const code=Number(retryError?.statusCode??0);
+            if(code===404||code===410){await admin.from("push_subscriptions").delete().eq("endpoint",sub.endpoint).eq("user_id",target);return "invalid";}
+            return code?"failed":"unknown";
+          }
+        }});
       }
     }
   }
@@ -269,10 +292,38 @@ Deno.serve(async (req) => {
     // A single existing database claim protects both channels from repeated client calls.
     // Channel failures are isolated; FCM does not depend on VAPID or web subscriptions.
     const tag = `sathivo-${booking.id}-${tagSuffix}`;
+    const tracker:Tracker={rows:[],jobs:[],allowRetry:["request","accepted","declined","cancelled","completed"].includes(event)};
     const outcomes = await Promise.allSettled([
-      deliver(admin, msg.target, {title:msg.title,body:msg.body,url:msg.url,tag,...(expiresAt?{expires_at:expiresAt}:{})}),
-      deliverAndroid(admin,msg.target,{event,bookingId:booking.id,url:msg.url,tag,expiresAt}),
+      deliver(admin, msg.target, {title:msg.title,body:msg.body,url:msg.url,tag,...(expiresAt?{expires_at:expiresAt}:{})},tracker),
+      deliverAndroid(admin,msg.target,{event,bookingId:booking.id,url:msg.url,tag,expiresAt},tracker),
     ]);
+    if(outcomes[0].status==="rejected")observe(tracker,"web","unknown");
+    if(outcomes[1].status==="rejected")observe(tracker,"android","unknown");
+    // One aggregated metrics write per dispatch; no identifiers, tokens or message text.
+    const save=async(rows:Tracker["rows"])=>{
+      if(!rows.length)return;
+      const grouped=new Map<string,{channel:string;phase:string;outcome:string;n:number;event:string}>();
+      for(const row of rows){const k=row.channel+":"+row.phase+":"+row.outcome;const existing=grouped.get(k);if(existing)existing.n++;else grouped.set(k,{...row,n:1,event});}
+      try{const {error}=await admin.from("booking_push_delivery_metrics").insert([...grouped.values()]);if(error)console.error("Booking push metrics unavailable");}catch{console.error("Booking push metrics unavailable");}
+    };
+    const eligible=async()=>{
+      const {data:current,error}=await admin.from("booking_requests").select("status,customer_id,companion_id").eq("id",booking.id).maybeSingle();
+      if(error||!current||current.status!==booking.status||current.customer_id!==booking.customer_id||current.companion_id!==booking.companion_id)return false;
+      const {data:blocked,error:blockError}=await admin.from("user_blocks").select("blocker_id").or(`and(blocker_id.eq.${booking.customer_id},blocked_id.eq.${booking.companion_id}),and(blocker_id.eq.${booking.companion_id},blocked_id.eq.${booking.customer_id})`).limit(1);
+      return !blockError&&!blocked?.length;
+    };
+    // Retry only the rejected device, never the entire booking or already accepted devices.
+    // No retries for video calls, tests, chat messages or ambiguous transport failures.
+    const runtime=(globalThis as any).EdgeRuntime;
+    if(runtime?.waitUntil){
+      runtime.waitUntil((async()=>{
+        await save([...tracker.rows,...tracker.jobs.map(j=>({channel:j.channel,phase:"retry",outcome:"scheduled"}))]);
+        const results=await Promise.all(tracker.jobs.map(async j=>({channel:j.channel,phase:"retry",outcome:await retryOnce(j,eligible)})));
+        await save(results);
+      })().catch(()=>console.error("Booking push background task unavailable")));
+    }else{
+      await save(tracker.rows);
+    }
     const sent=outcomes[0].status==="fulfilled"?outcomes[0].value:0;
     const android_sent=outcomes[1].status==="fulfilled"?outcomes[1].value:0;
     if(outcomes.some(result=>result.status==="rejected"))console.error("One or more push channels unavailable");
