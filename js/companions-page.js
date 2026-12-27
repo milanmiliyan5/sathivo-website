@@ -73,7 +73,7 @@ function activeFilterCount(filters){
  return ['state','district','city','gender','category','mode','saved'].filter(key=>Boolean(filters[key])).length;
 }
 function syncFilterCount(){
- const label=$('directory-filter-label');
+ const label=$('directory-filters')?.querySelector?.('.directory-filter-copy strong');
  if(!label||savedView)return;
  const count=activeFilterCount(appliedFilters);
  label.textContent=count?'Filters ('+count+')':'Filters';
