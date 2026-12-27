@@ -24,7 +24,7 @@ test('owner deletion section loads on click, hash navigation and direct links wi
  assert.match(page,/sectionLoader\.request\(key,\{force:key==='deletions'&&prior!==section\}\)/);
  assert.match(page,/window\.addEventListener\('hashchange',routeHash\)/);
  assert.match(page,/routeHash\(\);\s*await overview/);
- assert.match(html,/js\/admin-page\.js\?v=20261227-health-1/);
+ assert.match(html,/js\/admin-page\.js\?v=20261227-health-2/);
 });
 test('deletion history denies uninitialized loads, coalesces concurrent loads and retries after failure',async()=>{
  const old=globalThis.document, nodes=new Map();
