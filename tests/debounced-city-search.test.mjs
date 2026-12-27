@@ -19,7 +19,7 @@ test('shared debouncer still schedules one trailing action and cancels stale wor
 const testKey=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
 async function harness({storage=new Map(),search='',state=null,scroll=0}={}){
  const nodes={},listeners={},pending=[],calls=[],scrolls=[];
- const $=id=>id==='explore-quick-categories'?null:nodes[id]??={id,value:'',hidden:false,checked:false,disabled:false,dataset:{},children:[],options:[],open:false,append(){},add(option){this.options.push(option);},replaceChildren(...children){this.children=children;},focus(){},scrollIntoView(){}};
+ const $=id=>id==='explore-quick-categories'?null:nodes[id]??={id,value:'',hidden:false,checked:false,disabled:false,dataset:{},children:[],options:[],open:false,querySelector(selector){return id==='directory-filters'&&selector==='.directory-filter-copy strong'?$('directory-filter-label'):null;},append(){},add(option){this.options.push(option);},replaceChildren(...children){this.children=children;},focus(){},scrollIntoView(){}};
  const window={scrollY:scroll,scrollTo:opts=>scrolls.push(opts.top),matchMedia:()=>({matches:false}),addEventListener(name,fn){listeners[name]=fn;}};
  const history={state,scrollRestoration:'auto',replaceState(value){this.state=value;}};
  const sessionStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
