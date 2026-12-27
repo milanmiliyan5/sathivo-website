@@ -95,7 +95,7 @@ async function onSidebarSectionSelected(section){
  if(badgeRequest)await badgeRequest;
  if(dashboardRequest)await dashboardRequest;
  if(!authorized||activeSection!==section)return;
- const ok=await sectionLoader.request(key,{force:(key==='deletions'||key==='health')&&prior!==section});
+ const ok=key==='health'?await sectionLoader.request(key,{force:prior!==section}):await sectionLoader.request(key,{force:key==='deletions'&&prior!==section});
  if(ok&&authorized&&activeSection===section)await acknowledgeSection(section);
 }
 function routeHash(){
