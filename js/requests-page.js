@@ -1,3 +1,4 @@
+import {isBookingExpired,effectiveBookingStatus,bookingForDisplay,scheduleBookingDeadline,isAwaitingCompletion} from './booking-expiry.js?v=20261227-1';
 import {readWithDeadline,isAuthTemporarilyUnavailable} from './read-deadline.js?v=20261226-1';
 import {createCustomerProfileButton,createRequestProfileShareButton,closeRequestProfileDialog} from './request-customer-profile.js?v=20261217-1';
 import {showCompletedBookingRating} from './booking-rating-dialog.js?v=20261122-1';
@@ -12,9 +13,9 @@ const $=id=>document.getElementById(id);let client,user,rows=[],view=null,channe
 const validBookingId=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const linkedRequestId=(()=>{try{const id=new URL(location.href).searchParams.get('id')||'';return validBookingId.test(id)?id:''}catch{return ''}})();
 let linkedRequestChecked=false,linkedRequestFocused=false;
-let requestLoad=null,requestDirty=false,requestTimer=null,requestDisposed=false;
+let requestLoad=null,requestDirty=false,requestTimer=null,requestDisposed=false,expiryTimer=null;
 const updatingIds=new Set();
-const viewNames={sent:'Sent Requests',received:'Received Requests',ongoing:'Ongoing',completed:'Completed',cancelled:'Cancelled'};
+const viewNames={sent:'Sent Requests',received:'Received Requests',ongoing:'Ongoing',completed:'Completed',cancelled:'Cancelled',expired:'Expired'};
 function requestHistory(state){
  const entry=state?.sathivoRequests;
  if(!entry)return null;
@@ -84,6 +85,7 @@ const cancelledStatuses=new Set(['cancelled','declined']);
 // Each booking has exactly one destination, determined by its current status and direction.
 function linkedRequestView(r,uid){
  if(!uid||(r.customer_id!==uid&&r.companion_id!==uid))return null;
+ if(isBookingExpired(r))return 'expired';
  if(r.status==='completed')return 'completed';
  if(cancelledStatuses.has(r.status))return 'cancelled';
  if(r.status==='accepted')return 'ongoing';
@@ -95,7 +97,7 @@ function matchesRequestView(r,section,uid){
 }
 function visible(r){return matchesRequestView(r,view,user?.id)}
 function requestCounts(items){
- const counts={sent:0,received:0,ongoing:0,completed:0,cancelled:0};
+ const counts={sent:0,received:0,ongoing:0,completed:0,cancelled:0,expired:0};
  for(const r of items){
   const section=linkedRequestView(r,user?.id);
   if(section)counts[section]++;
@@ -110,9 +112,11 @@ function syncRequestCounts(){
  $('request-view-count').textContent=String(counts[view]??0);
 }
 function receivedCard(r){
+ r=bookingForDisplay(r);
  const n=el('article',undefined,'booking-card request-card booking-card-compact');n.id='request-'+r.id;n.dataset.bookingStatus=r.status;
  const top=el('div',undefined,'booking-top'),identity=el('div',undefined,'request-identity'),avatar=el('span',(r.customer_display_name||'S').trim().slice(0,1).toUpperCase(),'request-avatar'),left=el('div');
  left.append(el('h2',r.customer_display_name||'Sathivo member'));if(r.status==='pending')left.append(createCustomerProfileButton(client,r));const meta=el('div',undefined,'booking-meta');left.append(meta);meta.append(el('span','Received by you'),el('span',r.category),el('span',r.meeting_mode==='in-person'?'In person':'Online'),el('span',fmt(r.requested_for)),el('span',r.duration_minutes+' min'));identity.append(avatar,left);top.append(identity,el('span',r.status,'status-pill'));n.append(top);
+ if(r.status==='expired')n.append(el('p','Booking time has passed.','booking-note'));else if(isAwaitingCompletion(r))n.append(el('p','Awaiting completion','booking-note'));
  const progress=renderBookingProgress(r,{compact:true});if(progress)n.append(progress);
  const price=renderCompactRates(r,false);if(price)n.append(price);
  if(r.note)n.append(el('p',r.note,'booking-note'));
@@ -132,6 +136,7 @@ function receivedCard(r){
  appendRecoveryControls(a,r,user.id,recoverBooking);if(a.childNodes.length)n.append(a);if(r.status==='cancelled'&&r.cancel_reason)n.append(el('p','Cancelled · '+cancellationLabel(r.cancel_reason)+(r.cancel_note?' — '+r.cancel_note:''),'cancellation-note'));if(r.status==='accepted'&&r.agreed_hourly_rate)n.append(renderCompactPaymentNote());return n;
 }
 function sentCard(r){
+ r=bookingForDisplay(r);
  const n=el('article',undefined,'booking-card request-card booking-card-compact');n.id='request-'+r.id;n.dataset.bookingStatus=r.status;
  const top=el('div',undefined,'booking-top'),left=el('div');
  left.append(el('h2',r.companion_display_name||'Sathivo companion'));
@@ -143,6 +148,7 @@ function sentCard(r){
  if(r.requested_for)meta.append(el('span',fmt(r.requested_for)));
  if(r.duration_minutes)meta.append(el('span',r.duration_minutes+' min'));
  left.append(meta);top.append(left,el('span',r.status,'status-pill'));n.append(top);
+ if(r.status==='expired')n.append(el('p','Booking time has passed.','booking-note'));else if(isAwaitingCompletion(r))n.append(el('p','Awaiting completion','booking-note'));
  const progress=renderBookingProgress(r,{compact:true});if(progress)n.append(progress);
  const price=renderCompactRates(r,true);if(price)n.append(price);
  if(r.note)n.append(el('p',r.note,'booking-note'));
@@ -173,6 +179,7 @@ function render(){
  if(!requestsReady){setRequestLoading(true);return;}
  setRequestLoading(false);
  syncRequestCounts();
+ clearTimeout(expiryTimer);expiryTimer=scheduleBookingDeadline(rows,()=>{if(requestDisposed)return;closeRequestProfileDialog(rows.filter(r=>r.status==='pending'&&!isBookingExpired(r)).map(r=>r.id));render();});
  if(!view){$('status').textContent='';$('request-detail').hidden=true;$('request-menu').hidden=false;return}
  $('request-menu').hidden=true;$('request-detail').hidden=false;
  $('request-view-name').textContent=viewNames[view];
@@ -184,7 +191,8 @@ function render(){
   received:['inbox','No received requests','New incoming requests awaiting your response will appear here.'],
   ongoing:['calendar','No ongoing bookings','Your accepted bookings will appear here.'],
   completed:['check','No completed bookings','Your completed bookings will appear here.'],
-  cancelled:['cancel','No cancelled bookings','Cancelled and declined requests will appear here.']
+  cancelled:['cancel','No cancelled bookings','Cancelled and declined requests will appear here.'],
+  expired:['clock','No expired requests','Requests not accepted before the scheduled time appear here.']
  }[view];
  $('empty').dataset.emptyKind=emptyCopy[0];
  $('request-empty-title').textContent=emptyCopy[1];
@@ -225,7 +233,7 @@ async function readRequests(){
  reviewedBookings=new Set((reviews.data||[]).map(r=>r.booking_id));
  requestsReady=true;
  // Close a profile preview if the pending request is no longer available.
- closeRequestProfileDialog(rows.filter(r=>r.status==='pending').map(r=>r.id));
+ closeRequestProfileDialog(rows.filter(r=>r.status==='pending'&&!isBookingExpired(r)).map(r=>r.id));
  const newlyCompleted=rows.some(r=>r.companion_id===user.id&&r.status==='completed'&&prior.some(p=>p.id===r.id&&p.status==='accepted'));
  if(newlyCompleted)offerCompletionFeedback(user);
  if(linkedRequestId&&!linkedRequestChecked){
@@ -253,8 +261,9 @@ async function finishBooking(id){
 async function update(id,status,extra={}){
  const card=document.getElementById('request-'+id);
  if(updatingIds.has(id)||card?.dataset.updating==='true')return;
- const expected=rows.find(r=>r.id===id)?.status;
+ const record=rows.find(r=>r.id===id),expected=record?.status;
  if(!expected)return;
+ if(isBookingExpired(record)){openView('expired',{focus:false});$('status').textContent='This booking has expired. Please send a new request.';return;}
  updatingIds.add(id);
  if(card){card.dataset.updating='true';card.setAttribute('aria-busy','true');card.querySelectorAll('button').forEach(b=>b.disabled=true);}
  $('status').textContent=status==='accepted'?'Accepting request…':'Updating request…';
@@ -268,8 +277,8 @@ async function update(id,status,extra={}){
    location.href='chat.html?booking='+encodeURIComponent(id);return;
   }
   if(status==='completed'){offerCompletionFeedback(user);openView('completed',{focus:false});await load();void sendBookingPush(client,id,status).catch(()=>{});}else{if(cancelledStatuses.has(status))openView('cancelled',{focus:false});await sendBookingPush(client,id,status);await load();}
- }catch{
-  $('status').textContent='Could not update this request. Please try again.';
+ }catch(error){
+  if(error?.code==='PT409'){await load().catch(()=>{});openView('expired',{focus:false});$('status').textContent='This booking has expired. Please send a new request.';}else $('status').textContent='Could not update this request. Please try again.';
  }finally{
   updatingIds.delete(id);
   if(card){delete card.dataset.updating;card.removeAttribute('aria-busy');card.classList.remove('request-accepting');card.querySelectorAll('button').forEach(b=>b.disabled=false);}
@@ -313,5 +322,5 @@ async function init(){try{
  }catch(e){finishRequestLoadingError(e)}}
 window.addEventListener('online',scheduleRequestRefresh);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleRequestRefresh();});
-window.addEventListener('pagehide',()=>{closeRequestProfileDialog();requestDisposed=true;clearTimeout(requestTimer);if(channel)void client.removeChannel(channel)});
+window.addEventListener('pagehide',()=>{closeRequestProfileDialog();requestDisposed=true;clearTimeout(requestTimer);clearTimeout(expiryTimer);if(channel)void client.removeChannel(channel)});
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});void init();

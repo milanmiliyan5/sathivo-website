@@ -5,8 +5,8 @@ function serviceKey(){const legacy=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");if(
 const title="Pending booking reminder";
 const body="You have a pending booking request. Please review and respond if the request is still relevant.";
 async function current(admin:any,row:any){
- const {data:b,error}=await admin.from("booking_requests").select("id,customer_id,companion_id,status,created_at").eq("id",row.booking_id).maybeSingle();
- if(error||!b||b.status!=="pending"||b.companion_id!==row.target_user_id||Date.now()-Date.parse(b.created_at)>=7*86400000)return false;
+ const {data:b,error}=await admin.from("booking_requests").select("id,customer_id,companion_id,status,created_at,requested_for").eq("id",row.booking_id).maybeSingle();
+ if(error||!b||b.status!=="pending"||!(Date.parse(b.requested_for)>Date.now())||b.companion_id!==row.target_user_id||Date.now()-Date.parse(b.created_at)>=7*86400000)return false;
  const {count,error:be}=await admin.from("user_blocks").select("blocker_id",{count:"exact",head:true}).or("and(blocker_id.eq."+b.customer_id+",blocked_id.eq."+b.companion_id+"),and(blocker_id.eq."+b.companion_id+",blocked_id.eq."+b.customer_id+")");
  if(be||count)return false;
  const {data:u,error:ue}=await admin.auth.admin.getUserById(b.companion_id);

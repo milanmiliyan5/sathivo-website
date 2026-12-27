@@ -1,3 +1,4 @@
+import {isBookingExpired} from '../js/booking-expiry.js';
 import {assertVersionedAsset} from './versioned-asset.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,10 +7,10 @@ import {readFile} from 'node:fs/promises';
 
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
 
-const types=['sent','received','ongoing','completed','cancelled'];
-const labels=['Sent Requests','Received Requests','Ongoing','Completed','Cancelled'];
+const types=['sent','received','ongoing','completed','cancelled','expired'];
+const labels=['Sent Requests','Received Requests','Ongoing','Completed','Cancelled','Expired'];
 
-test('Requests is a vertically stacked five-card hub with a same-page Back view',async()=>{
+test('Requests is a vertically stacked six-card hub with a same-page Back view',async()=>{
  const html=await read('requests.html');
  assert.match(html,/<section class="request-page-intro" aria-labelledby="requests-title"><h1 id="requests-title" class="incoming-compact-title">Requests<\/h1><\/section>/);
  assert.doesNotMatch(html,/<section class="page-head">|PRIVATE CONVERSATIONS|Sathivo does not collect payment\. Any cash/);
@@ -21,18 +22,18 @@ test('Requests is a vertically stacked five-card hub with a same-page Back view'
  assert.doesNotMatch(html,/id="request-filters"/);
  const positions=types.map(type=>html.indexOf('data-view="'+type+'"'));
  assert.ok(positions.every(x=>x>=0));
- assert.ok(positions.every((x,i)=>i===0||x>positions[i-1]),'Five cards must follow the approved order');
+ assert.ok(positions.every((x,i)=>i===0||x>positions[i-1]),'Six cards must follow the approved order');
  for(let i=0;i<types.length;i++){
   assert.match(html,new RegExp('data-count-for="'+types[i]+'"'));
   assert.ok(html.includes('class="request-hub-name">'+labels[i]+'</span>'));
  }
  assertVersionedAsset(html, 'requests-compact.css', '20261125');
  assertVersionedAsset(html, 'js/requests-page.js', '20261125');
- assert.equal((html.match(/class="request-hub-card" data-view=/g)||[]).length,5);
+ assert.equal((html.match(/class="request-hub-card" data-view=/g)||[]).length,6);
  assert.match(html,/request-hub-group-title">Your requests/);
  assert.match(html,/request-hub-group-divider">Booking status/);
 });
-test('All five sections are mutually exclusive and preserve direction',async()=>{
+test('All six sections are mutually exclusive and preserve direction',async()=>{
  const js=await read('js/requests-page.js');
  const start=js.indexOf("const cancelledStatuses=new Set(");
  const end=js.indexOf('function receivedCard(r){',start);
@@ -44,15 +45,16 @@ test('All five sections are mutually exclusive and preserve direction',async()=>
   {id:'r1',customer_id:'u4',companion_id:'u1',status:'pending'},
   {id:'r2',customer_id:'u5',companion_id:'u1',status:'accepted'},
   {id:'r3',customer_id:'u5',companion_id:'u1',status:'declined'},
-  {id:'r4',customer_id:'u4',companion_id:'u1',status:'cancelled'}
+  {id:'r4',customer_id:'u4',companion_id:'u1',status:'cancelled'},
+  {id:'e1',customer_id:'u1',companion_id:'u2',status:'pending',requested_for:'2020-01-01T00:00:00Z'}
  ];
  const nodes=types.map(type=>({dataset:{countFor:type},textContent:''}));
  const ids={'request-view-count':{textContent:''}};
  const document={querySelectorAll:()=>nodes,getElementById:id=>ids[id]};
- const context=vm.createContext({user,rows,view:'sent',document});
+ const context=vm.createContext({user,rows,view:'sent',document,isBookingExpired});
  vm.runInContext('const $=id=>document.getElementById(id);'+js.slice(start,end),context);
  const counts=vm.runInContext('requestCounts(rows)',context);
- assert.deepEqual({...counts},{sent:1,received:1,ongoing:2,completed:1,cancelled:2});
+ assert.deepEqual({...counts},{sent:1,received:1,ongoing:2,completed:1,cancelled:2,expired:1});
  assert.equal(Object.values(counts).reduce((a,b)=>a+b,0),rows.length);
  for(const row of rows){
   assert.equal(types.filter(type=>context.matchesRequestView(row,type,user.id)).length,1,row.id);
@@ -63,9 +65,9 @@ test('All five sections are mutually exclusive and preserve direction',async()=>
  assert.equal(context.linkedRequestView(rows[5],user.id),'cancelled');
  assert.equal(context.linkedRequestView(rows[0],'outsider'),null);
  vm.runInContext('syncRequestCounts()',context);
- assert.deepEqual(nodes.map(n=>n.textContent),['1','1','2','1','2']);
+ assert.deepEqual(nodes.map(n=>n.textContent),['1','1','2','1','2','1']);
  assert.equal(ids['request-view-count'].textContent,'1');
- for(const [type,expected]of [['sent',1],['received',1],['ongoing',2],['completed',1],['cancelled',2]]){
+ for(const [type,expected]of [['sent',1],['received',1],['ongoing',2],['completed',1],['cancelled',2],['expired',1]]){
   context.view=type;
   assert.equal(vm.runInContext('rows.filter(visible).length',context),expected,type);
  }
@@ -150,7 +152,7 @@ test('Request categories participate in browser history without replaying a deep
 
 test('booking transitions move rather than duplicate requests',async()=>{
  const source=await read('js/requests-page.js');
- const context=vm.createContext({user:{id:'u1'}});
+ const context=vm.createContext({user:{id:'u1'},isBookingExpired});
  vm.runInContext(source.slice(source.indexOf("const cancelledStatuses=new Set("),source.indexOf("function syncRequestCounts()")),context);
  const row={customer_id:'u1',companion_id:'u2',status:'pending'};
  for(const [status,expected] of [['pending','sent'],['accepted','ongoing'],['completed','completed'],['accepted','ongoing'],['cancelled','cancelled'],['declined','cancelled']]){
@@ -171,12 +173,12 @@ test('legacy navigation history remains readable',async()=>{
  }
 });
 
-test('Five request icons use distinct accessible SVG shapes and a consistent outline style',async()=>{
+test('Six request icons use distinct accessible SVG shapes and a consistent outline style',async()=>{
  const html=await read('requests.html');
  const css=await read('requests-compact.css');
  const shapes=[...html.matchAll(/class="request-hub-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true">([\s\S]*?)<\/svg><\/span>/g)].map(m=>m[1]);
- assert.equal(shapes.length,5);
- assert.equal(new Set(shapes).size,5);
+ assert.equal(shapes.length,6);
+ assert.equal(new Set(shapes).size,6);
  assert.match(shapes[1],/M12 3v10/);
  assert.match(shapes[2],/<circle/);
  assert.match(shapes[3],/m8 12 2.7 2.7/);

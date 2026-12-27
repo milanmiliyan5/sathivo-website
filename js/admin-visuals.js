@@ -69,6 +69,7 @@ function renderGrowth(){
 function renderBookings(){
  if(!stats)return;
  const items=[['Pending',count(stats.pending_bookings),'#b45309'],['Accepted',count(stats.accepted_bookings),'#3b82a0'],['Completed',count(stats.completed_bookings),'#15803d'],['Cancelled',count(stats.cancelled_bookings),'#c24157'],['Declined',count(stats.declined_bookings),'#9b8192']];
+ if(stats.expired_bookings!=null)items.push(['Expired',count(stats.expired_bookings),'#64748b']);
  const known=items.reduce((n,r)=>n+r[1],0),remaining=Math.max(0,count(stats.total_bookings)-known);
  if(remaining)items.push(['Other',remaining,'#d7ccd4']);
  const {total,parts}=donutParts(items);

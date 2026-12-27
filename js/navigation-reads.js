@@ -21,7 +21,7 @@ export function navigationUser(client){
 }
 export function pendingBookingCount(client,userId){
  return sharedRead(client,'bookings:'+userId,()=>client.from('booking_requests')
-  .select('id',{count:'exact',head:true}).eq('companion_id',userId).eq('status','pending'));
+  .select('requested_for',{count:'exact'}).eq('companion_id',userId).eq('status','pending').gt('requested_for',new Date().toISOString()).order('requested_for',{ascending:true}).limit(1));
 }
 export function unreadChatCount(client,userId){
  return sharedRead(client,'chats:'+userId,()=>client.rpc('get_unread_chat_count'));

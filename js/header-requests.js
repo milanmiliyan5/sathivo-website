@@ -1,4 +1,5 @@
-import {navigationUser,pendingBookingCount} from './navigation-reads.js?v=20261226-shared-reads-1';
+import {scheduleBookingDeadline} from './booking-expiry.js?v=20261227-1';
+import {navigationUser,pendingBookingCount} from './navigation-reads.js?v=20261227-expiry-1';
 import {createRefreshQueue} from './refresh-queue.js?v=20261118-1';
 import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
 function placeIndicator(){
@@ -22,15 +23,15 @@ async function init(){
   const u=await navigationUser(client),user=u.data.user;if(!user)return;
   const indicator=placeIndicator();const activity=document.querySelector('#account-incoming-requests');
   const indicators=[indicator,activity].filter(Boolean);if(!indicators.length)return;
-  let active=true,channel=null;
-  const refresh=async()=>{const {count,error}=await pendingBookingCount(client,user.id);if(!active||error)return;const n=count||0;indicators.forEach(link=>{const badge=link.querySelector('.request-badge');if(!badge)return;badge.textContent=n>99?'99+':String(n);badge.hidden=n===0;link.setAttribute('aria-label',n?(String(n)+' incoming request'+(n===1?'':'s')):'Requests, no pending incoming requests')})};
+  let active=true,channel=null,expiryTimer=null;
+  const refresh=async()=>{const {count,error,data}=await pendingBookingCount(client,user.id);if(!active||error)return;clearTimeout(expiryTimer);expiryTimer=scheduleBookingDeadline((data||[]).map(r=>({...r,status:'pending'})),queued.request);const n=count||0;indicators.forEach(link=>{const badge=link.querySelector('.request-badge');if(!badge)return;badge.textContent=n>99?'99+':String(n);badge.hidden=n===0;link.setAttribute('aria-label',n?(String(n)+' incoming request'+(n===1?'':'s')):'Requests, no pending incoming requests')})};
   const queued=createRefreshQueue(refresh);
   function start(){
    active=true;
    if(!channel)channel=client.channel('header-requests:'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'booking_requests',filter:'companion_id=eq.'+user.id},queued.request).subscribe(status=>{if(status==='SUBSCRIBED')queued.request()});
    queued.start();
   }
-  window.addEventListener('pagehide',()=>{active=false;queued.stop();if(channel){void client.removeChannel(channel);channel=null}});
+  window.addEventListener('pagehide',()=>{active=false;clearTimeout(expiryTimer);queued.stop();if(channel){void client.removeChannel(channel);channel=null}});
   window.addEventListener('pageshow',start);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)queued.request()});
   start();

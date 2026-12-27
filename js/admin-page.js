@@ -1,3 +1,4 @@
+import {effectiveBookingStatus,isAwaitingCompletion} from './booking-expiry.js?v=20261227-1';
 import {createAdminSectionLoader,sectionDataset} from './admin-section-loader.js?v=20261227-health-1';
 import {loadSystemHealth} from './admin-system-health.js?v=20261227-push-2';
 import {initAdminReferrals} from './admin-referrals.js?v=20261226-lazy-1';
@@ -10,7 +11,7 @@ import {initAdControls} from './admin-ad-controls.js?v=20261210-ad-hold-1';
 import {initDeletions,refreshDeletions} from './admin-deletions.js?v=20261220-auto-load-1';
 import {initOfficialInbox,refreshOfficialInbox} from './admin-official-inbox.js?v=20261126-1';
 import {updateSidebarBadges,sidebarBadgeSections,sidebarReadAcknowledgements,safeBadgeCount} from './admin-sidebar-badges.js?v=20261122-manual-refresh-1';
-import {initAdminVisuals,renderAdminVisuals,visualUnavailable} from './admin-visuals.js?v=20261126-hourly-1';
+import {initAdminVisuals,renderAdminVisuals,visualUnavailable} from './admin-visuals.js?v=20261227-expiry-1';
 import {refreshContributions} from './admin-contributions.js?v=20261126-visual-1';
 import {runRecovery} from './booking-recovery.js?v=20261116-1';
 import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
@@ -130,6 +131,7 @@ async function fetchStats(){
   metric('metric-male',row.male_users);
   metric('metric-female',row.female_users);
   metric('metric-pending',row.pending_bookings);
+  for(const id of ['metric-pending','metric-expired','metric-awaiting-completion']){const n=$(id);if(n)n.textContent='—';}
   metric('metric-accepted',row.accepted_bookings);
   metric('metric-completed',row.completed_bookings);
   metric('metric-cancelled',row.cancelled_bookings);
@@ -140,7 +142,9 @@ async function fetchStats(){
   try{
    if(visualResult.status==='rejected'||visualResult.value.error||!Array.isArray(visualResult.value.data?.days)||visualResult.value.data.days.length!==30)throw Error('Analytics unavailable');
    const summary=visualResult.value.data;
-    renderAdminVisuals(summary,row);
+    const bookingStates=summary.booking_states;
+    if(bookingStates){metric('metric-pending',bookingStates.pending_bookings);metric('metric-expired',bookingStates.expired_bookings);metric('metric-awaiting-completion',bookingStates.awaiting_completion);}
+    renderAdminVisuals(summary,bookingStates?{...row,...bookingStates}:row);
     renderOverviewActivity(summary);
   }catch(e){visualUnavailable(row);$('metric-accounts-today').textContent='—';throw Error('Dashboard charts could not be refreshed.');}
 }
@@ -284,13 +288,13 @@ function bookingRow(b){
     td('Price',(()=>{const x=node('div',undefined,'primary-cell');if(b.listed_hourly_rate===0)x.append(node('strong','Listed Free'));else if(b.listed_hourly_rate)x.append(node('strong','Listed ₹'+Number(b.listed_hourly_rate).toLocaleString('en-IN')+'/hr'));if(b.offered_hourly_rate===0)x.append(node('small','Offer Free'));else if(b.offered_hourly_rate)x.append(node('small','Offer ₹'+Number(b.offered_hourly_rate).toLocaleString('en-IN')+'/hr'));if(b.agreed_hourly_rate===0)x.append(node('small','Agreed Free'));else if(b.agreed_hourly_rate)x.append(node('small','Agreed ₹'+Number(b.agreed_hourly_rate).toLocaleString('en-IN')+'/hr'));if(!x.childNodes.length)x.append(node('span','Legacy booking'));return x})()),
     td('Mode',b.meeting_mode==='in-person'?'In person':'Online'),
     td('Requested For',fmtDateTime(b.requested_for)),
-    td('Status',(()=>{const x=node('div',undefined,'primary-cell');x.append(pill(b.status));if(b.status==='completed'){const reopen=node('button','Reopen booking','admin-btn');reopen.type='button';reopen.onclick=()=>void adminReopen(b,reopen);x.append(reopen);}if(founder&&b.customer_id!==user.id&&b.companion_id!==user.id&&['pending','accepted'].includes(b.status)){const cancel=node('button','Cancel booking','admin-btn danger');cancel.type='button';cancel.onclick=()=>void ownerCancelBooking(b,cancel);x.append(cancel);}if(b.status==='cancelled'&&b.cancel_reason)x.append(node('small','Reason: '+String(b.cancel_reason).replaceAll('_',' ')+(b.cancel_note?' · '+b.cancel_note:'')));return x})()),
+    td('Status',(()=>{const x=node('div',undefined,'primary-cell');x.append(pill(effectiveBookingStatus(b)));if(isAwaitingCompletion(b))x.append(node('small','Awaiting completion'));if(b.status==='completed'){const reopen=node('button','Reopen booking','admin-btn');reopen.type='button';reopen.onclick=()=>void adminReopen(b,reopen);x.append(reopen);}if(founder&&b.customer_id!==user.id&&b.companion_id!==user.id&&['pending','accepted'].includes(effectiveBookingStatus(b))){const cancel=node('button','Cancel booking','admin-btn danger');cancel.type='button';cancel.onclick=()=>void ownerCancelBooking(b,cancel);x.append(cancel);}if(b.status==='cancelled'&&b.cancel_reason)x.append(node('small','Reason: '+String(b.cancel_reason).replaceAll('_',' ')+(b.cancel_note?' · '+b.cancel_note:'')));return x})()),
     td('Created',fmtDateTime(b.created_at))
   );
   return tr;
 }
 async function ownerCancelBooking(b,button){
- if(!founder||button.disabled||!['pending','accepted'].includes(b.status))return;
+ if(!founder||button.disabled||!['pending','accepted'].includes(effectiveBookingStatus(b)))return;
  const reason=window.prompt('Internal safety cancellation reason (5–300 characters). Visible to owners in the audit log, not to members:');
  if(reason===null)return;
  const clean=reason.trim();
@@ -320,8 +324,8 @@ async function adminReopen(b,button){
 function renderBookings(){
   const q=$('booking-search').value.trim().toLowerCase(),status=value('booking-status-filter'),mode=value('booking-mode-filter');
   const rows=bookings.filter(b=>{
-    const qOk=!q||includesAny([b.id,b.customer_display_name,b.companion_display_name,b.customer_id,b.companion_id,b.category,b.meeting_mode,b.status],q);
-    return qOk&&(status==='all'||b.status===status)&&(mode==='all'||b.meeting_mode===mode);
+    const qOk=!q||includesAny([b.id,b.customer_display_name,b.companion_display_name,b.customer_id,b.companion_id,b.category,b.meeting_mode,effectiveBookingStatus(b)],q);
+    return qOk&&(status==='all'||effectiveBookingStatus(b)===status)&&(mode==='all'||b.meeting_mode===mode);
   });
   renderTablePage('bookings',rows,bookingRow,9,'No matching bookings found.');
   $('booking-count').textContent=rows.length+' of '+bookings.length+' loaded booking'+(bookings.length===1?'':'s')+' shown. Latest 500 are loaded.';

@@ -44,7 +44,7 @@ function iconLine(icon,label){
 function showPopup(client,user,records) {
   appendStyles();
   let recordsLeft=[...records],index=0,transitioning=false,dragX=null,dragY=0,
-    dragging=false,startPointer=null;
+    dragging=false,startPointer=null,expiryTimer=null;
   const dialog=el('dialog','sbi-dialog');
   dialog.setAttribute('aria-labelledby','sbi-title');
   const header=el('div','sbi-header');
@@ -68,12 +68,13 @@ function showPopup(client,user,records) {
   document.body.append(dialog);
 
   function finish(){
+    clearTimeout(expiryTimer);
     if(dialog.open)dialog.close();
     else dialog.remove();
   }
   close.addEventListener('click',finish);
   later.addEventListener('click',finish);
-  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  dialog.addEventListener('close',()=>{clearTimeout(expiryTimer);dialog.remove();},{once:true});
   dialog.addEventListener('click',event=>{if(event.target===dialog)finish();});
   function resetCard(){
     card.style.transition='none';
@@ -83,9 +84,14 @@ function showPopup(client,user,records) {
     card.style.transition='';
   }
   function render(){
+    clearTimeout(expiryTimer);
+    if(!dialog.isConnected)return;
+    const now=Date.now();recordsLeft=recordsLeft.filter(b=>Date.parse(b.requested_for)>now);
     if(!recordsLeft.length){finish();return;}
     index=(index%recordsLeft.length+recordsLeft.length)%recordsLeft.length;
     const b=recordsLeft[index];
+    const nextDeadline=Math.min(...recordsLeft.map(item=>Date.parse(item.requested_for)));
+    expiryTimer=setTimeout(render,Math.min(2147483647,Math.max(1,nextDeadline-Date.now()+10)));
     subtitle.textContent=recordsLeft.length+' pending request'+(recordsLeft.length===1?'':'s')+' waiting for your response.';
     status.hidden=true;status.textContent='';
     card.replaceChildren();
@@ -204,12 +210,12 @@ async function maybeOpen(client){
     const [bookings,dismissals]=await Promise.all([
       client.from('booking_requests')
         .select('id,customer_id,customer_display_name,category,requested_for,meeting_mode,duration_minutes,offered_hourly_rate,listed_hourly_rate')
-        .eq('companion_id',user.id).eq('status','pending').order('created_at',{ascending:false}).limit(100),
+        .eq('companion_id',user.id).eq('status','pending').gt('requested_for',new Date().toISOString()).order('created_at',{ascending:false}).limit(100),
       client.from('incoming_booking_popup_dismissals').select('booking_id').eq('user_id',user.id)
     ]);
     if(bookings.error||dismissals.error)throw (bookings.error||dismissals.error);
     const hidden=new Set((dismissals.data||[]).map(x=>x.booking_id));
-    const eligible=(bookings.data||[]).filter(row=>!hidden.has(row.id));
+    const eligible=(bookings.data||[]).filter(row=>!hidden.has(row.id)&&Date.parse(row.requested_for)>Date.now());
     if(!eligible.length){markShown(user.id);return;}
     if(document.querySelector('dialog[open]')){
       setTimeout(()=>void maybeOpen(client),2000);

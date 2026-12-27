@@ -201,7 +201,7 @@ Deno.serve(async (req) => {
 
     const { data: booking, error: bookingError } = await userClient
       .from("booking_requests")
-      .select("id,customer_id,companion_id,customer_display_name,companion_display_name,category,status,offered_hourly_rate,agreed_hourly_rate")
+      .select("id,customer_id,companion_id,customer_display_name,companion_display_name,category,status,requested_for,offered_hourly_rate,agreed_hourly_rate")
       .eq("id", bookingId)
       .single();
     if (bookingError || !booking) return Response.json({ error: "Booking unavailable" }, { status: 404, headers: corsHeaders(req) });
@@ -267,7 +267,7 @@ Deno.serve(async (req) => {
       if (deliveryError) throw deliveryError;
     } else {
       const allowed =
-        (event === "request" && callerIsCustomer && booking.status === "pending") ||
+        (event === "request" && callerIsCustomer && booking.status === "pending" && Date.parse(booking.requested_for)>Date.now()) ||
         (event === "accepted" && callerIsCompanion && booking.status === "accepted") ||
         (event === "declined" && callerIsCompanion && booking.status === "declined") ||
         (event === "cancelled" && booking.status === "cancelled") ||
@@ -307,8 +307,8 @@ Deno.serve(async (req) => {
       try{const {error}=await admin.from("booking_push_delivery_metrics").insert([...grouped.values()]);if(error)console.error("Booking push metrics unavailable");}catch{console.error("Booking push metrics unavailable");}
     };
     const eligible=async()=>{
-      const {data:current,error}=await admin.from("booking_requests").select("status,customer_id,companion_id").eq("id",booking.id).maybeSingle();
-      if(error||!current||current.status!==booking.status||current.customer_id!==booking.customer_id||current.companion_id!==booking.companion_id)return false;
+      const {data:current,error}=await admin.from("booking_requests").select("status,customer_id,companion_id,requested_for").eq("id",booking.id).maybeSingle();
+      if(error||!current||(current.status==="pending"&&!(Date.parse(current.requested_for)>Date.now()))||current.status!==booking.status||current.customer_id!==booking.customer_id||current.companion_id!==booking.companion_id)return false;
       const {data:blocked,error:blockError}=await admin.from("user_blocks").select("blocker_id").or(`and(blocker_id.eq.${booking.customer_id},blocked_id.eq.${booking.companion_id}),and(blocker_id.eq.${booking.companion_id},blocked_id.eq.${booking.customer_id})`).limit(1);
       return !blockError&&!blocked?.length;
     };
