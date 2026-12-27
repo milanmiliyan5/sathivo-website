@@ -1,4 +1,5 @@
-import {createAdminSectionLoader,sectionDataset} from './admin-section-loader.js?v=20261226-lazy-1';
+import {createAdminSectionLoader,sectionDataset} from './admin-section-loader.js?v=20261227-health-1';
+import {loadSystemHealth} from './admin-system-health.js?v=20261227-1';
 import {initAdminReferrals} from './admin-referrals.js?v=20261226-lazy-1';
 import {initVideoHistory} from './admin-video-history.js?v=20261218-1';
 import {avatarAsset} from './avatar-utils.js?v=20261121-avatars-1';
@@ -94,7 +95,7 @@ async function onSidebarSectionSelected(section){
  if(badgeRequest)await badgeRequest;
  if(dashboardRequest)await dashboardRequest;
  if(!authorized||activeSection!==section)return;
- const ok=await sectionLoader.request(key,{force:key==='deletions'&&prior!==section});
+ const ok=await sectionLoader.request(key,{force:(key==='deletions'||key==='health')&&prior!==section});
  if(ok&&authorized&&activeSection===section)await acknowledgeSection(section);
 }
 function routeHash(){
@@ -705,7 +706,7 @@ function setupSectionLoader(){
  sectionLoader=createAdminSectionLoader({
   users:loadUsers,bookings:loadBookings,supports:loadSupports,reports:loadReports,listings:loadListings,
   contributions:loadContributions,deletions:()=>refreshDeletions(client),inbox:()=>refreshOfficialInbox(client),
-  founder:loadFounder,referrals:()=>referrals?.refresh()
+  founder:loadFounder,referrals:()=>referrals?.refresh(),health:()=>loadSystemHealth(client)
  },setDatasetState);
 }
 
@@ -858,7 +859,7 @@ async function init(){
     $('admin-email').textContent=user.email||a.data.role||'Authorized admin';
     $('refresh-dashboard').addEventListener('click',()=>void refreshAll());
     initFeaturePush();
-    if(a.data.role==='owner'){founder=initFounder(client);$('visual-founder-link').hidden=false;initDeletions();initOfficialInbox(client);referrals=initAdminReferrals(client);}
+    if(a.data.role==='owner'){$('health-nav').hidden=false;founder=initFounder(client);$('visual-founder-link').hidden=false;initDeletions();initOfficialInbox(client);referrals=initAdminReferrals(client);}
     document.querySelectorAll('.sidebar-link').forEach(link=>{if(!link.hidden)allowedSections.add(link.dataset.section);});
     setupSectionLoader();authorized=true;
     $('admin-content').hidden=false;
