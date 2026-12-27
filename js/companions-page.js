@@ -67,6 +67,17 @@ function readDirectoryFilters(){
   gender:$('gender-filter').value,category:$('category').value,mode:$('mode').value,
   sort:$('sort').value||'discover',saved:$('saved-only').checked};
 }
+// Count only applied restrictions, not draft changes or sort order.
+function activeFilterCount(filters){
+ if(!filters)return 0;
+ return ['state','district','city','gender','category','mode','saved'].filter(key=>Boolean(filters[key])).length;
+}
+function syncFilterCount(){
+ const label=$('directory-filters')?.querySelector?.('.directory-filter-copy strong');
+ if(!label||savedView)return;
+ const count=activeFilterCount(appliedFilters);
+ label.textContent=count?'Filters ('+count+')':'Filters';
+}
 function directorySnapshot(){
  const filters=appliedFilters||readDirectoryFilters();
  return {token:exploreToken,savedView,filters,seed:discoverSeed,page,
@@ -152,7 +163,7 @@ function restoreDirectoryPosition(){
  requestAnimationFrame(()=>window.scrollTo({top:offset,behavior:'instant'}));
 }
 function applyDirectoryFilters(options={}){
- appliedFilters=readDirectoryFilters();page=0;restoreScroll=null;if(publicClient&&(!initializing||locationsLoaded))void list(options);
+ appliedFilters=readDirectoryFilters();syncFilterCount();page=0;restoreScroll=null;if(publicClient&&(!initializing||locationsLoaded))void list(options);
 }
 function exploreProfileUrl(publicId){
  const url=profilePageUrl(publicId);
@@ -1158,6 +1169,7 @@ async function setupDirectory(){
   directoryFilterKey=snapshot.filterKey;if(disclosure)disclosure.open=!!snapshot.filtersOpen;restoreScroll=Number.isFinite(snapshot.scroll)?Math.max(0,snapshot.scroll):0;
  }
  appliedFilters=readDirectoryFilters();
+ syncFilterCount();
  if('scrollRestoration' in history)history.scrollRestoration='manual';
  window.addEventListener('pagehide',saveDirectoryPosition);
  setupExploreCategories();
@@ -1298,5 +1310,6 @@ if(directory||$('detail')){
  $('retry').onclick=()=>{if(!directory&&!publicClient){location.reload();return;}void init();};
  void init();
 }
+
 
 

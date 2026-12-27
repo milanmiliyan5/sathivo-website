@@ -19,7 +19,7 @@ test('shared debouncer still schedules one trailing action and cancels stale wor
 const testKey=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
 async function harness({storage=new Map(),search='',state=null,scroll=0}={}){
  const nodes={},listeners={},pending=[],calls=[],scrolls=[];
- const $=id=>id==='explore-quick-categories'?null:nodes[id]??={id,value:'',hidden:false,checked:false,disabled:false,dataset:{},children:[],options:[],open:false,append(){},add(option){this.options.push(option);},replaceChildren(...children){this.children=children;},focus(){},scrollIntoView(){}};
+ const $=id=>id==='explore-quick-categories'?null:nodes[id]??={id,value:'',hidden:false,checked:false,disabled:false,dataset:{},children:[],options:[],open:false,querySelector(selector){return id==='directory-filters'&&selector==='.directory-filter-copy strong'?$('directory-filter-label'):null;},append(){},add(option){this.options.push(option);},replaceChildren(...children){this.children=children;},focus(){},scrollIntoView(){}};
  const window={scrollY:scroll,scrollTo:opts=>scrolls.push(opts.top),matchMedia:()=>({matches:false}),addEventListener(name,fn){listeners[name]=fn;}};
  const history={state,scrollRestoration:'auto',replaceState(value){this.state=value;}};
  const sessionStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
@@ -43,9 +43,9 @@ async function harness({storage=new Map(),search='',state=null,scroll=0}={}){
 test('dropdowns, sort and custom city are drafts until Apply; old request remains valid',async()=>{
  const h=await harness();const original=h.ctx.list();await settle();
  h.change('state','Odisha');h.change('gender-filter','female');h.change('city','__other__');h.change('city-custom','Bhubaneswar');h.change('sort','price_asc');
- await settle();assert.equal(h.calls.length,1);
+ await settle();assert.equal(h.calls.length,1);assert.equal(h.$('directory-filter-label').textContent,'Filters');
  h.pending.shift()({data:[{public_id:'original'}]});await original;assert.equal(h.$('results').children[0].public_id,'original');
- h.apply();await settle();assert.equal(h.calls.length,2);
+ h.apply();await settle();assert.equal(h.calls.length,2);assert.equal(h.$('directory-filter-label').textContent,'Filters (3)');
  assert.equal(h.calls[1].p_city,'Bhubaneswar');assert.equal(h.calls[1].p_gender,'female');assert.equal(h.calls[1].p_location_ids[0],4);assert.equal(h.calls[1].p_sort,'price_asc');
  h.pending.shift()({data:[{public_id:'fresh'}]});await settle();
  assert.equal(h.$('results').children[0].public_id,'fresh');
@@ -73,6 +73,7 @@ test('back/return restores applied filters, Discover seed, cursor, page and scro
  for(const options of [{storage:h.storage,search:'?returnExplore='+snapshot.token},{state:h.history.state}]){
   const returned=await harness(options);const work=returned.ctx.list();await settle();
   assert.equal(returned.$('gender-filter').value,'female');
+  assert.equal(returned.$('directory-filter-label').textContent,'Filters (1)');
   assert.equal(returned.calls[0].p_sort,h.calls[1].p_sort);
   assert.deepEqual(returned.scrolls,[]);
   returned.pending.shift()({data:[{public_id:'p10'}]});await work;
@@ -119,4 +120,22 @@ test('AES-GCM encrypted snapshot uses a fresh IV, no clear text; tampering and w
  assert.equal(await decryptExploreSnapshot({...one,created:0},testKey),null);
  assert.equal(testKey.extractable,false);
  await assert.rejects(crypto.subtle.exportKey('raw',testKey));
+});
+
+
+test('applied count updates on apply and reset, counts each restriction once and ignores sorting',async()=>{
+ const h=await harness();
+ assert.equal(h.$('directory-filter-label').textContent,'Filters');
+ h.change('gender-filter','female');h.change('mode','online');
+ assert.equal(h.$('directory-filter-label').textContent,'Filters');
+ h.apply();await settle();assert.equal(h.$('directory-filter-label').textContent,'Filters (2)');
+ h.pending.shift()({data:[{public_id:'p'}]});await settle();
+ h.change('category','Coffee');h.change('sort','price_asc');h.apply();await settle();
+ assert.equal(h.$('directory-filter-label').textContent,'Filters (3)');
+ h.pending.shift()({data:[{public_id:'p'}]});await settle();
+ h.$('filters').onreset({preventDefault(){}});await settle();
+ assert.equal(h.$('directory-filter-label').textContent,'Filters');
+ h.pending.shift()({data:[{public_id:'p'}]});await settle();
+ assert.equal(h.ctx.activeFilterCount({state:'Odisha',district:'Ganjam',city:'Berhampur',gender:'female',category:'Coffee',mode:'online',saved:true,sort:'newest'}),7);
+ assert.equal(h.ctx.activeFilterCount({sort:'newest'}),0);
 });
