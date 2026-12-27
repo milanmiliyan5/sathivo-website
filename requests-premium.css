@@ -71,3 +71,5 @@ body.requests-premium.sathivo-2d .directory-footer{background:transparent;border
  body.requests-premium.sathivo-2d .incoming-compact-page .request-hub-card{padding:9px;gap:7px}
  body.requests-premium.sathivo-2d .incoming-compact-page .request-detail-title{flex-basis:100%}
 }
+
+body.requests-premium.sathivo-2d .incoming-compact-page .request-hub-card[data-view="expired"]{--request-tone:#596579;--request-tint:#e8edf2}

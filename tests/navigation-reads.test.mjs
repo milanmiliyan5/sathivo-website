@@ -10,8 +10,11 @@ function mockClient(){
  const client={
   auth:{getUser(){calls.auth++;return gate.promise.then(()=>({data:{user:{id:'viewer'}}}));}},
   from(table){assert.equal(table,'booking_requests');calls.bookings++;return {
-   select(columns,options){assert.equal(columns,'id');assert.deepEqual(options,{count:'exact',head:true});return this;},
+   select(columns,options){assert.equal(columns,'requested_for');assert.deepEqual(options,{count:'exact'});return this;},
    eq(column,value){filters.push([column,value]);return this;},
+   gt(column,value){assert.equal(column,'requested_for');assert.ok(Date.parse(value));return this;},
+   order(column,options){assert.equal(column,'requested_for');assert.equal(options.ascending,true);return this;},
+   limit(n){assert.equal(n,1);return this;},
    then(resolve,reject){return gate.promise.then(()=>({count:3,error:null})).then(resolve,reject);}
   }},
   rpc(name){assert.equal(name,'get_unread_chat_count');calls.chats++;return gate.promise.then(()=>({data:7,error:null}));}

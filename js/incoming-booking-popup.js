@@ -86,6 +86,7 @@ function showPopup(client,user,records) {
     if(!recordsLeft.length){finish();return;}
     index=(index%recordsLeft.length+recordsLeft.length)%recordsLeft.length;
     const b=recordsLeft[index];
+    if(Date.parse(b.requested_for)<=Date.now()){recordsLeft.splice(index,1);render();return;}
     subtitle.textContent=recordsLeft.length+' pending request'+(recordsLeft.length===1?'':'s')+' waiting for your response.';
     status.hidden=true;status.textContent='';
     card.replaceChildren();
@@ -204,12 +205,12 @@ async function maybeOpen(client){
     const [bookings,dismissals]=await Promise.all([
       client.from('booking_requests')
         .select('id,customer_id,customer_display_name,category,requested_for,meeting_mode,duration_minutes,offered_hourly_rate,listed_hourly_rate')
-        .eq('companion_id',user.id).eq('status','pending').order('created_at',{ascending:false}).limit(100),
+        .eq('companion_id',user.id).eq('status','pending').gt('requested_for',new Date().toISOString()).order('created_at',{ascending:false}).limit(100),
       client.from('incoming_booking_popup_dismissals').select('booking_id').eq('user_id',user.id)
     ]);
     if(bookings.error||dismissals.error)throw (bookings.error||dismissals.error);
     const hidden=new Set((dismissals.data||[]).map(x=>x.booking_id));
-    const eligible=(bookings.data||[]).filter(row=>!hidden.has(row.id));
+    const eligible=(bookings.data||[]).filter(row=>!hidden.has(row.id)&&Date.parse(row.requested_for)>Date.now());
     if(!eligible.length){markShown(user.id);return;}
     if(document.querySelector('dialog[open]')){
       setTimeout(()=>void maybeOpen(client),2000);

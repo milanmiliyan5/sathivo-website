@@ -1,4 +1,5 @@
-import {navigationUser,pendingBookingCount,unreadChatCount} from './navigation-reads.js?v=20261226-shared-reads-1';
+import {scheduleBookingDeadline} from './booking-expiry.js?v=20261227-1';
+import {navigationUser,pendingBookingCount,unreadChatCount} from './navigation-reads.js?v=20261227-expiry-1';
 import {createRefreshQueue} from './refresh-queue.js?v=20261118-1';
 import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
 
@@ -113,10 +114,11 @@ async function init(){
     const u=await navigationUser(client),user=u.data.user;
     if(!user)return;
 
-    let active=true,channel=null;
+    let active=true,channel=null,expiryTimer=null;
     const bookingsRefresh=createRefreshQueue(async()=>{
       const rq=await pendingBookingCount(client,user.id);
       if(active&&!rq.error){
+        clearTimeout(expiryTimer);expiryTimer=scheduleBookingDeadline((rq.data||[]).map(r=>({...r,status:'pending'})),bookingsRefresh.request);
         const rn=rq.count||0;
         refs.Requests.textContent=rn>99?'99+':String(rn);
         refs.Requests.hidden=rn===0;
@@ -141,7 +143,7 @@ async function init(){
       bookingsRefresh.start();chatsRefresh.start();
     }
     function stop(){
-      active=false;bookingsRefresh.stop();chatsRefresh.stop();
+      active=false;clearTimeout(expiryTimer);bookingsRefresh.stop();chatsRefresh.stop();
       if(channel){void client.removeChannel(channel);channel=null;}
     }
     document.addEventListener('visibilitychange',()=>{if(!document.hidden){bookingsRefresh.request();chatsRefresh.request();}});

@@ -7,7 +7,7 @@ test('premium requests styling is isolated and uses a consistent light theme',as
  const classes=html.match(/<body class="([^"]+)"/)?.[1]?.split(/\s+/)||[];
  assert.ok(classes.includes('sathivo-2d'));
  assert.ok(classes.includes('requests-premium'));
- assert.match(html,/requests-premium\.css\?v=20261215-1/);
+ assert.match(html,/requests-premium\.css\?v=20261227-expiry-1/);
  assert.match(css,/color-scheme:light;background:#fcf9f4/);
  assert.match(css,/:has\(\.mobile-bottom-nav\) \.site-header \.compact-header>\.mobile-header-menu\{display:none!important\}/);
  assert.match(html,/class="notification-shortcut" href="notifications.html"/);

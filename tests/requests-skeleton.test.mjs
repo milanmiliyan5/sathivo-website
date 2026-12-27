@@ -32,8 +32,8 @@ test('hub and category skeletons are initial-only and never show fake counts',()
 test('five static hub skeleton rows preserve the original five interactive categories',()=>{
  const html=read('requests.html'),css=read('requests-compact.css');
  const hub=html.slice(html.indexOf('id="request-hub-skeleton"'),html.indexOf('id="request-menu"'));
- assert.equal((hub.match(/class="request-hub-card request-sk-card"/g)||[]).length,5);
- assert.equal((html.match(/<button type="button" class="request-hub-card" data-view=/g)||[]).length,5);
+ assert.equal((hub.match(/class="request-hub-card request-sk-card"/g)||[]).length,6);
+ assert.equal((html.match(/<button type="button" class="request-hub-card" data-view=/g)||[]).length,6);
  assert.doesNotMatch(hub,/data-count-for|data-view=/);
  assert.match(css,/prefers-reduced-motion:reduce[^\n]*request-sk-shape::after/);
 });

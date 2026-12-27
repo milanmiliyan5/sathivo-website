@@ -1,8 +1,8 @@
-import {navigationUser,unreadChatCount} from './navigation-reads.js?v=20261226-shared-reads-1';
+import {navigationUser,unreadChatCount} from './navigation-reads.js?v=20261227-expiry-1';
 import {importantNotificationQuery} from './notification-feed.js?v=20261126-notify-compact-1';
 import {createRefreshQueue} from './refresh-queue.js?v=20261118-1';
 import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
-import './incoming-booking-popup.js?v=20261122-4sec';
+import './incoming-booking-popup.js?v=20261227-expiry-1';
 import {createIncomingVideoAlert} from './incoming-video-alert.js?v=20261219-video-notify-1';
 
 function addBadge(link,kind){

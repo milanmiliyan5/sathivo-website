@@ -1,3 +1,4 @@
+import {isBookingExpired,effectiveBookingStatus,bookingForDisplay,scheduleBookingDeadline,isAwaitingCompletion} from './booking-expiry.js?v=20261227-1';
 import {readWithDeadline,isAuthTemporarilyUnavailable} from './read-deadline.js?v=20261226-1';
 import {showCompletedBookingRating} from './booking-rating-dialog.js?v=20261122-1';
 import {offerCompletionFeedback} from './feedback-prompt.js?v=20261119-feedback-1';
@@ -9,7 +10,7 @@ import {askCancellationReason,cancellationLabel} from './booking-cancel.js?v=202
 import {renderBookingProgress,renderCompactRates,renderCompactPaymentNote} from './booking-progress.js?v=20261216-free-rate-1';
 const $=id=>document.getElementById(id); let client,user,rows=[],filter='all',reviewedBookings=new Set(),reviewLookupOk=false,promptOpen=false;
 const autoPrompted=new Set();
-let bookingChannel,loadPending=null,loadDirty=false,disposed=false,refreshTimer=null;
+let bookingChannel,loadPending=null,loadDirty=false,disposed=false,refreshTimer=null,expiryTimer=null;
 const updatingIds=new Set();
 
 const linkedBookingId=(()=>{
@@ -63,9 +64,9 @@ function selectFilter(value){
   button.setAttribute('aria-pressed',String(selected));
  }
 }
-function visible(r){if(filter==='all')return true;if(filter==='closed')return ['declined','cancelled'].includes(r.status);return r.status===filter}
-function card(r){const mine=r.customer_id===user.id,other=mine?r.companion_display_name:r.customer_display_name,n=el('article',undefined,'booking-card booking-card-compact');n.id='booking-'+r.id;n.dataset.bookingStatus=r.status;
- const top=el('div',undefined,'booking-top'),left=el('div');left.append(el('h2',other||'Sathivo member'),el('div',undefined,'booking-meta'));left.lastChild.append(el('span',mine?'Sent by you':'Received by you'),el('span',r.category),el('span',r.meeting_mode==='in-person'?'In person':'Online'),el('span',fmt(r.requested_for)),el('span',r.duration_minutes+' min'));top.append(left,el('span',r.status,'status-pill'));n.append(top);const timeline=renderBookingProgress(r,{compact:true});if(timeline)n.append(timeline);
+function visible(r){if(filter==='all')return true;if(filter==='closed')return ['declined','cancelled'].includes(r.status);return effectiveBookingStatus(r)===filter}
+function card(r){r=bookingForDisplay(r);const mine=r.customer_id===user.id,other=mine?r.companion_display_name:r.customer_display_name,n=el('article',undefined,'booking-card booking-card-compact');n.id='booking-'+r.id;n.dataset.bookingStatus=r.status;
+ const top=el('div',undefined,'booking-top'),left=el('div');left.append(el('h2',other||'Sathivo member'),el('div',undefined,'booking-meta'));left.lastChild.append(el('span',mine?'Sent by you':'Received by you'),el('span',r.category),el('span',r.meeting_mode==='in-person'?'In person':'Online'),el('span',fmt(r.requested_for)),el('span',r.duration_minutes+' min'));top.append(left,el('span',r.status,'status-pill'));n.append(top);if(r.status==='expired')n.append(el('p','Booking time has passed.','booking-note'));else if(isAwaitingCompletion(r))n.append(el('p','Awaiting completion','booking-note'));const timeline=renderBookingProgress(r,{compact:true});if(timeline)n.append(timeline);
  const price=renderCompactRates(r,mine);if(price)n.append(price);if(r.note)n.append(el('p',r.note,'booking-note'));
  const a=el('div',undefined,'booking-actions');
  if(r.status==='pending'&&!mine){const review=el('a','Review request ↗','button button-primary');review.href='requests.html?id='+encodeURIComponent(r.id);a.append(review)}
@@ -80,12 +81,14 @@ function card(r){const mine=r.customer_id===user.id,other=mine?r.companion_displ
  }
  appendRecoveryControls(a,r,user.id,recoverBooking);if(a.childNodes.length)n.append(a);if(r.status==='cancelled'&&r.cancel_reason){const text='Cancelled · '+cancellationLabel(r.cancel_reason)+(r.cancel_note?' — '+r.cancel_note:'');n.append(el('p',text,'cancellation-note'))}if(r.agreed_hourly_rate)n.append(renderCompactPaymentNote());return n}
 function render(){
+ clearTimeout(expiryTimer);expiryTimer=scheduleBookingDeadline(rows,render);
  const list=rows.filter(visible);
  $('bookings').replaceChildren(...list.map(card));
  $('empty').hidden=list.length>0;
  const emptyCopy={
   all:['calendar','No bookings yet','Your booking requests will appear here.'],
   pending:['clock','No pending bookings','Requests awaiting a response will appear here.'],
+  expired:['clock','No expired bookings','Requests not accepted before the scheduled time appear here.'],
   accepted:['calendar','No accepted bookings','Your active bookings will appear here.'],
   completed:['check','No completed bookings','Your completed bookings will appear here.'],
   closed:['cancel','No closed bookings','Cancelled and declined bookings will appear here.']
@@ -152,7 +155,7 @@ async function finishBooking(id){
 }
 async function update(id,status,extra={}){
  if(updatingIds.has(id))return;
- const expected=rows.find(r=>r.id===id)?.status;if(!expected)return;
+ const record=rows.find(r=>r.id===id),expected=record?.status;if(!expected)return;if(isBookingExpired(record)){render();$('status').textContent='This booking has expired. Please send a new request.';return;}
  updatingIds.add(id);$('status').textContent='Updating…';
  try{
   const {data,error}=await client.from('booking_requests').update({status,...extra}).eq('id',id).eq('status',expected).select('id,status').maybeSingle();
@@ -175,6 +178,6 @@ async function rateBooking(booking){
 async function init(){try{client=await getSathivoClient();const u=await client.auth.getUser();if(isAuthTemporarilyUnavailable(u))throw Error('Could not verify your account. Refresh to try again.');user=u.data?.user;if(!user){if(linkedBookingId){const signIn=new URL('account.html',location.href);signIn.searchParams.set('next','bookings.html?id='+linkedBookingId);signIn.hash='login';location.replace(signIn.href)}else location.replace('account.html#login');return}showBookingConfirmation();selectFilter(filter);document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{selectFilter(b.dataset.filter);render()});try{await load();}catch(e){$('status').textContent=e.message||'Could not load bookings. Refresh to try again.';}if(disposed)return;bookingChannel=client.channel('bookings:'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'booking_requests'},scheduleRefresh).subscribe(status=>{if(status==='SUBSCRIBED')scheduleRefresh();})}catch(e){$('status').textContent=e.message||'Could not load bookings.'}}
 window.addEventListener('online',scheduleRefresh);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleRefresh();});
-window.addEventListener('pagehide',()=>{disposed=true;clearTimeout(refreshTimer);if(bookingChannel)void client.removeChannel(bookingChannel);});
+window.addEventListener('pagehide',()=>{disposed=true;clearTimeout(refreshTimer);clearTimeout(expiryTimer);if(bookingChannel)void client.removeChannel(bookingChannel);});
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
 void init();
