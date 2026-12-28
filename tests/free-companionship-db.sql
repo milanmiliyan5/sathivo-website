@@ -96,6 +96,7 @@ end;
 $function$;
 CREATE TRIGGER booking_transition_guard BEFORE UPDATE ON public.booking_requests FOR EACH ROW EXECUTE FUNCTION private.enforce_booking_transition();
 \ir ../backend/free-companionship-staged.sql
+\ir ../supabase/migrations/20261228073520_guard_exact_direct_booking_duplicates.sql
 CREATE TRIGGER a_sathivo_canonical_listing_hourly_rate BEFORE INSERT OR UPDATE OF hourly_rate,published ON public.companion_listings FOR EACH ROW EXECUTE FUNCTION private.sathivo_canonical_listing_hourly_rate();
 CREATE TRIGGER companion_listing_rate_guard BEFORE INSERT OR UPDATE OF published,hourly_rate ON public.companion_listings FOR EACH ROW EXECUTE FUNCTION private.enforce_companion_listing_rate();
 CREATE TRIGGER sathivo_saved_hourly_rate_member_sync AFTER UPDATE OF hourly_rate,profile_kind ON public.member_profiles FOR EACH ROW EXECUTE FUNCTION private.sathivo_sync_saved_hourly_rate();
@@ -112,6 +113,13 @@ BEGIN
  first_id:=public.create_booking_request_with_offer('00000000-0000-4000-8000-000000000003','Coffee','online',future_time,60,'free test',0);
  second_id:=public.create_booking_request_with_offer('00000000-0000-4000-8000-000000000003','Coffee','online',future_time,60,'free test',NULL);
  IF first_id IS DISTINCT FROM second_id THEN RAISE EXCEPTION 'Retry not deduplicated'; END IF;
+ -- Legacy direct insert cannot bypass the retry RPC. Test the real trigger, not a mock.
+ BEGIN
+  INSERT INTO public.booking_requests(customer_id,companion_id,companion_public_id,category,meeting_mode,requested_for,duration_minutes,note,listed_hourly_rate,offered_hourly_rate)
+  SELECT customer_id,companion_id,companion_public_id,category,meeting_mode,requested_for,duration_minutes,note,listed_hourly_rate,offered_hourly_rate FROM public.booking_requests WHERE id=first_id;
+  RAISE EXCEPTION 'Direct duplicate unexpectedly accepted';
+ EXCEPTION WHEN unique_violation THEN IF SQLERRM NOT LIKE 'This booking request already exists.%' THEN RAISE; END IF; END;
+ IF (SELECT count(*) FROM public.booking_requests WHERE requested_for=future_time) <> 1 THEN RAISE EXCEPTION 'Duplicate record created'; END IF;
  IF NOT EXISTS(SELECT 1 FROM public.booking_requests WHERE id=first_id AND listed_hourly_rate=0 AND offered_hourly_rate=0 AND agreed_hourly_rate IS NULL) THEN RAISE EXCEPTION 'Incorrect free snapshot'; END IF;
  BEGIN
   PERFORM public.create_booking_request_with_offer('00000000-0000-4000-8000-000000000003','Coffee','online',future_time,60,'invalid',100);
@@ -138,6 +146,14 @@ DECLARE booking_id uuid; future_time timestamptz:=now()+interval '3 days';
 BEGIN
  booking_id:=public.create_booking_request_with_offer('00000000-0000-4000-8000-000000000003','Coffee','online',future_time,60,'paid test',150);
  IF NOT EXISTS(SELECT 1 FROM public.booking_requests WHERE id=booking_id AND listed_hourly_rate=200 AND offered_hourly_rate=150) THEN RAISE EXCEPTION 'Paid booking changed'; END IF;
+ -- Direct-first insertion, a different time, and retry through RPC.
+ DECLARE direct_id uuid; retry_id uuid;
+ BEGIN
+  INSERT INTO public.booking_requests(customer_id,companion_id,companion_public_id,category,meeting_mode,requested_for,duration_minutes,note,listed_hourly_rate,offered_hourly_rate)
+  SELECT customer_id,companion_id,companion_public_id,category,meeting_mode,requested_for+interval '1 hour',duration_minutes,note,listed_hourly_rate,offered_hourly_rate FROM public.booking_requests WHERE id=booking_id RETURNING id INTO direct_id;
+  retry_id:=public.create_booking_request_with_offer('00000000-0000-4000-8000-000000000003','Coffee','online',future_time+interval '1 hour',60,'paid test',150);
+  IF direct_id IS DISTINCT FROM retry_id THEN RAISE EXCEPTION 'Direct-first retry created duplicate'; END IF;
+ END;
  BEGIN
   PERFORM public.create_booking_request_with_offer('00000000-0000-4000-8000-000000000003','Coffee','online',future_time,60,'invalid',0);
   RAISE EXCEPTION 'Zero paid offer unexpectedly accepted';
