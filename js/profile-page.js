@@ -1,3 +1,4 @@
+import {profileQualityReminder,profileQualityFields} from './profile-quality.js?v=20261228-quality-1';
 import {readWithDeadline,isAuthTemporarilyUnavailable} from './read-deadline.js?v=20261226-1';
 import {profileActivityIcon} from './profile-activity-icons.js?v=20261215-1';
 import {requestNewProfileAge} from './age-screening.js?v=20261211-2';
@@ -275,6 +276,7 @@ function syncModeUI(){
  setSectionDisabled('companion-photo-section',!companion);
  setSectionDisabled('companion-bio-section',!companion);
  setSectionDisabled('companion-details-section',!companion);
+ $('interests-quality-tip').hidden=!companion;
  syncRateUI();
  $('publication').hidden=!companion;
  if(!profileSaving)setSaveFeedback('idle');
@@ -309,6 +311,26 @@ function updateSectionTicks(){
   button.setAttribute('aria-label',label+(done?', completed':''));
  });
 }
+function getQualityReminder(){
+ if(!profileLoaded||!savedSectionProfile||!isCompanionKind())return null;
+ return profileQualityReminder(savedSectionProfile,currentDraft(),availableProfileTabs(savedSectionProfile,$('profile_kind').value));
+}
+function updateQualityReminder(){
+ const reminder=$('profile-quality-reminder'),copy=$('profile-quality-copy'),button=$('profile-quality-action');
+ const state=getQualityReminder();
+ reminder.hidden=!state;
+ if(!state){copy.textContent='';button.hidden=true;return;}
+ const text=state.next?state.fields.map(field=>profileQualityFields[field].label).join(' · '):'Save your edited details to keep the updates.';
+ if(copy.textContent!==text)copy.textContent=text;
+ button.hidden=!state.next;
+ if(state.next)button.textContent=profileQualityFields[state.next].action;
+ button.disabled=profileSaving;
+}
+$('profile-quality-action').addEventListener('click',()=>{
+ if(profileSaving||$('fields').disabled)return;
+ const state=getQualityReminder();
+ if(state?.next)revealProfileControl($(state.next));
+});
 function updateCompleteness(){
  const companion=isCompanionKind();
  const values=[
@@ -334,6 +356,7 @@ function updateCompleteness(){
  $('profile-percent').textContent=pct+'%';$('profile-progress-bar').style.width=pct+'%';
  $('profile-progress-copy').textContent=pct===100?'':'Complete the remaining profile details.';
  updateSectionTicks();
+ updateQualityReminder();
 }
 function showSystemInfo(p){
  $('safety-id').textContent=p?.safety_id||'Assigned after first save';
@@ -382,7 +405,7 @@ form.addEventListener('submit',async event=>{
  }
  if(section==='privacy'&&(!draft.adult_confirmed||!draft.boundaries_accepted)){fail('Confirm both safety declarations.','privacy');return;}
  const wasNew=!hadSavedProfile;
- setProfileSaving(true);$('fields').disabled=true;publishing.setBusy(true);updateSectionTicks();
+ setProfileSaving(true);$('fields').disabled=true;publishing.setBusy(true);updateSectionTicks();updateQualityReminder();
  let privateSaved=false,advance=false,saveSucceeded=false;
  try{
   const fresh=await client.auth.getUser();if(isAuthTemporarilyUnavailable(fresh))throw Error('Could not verify your account. Your changes are still here; please try saving again.');if(fresh.error||fresh.data?.user?.id!==user.id)throw Error('Your session ended. Sign in again before saving.');
@@ -465,6 +488,7 @@ form.addEventListener('submit',async event=>{
   setProfileSaving(false);updateSectionTicks();setSaveFeedback(saveSucceeded?'saved':'idle');
   if(advance)showProfileTab(section==='personal'?'companion':'privacy',{record:true,focus:true,resetScroll:true});
   else if($('profile-status').textContent)$('profile-status').focus();
+  updateQualityReminder();
  }
 });
 async function init(){
@@ -531,7 +555,7 @@ async function init(){
     }
     if(isCompanionKind()&&avatarPath)await showPhoto(avatarPath);updateCompleteness();
     publishing.syncMode();updateSectionTicks();
-    $('fields').disabled=false;profileLoaded=true;syncBioModeration();
+    $('fields').disabled=false;profileLoaded=true;syncBioModeration();updateQualityReminder();
     if(kindEnhanced&&(!p||new URLSearchParams(location.search).get('setup')==='1')){
       showProfileTab('personal',{record:false,resetScroll:true});openKindPicker();
       if(new URLSearchParams(location.search).get('setup')==='1'){const url=new URL(location.href);url.searchParams.delete('setup');history.replaceState(history.state,'',url.href);}
