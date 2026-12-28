@@ -11,12 +11,14 @@ CREATE SCHEMA auth;
 CREATE SCHEMA booking_reminder_internal;
 CREATE SCHEMA net;
 CREATE SCHEMA vault;
+CREATE SCHEMA sathivo_rpc_internal;
+CREATE TABLE net._http_response(id bigint primary key,status_code integer,timed_out boolean,error_msg text,created timestamptz default clock_timestamp());
 CREATE TABLE auth.users(id uuid primary key,banned_until timestamptz);
 CREATE TABLE public.booking_requests(id uuid primary key,customer_id uuid,companion_id uuid,status text,requested_for timestamptz,duration_minutes int,created_at timestamptz default now());
 CREATE TABLE public.user_blocks(blocker_id uuid,blocked_id uuid);
 CREATE TABLE public.notifications(id uuid primary key default gen_random_uuid(),user_id uuid,kind text,title text,body text,link text);
 CREATE TABLE booking_reminder_internal.config(id boolean primary key,token_hash text);
-CREATE TABLE booking_reminder_internal.events(booking_id uuid references public.booking_requests(id),stage int check(stage between 1 and 9),target_user_id uuid,notification_id uuid,created_at timestamptz default now(),email_due boolean default false,claimed_at timestamptz,primary key(booking_id,stage));
+CREATE TABLE booking_reminder_internal.events(booking_id uuid references public.booking_requests(id),stage int check(stage between 1 and 9),target_user_id uuid,notification_id uuid,created_at timestamptz default now(),email_due boolean default false,claimed_at timestamptz,finished_at timestamptz,web_push_count int default 0,android_push_count int default 0,primary key(booking_id,stage));
 CREATE TABLE vault.decrypted_secrets(name text,decrypted_secret text);
 INSERT INTO vault.decrypted_secrets VALUES('sathivo_booking_reminder_scheduler_v1',repeat('a',72));
 CREATE TABLE public.fixture_dispatch(id int);
@@ -31,6 +33,8 @@ GRANT SELECT, UPDATE ON booking_reminder_internal.events TO service_role;
 GRANT SELECT (id,customer_id,companion_id,status,created_at) ON public.booking_requests TO service_role;
 GRANT SELECT (blocker_id,blocked_id) ON public.user_blocks TO service_role;
 \ir ../supabase/migrations/20261228075106_restore_booking_reminder_service_schedule_columns.sql
+
+\ir ../supabase/migrations/20261228075948_owner_notification_failure_monitor.sql
 
 -- Simulated launch time only in fixture.
 UPDATE booking_reminder_internal.config SET completion_enabled_at=now()-interval '3 hours';
@@ -65,5 +69,27 @@ END $$;
 RESET ROLE;
 UPDATE booking_reminder_internal.config SET completion_enabled_at=NULL;
 DO $$ BEGIN IF booking_reminder_internal.enqueue_completion()<>0 THEN RAISE EXCEPTION 'Disabled completion queue still ran'; END IF; END $$;
+-- Simulated provider responses, not real network calls.
+INSERT INTO net._http_response(id,status_code) VALUES(1,401);
+INSERT INTO booking_reminder_internal.dispatch_health(request_id,requested_at,result)
+VALUES(2,clock_timestamp()-interval '1 minute','pending'),
+      (3,clock_timestamp()-interval '11 minutes','pending'),
+      (4,clock_timestamp()-interval '1 minute','pending'),
+      (5,clock_timestamp()-interval '15 days','pending');
+INSERT INTO net._http_response(id,status_code) VALUES(2,200);
+SELECT booking_reminder_internal.collect_dispatch_health();
+DO $audit$
+DECLARE s jsonb;
+BEGIN
+ IF NOT EXISTS(SELECT 1 FROM booking_reminder_internal.dispatch_health WHERE request_id=1 AND result='failed' AND http_status=401) THEN RAISE EXCEPTION 'HTTP 401 masked'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM booking_reminder_internal.dispatch_health WHERE request_id=2 AND result='ok' AND http_status=200) THEN RAISE EXCEPTION 'HTTP 200 missing'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM booking_reminder_internal.dispatch_health WHERE request_id=3 AND result='no_response') THEN RAISE EXCEPTION 'Timeout not recorded'; END IF;
+ IF EXISTS(SELECT 1 FROM booking_reminder_internal.dispatch_health WHERE request_id=5) THEN RAISE EXCEPTION 'Retention failed'; END IF;
+ s:=booking_reminder_internal.dispatch_health_summary(clock_timestamp());
+ IF (s#>>'{http_24h,failed}')::int<>2 OR (s#>>'{http_24h,ok}')::int<>1 OR (s->>'http_pending')::int<>1 THEN RAISE EXCEPTION 'Dispatch summary incorrect: %',s; END IF;
+ IF has_table_privilege('authenticated','booking_reminder_internal.dispatch_health','select') OR has_function_privilege('anon','booking_reminder_internal.collect_dispatch_health()','execute') OR has_function_privilege('service_role','booking_reminder_internal.dispatch_health_summary(timestamptz)','execute') THEN RAISE EXCEPTION 'Telemetry exposed'; END IF;
+ IF (SELECT count(*) FROM fixture_dispatch)<>1 THEN RAISE EXCEPTION 'Monitoring sent extra HTTP requests'; END IF;
+END $audit$;
+
 SELECT 'Completion reminder integration: launch cutoff, grace, one-time enqueue and claim, cancellation, blocks, bans and pending compatibility passed' AS result;
 ROLLBACK;

@@ -18,6 +18,45 @@ function card(label,value,note){
  a.append(node('span',label),node('strong',value),node('small',note));
  return a;
 }
+export function dispatchStatus(last){
+ if(!last)return 'Awaiting first response';
+ if(last.result==='ok')return 'HTTP accepted';
+ if(last.result==='failed')return 'HTTP failed';
+ if(last.result==='no_response')return 'No response';
+ if(last.result==='dispatch_error')return 'Dispatch failed';
+ return 'Unknown';
+}
+export function notificationMonitoringCards(data){
+ const cards=[];
+ const push=Array.isArray(data.booking_push_outcomes)?data.booking_push_outcomes:[];
+ if(push.length){
+  const sum=(phase,outcomes,channel)=>push.filter(x=>x.phase===phase&&outcomes.includes(x.outcome)&&(!channel||x.channel===channel)).reduce((total,x)=>total+(Number.isSafeInteger(x.n)&&x.n>=0?x.n:0),0);
+  const split=(phase,outcomes)=>'Web '+countText(sum(phase,outcomes,'web'))+' · Android '+countText(sum(phase,outcomes,'android'));
+  cards.push(
+   ['Push accepted by provider',countText(sum('initial',['sent'])),split('initial',['sent'])+' · not device receipt'],
+   ['Push rejected / unknown',countText(sum('initial',['failed','unknown'])),split('initial',['failed','unknown'])+' · initial attempts'],
+   ['Invalid devices',countText(sum('initial',['invalid'])),split('initial',['invalid'])+' · invalid subscriptions/tokens'],
+   ['No registered device',countText(sum('initial',['no_device'])),split('initial',['no_device'])+' · not a provider failure'],
+   ['Push retries recovered',countText(sum('retry',['sent'])),'Scheduled '+countText(sum('retry',['scheduled']))+' · rejected/unknown '+countText(sum('retry',['failed','unknown']))]
+  );
+ }else cards.push(['Booking / chat push outcomes','—','No new delivery metrics recorded']);
+ const d=data.reminder_dispatch;
+ if(!d||!d.events||!d.http_24h){
+  cards.push(['Reminder monitoring','—','Summary unavailable']);
+  return cards;
+ }
+ const h=d.http_24h,e=d.events,l=d.last;
+ const note=[l?.http_status!=null?'HTTP '+countText(l.http_status):null,l?.completed_at?'Last response '+timeText(l.completed_at)+' IST':null,'Awaiting response '+countText(d.http_pending)].filter(Boolean).join(' · ');
+ cards.push(
+  ['Reminder scheduler',dispatchStatus(l),note],
+  ['Reminder HTTP failures',h.total>0?countText(h.failed):'—',h.total>0?'Of '+countText(h.total)+' tracked requests · collected every 5 min':'No dispatches tracked yet'],
+  ['Reminders waiting',countText(e.waiting),'Eligible to send · processing '+countText(e.processing)],
+  ['Reminders unfinished',countText(e.unfinished),'Claimed more than 5 min ago'],
+  ['Older unclaimed reminders',countText(e.aged_unclaimed),'Not replayed · may be expired or ineligible'],
+  ['Reminders processed',countText(e.processed),'Of '+countText(e.created)+' created · Web accepted '+countText(e.web_accepted)+' · Android accepted '+countText(e.android_accepted)]
+ );
+ return cards;
+}
 const probes={website:'Website',auth:'Auth service',data_api:'Data API / database'};
 function render(data){
  if(!data||!Array.isArray(data.probes)||!Array.isArray(data.jobs)||!data.notifications||timeText(data.generated_at)==='—')throw Error('Invalid health response');
@@ -48,11 +87,7 @@ function render(data){
   card('Extra web push failed',countText(n.extra_web_push_failed),'Recorded by announcement sender'),
   card('Booking emails marked sent',countText(n.booking_emails_marked_sent),'Of '+countText(n.booking_emails_recorded)+' recorded')
  );
- const push=Array.isArray(data.booking_push_outcomes)?data.booking_push_outcomes:[];
- if(push.length){
-  const sum=(phase,outcomes)=>push.filter(x=>x.phase===phase&&outcomes.includes(x.outcome)).reduce((total,x)=>total+(Number.isSafeInteger(x.n)?x.n:0),0);
-  $('health-events').append(card('Push accepted by provider',countText(sum('initial',['sent'])),'Web + Android · initial device attempts'),card('Push rejected / unknown',countText(sum('initial',['failed','unknown'])),'Not confirmed by provider'),card('Push retries recovered',countText(sum('retry',['sent'])),'Of '+countText(sum('retry',['scheduled']))+' scheduled device retries'),card('No registered device',countText(sum('initial',['no_device'])),'Channel events without eligible device'));
- }else $('health-events').append(card('Booking push outcomes','—','No new delivery metrics recorded yet'));
+ $('health-notification-events').replaceChildren(...notificationMonitoringCards(data).map(args=>card(...args)));
  const allowed=['sent','failed','disabled','skipped','pending','queued','error','unknown'];
  const statuses=n.reminder_email_statuses&&typeof n.reminder_email_statuses==='object'?n.reminder_email_statuses:{};
  const statusPairs=allowed.filter(k=>Object.hasOwn(statuses,k)).map(k=>k+': '+countText(statuses[k]));
