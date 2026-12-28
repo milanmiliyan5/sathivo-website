@@ -24,6 +24,13 @@ CREATE FUNCTION net.http_post(url text,headers jsonb,body jsonb,timeout_millisec
 CREATE FUNCTION booking_reminder_internal.enqueue() RETURNS integer LANGUAGE SQL AS $$ SELECT 0 $$;
 INSERT INTO booking_reminder_internal.config VALUES(true,encode(sha256(convert_to(repeat('a',72),'UTF8')),'hex'));
 \ir ../supabase/migrations/20261228074356_booking_completion_reminder.sql
+-- Mirror production's column-level service grants; do not test the worker as the owner.
+GRANT USAGE ON SCHEMA booking_reminder_internal TO service_role;
+GRANT SELECT ON booking_reminder_internal.config TO service_role;
+GRANT SELECT, UPDATE ON booking_reminder_internal.events TO service_role;
+GRANT SELECT (id,customer_id,companion_id,status,created_at) ON public.booking_requests TO service_role;
+GRANT SELECT (blocker_id,blocked_id) ON public.user_blocks TO service_role;
+\ir ../supabase/migrations/20261228075106_restore_booking_reminder_service_schedule_columns.sql
 
 -- Simulated launch time only in fixture.
 UPDATE booking_reminder_internal.config SET completion_enabled_at=now()-interval '3 hours';
@@ -45,7 +52,9 @@ DO $$ BEGIN
  BEGIN PERFORM public.claim_scheduled_booking_reminders(repeat('b',72)); RAISE EXCEPTION 'Invalid token accepted'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 END $$;
 UPDATE public.booking_requests SET status='completed' WHERE id='00000000-0000-4000-8000-000000000012';
+SET LOCAL ROLE service_role;
 DO $$ DECLARE n int; BEGIN
+ IF has_table_privilege('service_role','public.booking_requests','select') THEN RAISE EXCEPTION 'Overbroad service grant'; END IF;
  SELECT count(*) INTO n FROM public.claim_scheduled_booking_reminders(repeat('a',72)); 
  IF n<>2 THEN RAISE EXCEPTION 'Claim did not distinguish completed, expired and pending'; END IF;
  IF NOT EXISTS(SELECT 1 FROM booking_reminder_internal.events WHERE booking_id='00000000-0000-4000-8000-000000000011' AND stage=10 AND claimed_at IS NOT NULL) THEN RAISE EXCEPTION 'Completion not claimed'; END IF;
@@ -53,6 +62,7 @@ DO $$ DECLARE n int; BEGIN
  IF (SELECT count(*) FROM public.claim_scheduled_booking_reminders(repeat('a',72)))<>0 THEN RAISE EXCEPTION 'Duplicate claim'; END IF;
  IF has_function_privilege('authenticated','booking_reminder_internal.enqueue_completion()','execute') OR has_function_privilege('anon','public.claim_scheduled_booking_reminders(text)','execute') THEN RAISE EXCEPTION 'Private scheduler exposed'; END IF;
 END $$;
+RESET ROLE;
 UPDATE booking_reminder_internal.config SET completion_enabled_at=NULL;
 DO $$ BEGIN IF booking_reminder_internal.enqueue_completion()<>0 THEN RAISE EXCEPTION 'Disabled completion queue still ran'; END IF; END $$;
 SELECT 'Completion reminder integration: launch cutoff, grace, one-time enqueue and claim, cancellation, blocks, bans and pending compatibility passed' AS result;
