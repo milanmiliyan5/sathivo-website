@@ -53,7 +53,7 @@ DO $$ BEGIN
 END $$;
 UPDATE public.booking_requests SET status='completed' WHERE id='00000000-0000-4000-8000-000000000012';
 SET LOCAL ROLE service_role;
-DO $ DECLARE n int; BEGIN
+DO $$ DECLARE n int; BEGIN
  IF has_table_privilege('service_role','public.booking_requests','select') THEN RAISE EXCEPTION 'Overbroad service grant'; END IF;
  SELECT count(*) INTO n FROM public.claim_scheduled_booking_reminders(repeat('a',72)); 
  IF n<>2 THEN RAISE EXCEPTION 'Claim did not distinguish completed, expired and pending'; END IF;
@@ -61,7 +61,7 @@ DO $ DECLARE n int; BEGIN
  IF NOT EXISTS(SELECT 1 FROM booking_reminder_internal.events WHERE booking_id='00000000-0000-4000-8000-000000000019' AND stage=1 AND claimed_at IS NOT NULL) THEN RAISE EXCEPTION 'Pending path changed'; END IF;
  IF (SELECT count(*) FROM public.claim_scheduled_booking_reminders(repeat('a',72)))<>0 THEN RAISE EXCEPTION 'Duplicate claim'; END IF;
  IF has_function_privilege('authenticated','booking_reminder_internal.enqueue_completion()','execute') OR has_function_privilege('anon','public.claim_scheduled_booking_reminders(text)','execute') THEN RAISE EXCEPTION 'Private scheduler exposed'; END IF;
-END $;
+END $$;
 RESET ROLE;
 UPDATE booking_reminder_internal.config SET completion_enabled_at=NULL;
 DO $$ BEGIN IF booking_reminder_internal.enqueue_completion()<>0 THEN RAISE EXCEPTION 'Disabled completion queue still ran'; END IF; END $$;
