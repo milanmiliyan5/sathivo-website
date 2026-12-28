@@ -1,3 +1,4 @@
+import {profileQualitySuggestions} from './profile-quality.js?v=20261228-quality-1';
 import {avatarAsset} from './avatar-utils.js?v=20261121-avatars-1';
 import {startFeedbackPrompt,stopFeedbackPrompt} from './feedback-prompt.js?v=20261228-session-1';
 import { authConfig } from './auth-config.js?v=20260926-1';
@@ -296,8 +297,11 @@ async function refreshAccountActions(user,epoch){
   const current=()=>epoch===accountEpoch&&activePanel==='account'&&document.querySelector('#account-email').textContent===(user.email??'');
   try{
     const {data,error}=await appClient.from('member_profiles')
-      .select('display_name,avatar_path,safety_id,gender,adult_confirmed').eq('user_id',user.id).maybeSingle();
+      .select('display_name,avatar_path,safety_id,gender,adult_confirmed,profile_kind,bio,interests,availability').eq('user_id',user.id).maybeSingle();
     if(error||!current())return;
+    const quality=document.querySelector('#account-profile-quality');
+    const suggestions=profileQualitySuggestions(data);
+    if(quality){quality.textContent=suggestions.length?suggestions.length+(suggestions.length===1?' tip':' tips'):'';quality.hidden=!suggestions.length;}
     // Eligibility is authoritative on the server and follows profile changes for all current/future members.
     if(data?.gender==='female'&&data.adult_confirmed===true){try{
       const [gate,campaign]=await Promise.all([appClient.rpc('sathivo_referral_access'),appClient.rpc('sathivo_referral_open')]);
@@ -332,6 +336,7 @@ async function refreshAccountActions(user,epoch){
   }catch{/* Keep initials and the account navigation usable if the profile is unavailable. */}
 }
 function renderAccount(user){
+  const quality=document.querySelector('#account-profile-quality');if(quality){quality.hidden=true;quality.textContent='';}
   const referral=document.querySelector('#private-referral-entry');if(referral)referral.hidden=true;
   // Metadata is display-only; access controls are unchanged.
   const name=typeof user.user_metadata?.display_name==='string'?user.user_metadata.display_name.trim().slice(0,60):'friend';
