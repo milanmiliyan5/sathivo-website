@@ -69,7 +69,7 @@ test('saved companion filter and referrals do not redirect during transient acco
  for(const [error,redirect] of [[{status:500},false],[{name:'AuthSessionMissingError'},true]]){
   const nodes={results:{replaceChildren(){}},status:{},retry:{hidden:true},'page-label':{}},route={href:''};
   const ctx=vm.createContext({savedOnly:true,currentUser:null,client:null,isAuthTemporarilyUnavailable,seq:1,request:1,
-   readVerifiedViewer:async()=>({data:{user:null},error}),$:k=>nodes[k],location:route});
+   readVerifiedViewer:async()=>({data:{user:null},error,temporarilyUnavailable:isAuthTemporarilyUnavailable({error})}),$:k=>nodes[k],location:route});
   await vm.runInContext('(async()=>{'+branch+'})()',ctx);
   assert.equal(Boolean(route.href),redirect);
   if(!redirect){assert.equal(nodes.retry.hidden,false);assert.match(nodes.status.textContent,/Could not verify/);}
@@ -119,7 +119,7 @@ test('viewer verification is independent of route flags and coalesces in-flight 
  const source=read('js/companions-page.js');
  const helper=source.slice(source.indexOf('let viewerReadPending=null;'),source.indexOf('function refreshAccountInBackground('));
  let calls=0,resolve;
- const ctx=vm.createContext({client:null,boundedTask:fn=>Promise.resolve().then(fn),getSathivoClient:async()=>({auth:{getUser:()=>{calls++;return new Promise(r=>{resolve=r})}}})});
+ const ctx=vm.createContext({client:null,isAuthTemporarilyUnavailable,boundedTask:fn=>Promise.resolve().then(fn),getSathivoClient:async()=>({auth:{getUser:()=>{calls++;return new Promise(r=>{resolve=r})}}})});
  vm.runInContext(helper,ctx);
  const requests=vm.runInContext('[readVerifiedViewer(),readVerifiedViewer()]',ctx);
  assert.equal(requests[0],requests[1]);
@@ -130,4 +130,24 @@ test('viewer verification is independent of route flags and coalesces in-flight 
  await tick();assert.equal(calls,2);
  resolve({data:{user:{id:'verified-fixture'}},error:null});
  assert.equal((await next).data.user.id,'verified-fixture');
+});
+
+test('verified viewer identity is classified without any route and fails closed on all auth errors',async()=>{
+ const source=read('js/companions-page.js');
+ const helper=source.slice(source.indexOf('let viewerReadPending=null;'),source.indexOf('function refreshAccountInBackground('));
+ for(const [error,user,expectedUser,unavailable] of [
+  [null,{id:'valid'},'valid',false],
+  [null,null,null,false],
+  [{name:'AuthSessionMissingError'},{id:'stale'},null,false],
+  [{status:401},{id:'stale'},null,false],
+  [{status:500},{id:'stale'},null,true],
+  [{name:'AuthRetryableFetchError',status:0},null,null,true]
+ ]){
+  const ctx=vm.createContext({client:null,isAuthTemporarilyUnavailable,boundedTask:fn=>Promise.resolve().then(fn),
+   getSathivoClient:async()=>({auth:{getUser:async()=>({data:{user},error})}})});
+  vm.runInContext(helper,ctx);
+  const state=await vm.runInContext('readVerifiedViewer()',ctx);
+  assert.equal(state.data.user?.id||null,expectedUser);
+  assert.equal(state.temporarilyUnavailable,unavailable);
+ }
 });

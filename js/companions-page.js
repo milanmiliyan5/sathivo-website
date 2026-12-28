@@ -617,8 +617,8 @@ async function list({fromPagination=false}={}){
   try{
    const auth=await readVerifiedViewer();
    if(seq!==request)return;
-   if(isAuthTemporarilyUnavailable(auth))throw Error('Account verification temporarily unavailable');
-   currentUser=auth.data?.user||null;
+   if(auth.temporarilyUnavailable)throw Error('Account verification temporarily unavailable');
+   currentUser=auth.data.user;
   }catch{
    if(seq!==request)return;
    $('results').replaceChildren();$('status').textContent='Could not verify your account. Please try again.';$('retry').hidden=false;$('page-label').textContent='';return;
@@ -1210,14 +1210,20 @@ async function setupDirectory(){
  $('next').onclick=()=>{if(!$('next').disabled){page++;void list({fromPagination:true});}};
 }
 // Start the same verified account read independently of URL/view selection.
- // Public discovery never awaits this read; private actions consume its result.
+// Public discovery never awaits this read; private actions consume its result.
 let viewerReadPending=null;
 function readVerifiedViewer(){
  if(viewerReadPending)return viewerReadPending;
  const work=(async()=>{
   client=client||await boundedTask(()=>getSathivoClient());
   return await boundedTask(()=>client.auth.getUser());
- })().catch(error=>({data:{user:null},error}));
+ })().catch(error=>({data:{user:null},error})).then(result=>{
+  // Interpret the server result in one place, independently of any URL or
+  // selected filter. A rejected/failed verification never yields an identity.
+  const error=result.error||null;
+  return {data:{user:error?null:(result.data?.user||null)},error,
+   temporarilyUnavailable:isAuthTemporarilyUnavailable(result)};
+ });
  viewerReadPending=work;
  void work.finally(()=>{if(viewerReadPending===work)viewerReadPending=null;});
  return work;
@@ -1229,9 +1235,9 @@ function refreshAccountInBackground(accountRead=null){
  // Never enable a booking form before the viewer's own-listing lookup succeeds.
  void (async()=>{
   try{
-   const {data,error}=await (accountRead||readVerifiedViewer());
-   detailAuthFailed=!!error&&error.name!=='AuthSessionMissingError';
-   currentUser=error?null:(data?.user||null);
+   const {data,temporarilyUnavailable}=await (accountRead||readVerifiedViewer());
+   detailAuthFailed=temporarilyUnavailable;
+   currentUser=data.user;
   }catch{detailAuthFailed=true;currentUser=null;}
   finally{
    detailAuthReady=true;
@@ -1279,8 +1285,8 @@ async function init(){
   if(bookingView){
    // Check the current account before enabling any booking controls.
    const auth=await accountRead;
-   detailAuthFailed=isAuthTemporarilyUnavailable(auth);
-   currentUser=auth.error?null:auth.data?.user||null;
+   detailAuthFailed=auth.temporarilyUnavailable;
+   currentUser=auth.data.user;
    detailAuthReady=true;authStarted=true;
    await detail();return;
   }
@@ -1289,8 +1295,8 @@ async function init(){
    // Saved profiles are private account data. Authenticate before applying
    // the existing saved-only filter; ordinary Explore remains public-first.
    const auth=await accountRead;
-   if(isAuthTemporarilyUnavailable(auth))throw Error('Could not verify your account. Please try again.');
-   currentUser=auth.data?.user||null;
+   if(auth.temporarilyUnavailable)throw Error('Could not verify your account. Please try again.');
+   currentUser=auth.data.user;
    if(!currentUser){location.href='account.html#login';return;}
    await loadFavorites({strict:true});
    authStarted=true;
