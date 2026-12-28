@@ -485,9 +485,10 @@ form.addEventListener('submit',async event=>{
   message((publicationFailed?'Publication not confirmed. ':privateSaved?'Saved details. ':'')+((error.message||'').includes('SATHIVO_BIO_RESTRICTED')?bioModerationMessage:(error.message||'Could not save. Please try again.'))+(publicationFailed?' Review Privacy and save again.':''),true);updateCompleteness();
  }finally{
   $('fields').disabled=false;publishing.setBusy(false);
-  setProfileSaving(false);updateSectionTicks();updateQualityReminder();setSaveFeedback(saveSucceeded?'saved':'idle');
+  setProfileSaving(false);updateSectionTicks();setSaveFeedback(saveSucceeded?'saved':'idle');
   if(advance)showProfileTab(section==='personal'?'companion':'privacy',{record:true,focus:true,resetScroll:true});
   else if($('profile-status').textContent)$('profile-status').focus();
+  updateQualityReminder();
  }
 });
 async function init(){
