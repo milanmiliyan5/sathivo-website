@@ -22,8 +22,9 @@ test('directory is accessible on mobile and does not wait for user login',async(
  assert.match(css,/@media\(max-width:640px\)/);
  const init=source.slice(source.indexOf('async function init(){'),source.indexOf('export async function loadOwnPublicPreview'));
  const publicLoad=init.indexOf('else if(directory)await list()');
- const optionalAuth=init.indexOf('client=await (directory?getSathivoClient()');
- assert.ok(publicLoad>=0 && optionalAuth>publicLoad,'ordinary Explore renders before optional account restoration');
+ const startAuth=init.indexOf('const accountRead=readVerifiedViewer();');
+ const applyAuth=init.indexOf('refreshAccountInBackground(accountRead)');
+ assert.ok(startAuth>=0 && publicLoad>startAuth && applyAuth>publicLoad,'ordinary Explore renders without awaiting optional account restoration');
  assert.match(source,/disclosure\.open=false/);
  assert.match(source,/scrollToDirectoryResults/);
  assert.match(source,/publicClient\.rpc\('browse_public_companions_v3'/);
