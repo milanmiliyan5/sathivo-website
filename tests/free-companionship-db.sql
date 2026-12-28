@@ -96,7 +96,7 @@ end;
 $function$;
 CREATE TRIGGER booking_transition_guard BEFORE UPDATE ON public.booking_requests FOR EACH ROW EXECUTE FUNCTION private.enforce_booking_transition();
 \ir ../backend/free-companionship-staged.sql
-\ir ../backend/booking-duplicate-guard-staged.sql
+\ir ../supabase/migrations/20261228073520_guard_exact_direct_booking_duplicates.sql
 CREATE TRIGGER a_sathivo_canonical_listing_hourly_rate BEFORE INSERT OR UPDATE OF hourly_rate,published ON public.companion_listings FOR EACH ROW EXECUTE FUNCTION private.sathivo_canonical_listing_hourly_rate();
 CREATE TRIGGER companion_listing_rate_guard BEFORE INSERT OR UPDATE OF published,hourly_rate ON public.companion_listings FOR EACH ROW EXECUTE FUNCTION private.enforce_companion_listing_rate();
 CREATE TRIGGER sathivo_saved_hourly_rate_member_sync AFTER UPDATE OF hourly_rate,profile_kind ON public.member_profiles FOR EACH ROW EXECUTE FUNCTION private.sathivo_sync_saved_hourly_rate();
