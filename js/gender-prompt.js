@@ -1,4 +1,4 @@
-import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
+import {getSathivoClient} from './supabase-client.js?v=20261228-session-1';
 let checking=false,completedFor=null,dialog=null,activeUser=null,client;
 const labels=Object.freeze({male:'Male',female:'Female',other:'Other'});
 function closePrompt(){if(dialog){dialog.close();dialog.remove();dialog=null;}}

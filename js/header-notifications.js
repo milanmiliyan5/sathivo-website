@@ -1,8 +1,8 @@
 import {navigationUser,unreadChatCount} from './navigation-reads.js?v=20261227-expiry-1';
 import {importantNotificationQuery} from './notification-feed.js?v=20261126-notify-compact-1';
 import {createRefreshQueue} from './refresh-queue.js?v=20261118-1';
-import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
-import './incoming-booking-popup.js?v=20261227-expiry-1';
+import {getSathivoClient} from './supabase-client.js?v=20261228-session-1';
+import './incoming-booking-popup.js?v=20261228-session-1';
 import {createIncomingVideoAlert} from './incoming-video-alert.js?v=20261219-video-notify-1';
 
 function addBadge(link,kind){
@@ -44,7 +44,7 @@ async function init(){
   const user=u.data.user;
   if(!user)return;
   // Delayed, once-per-new-listing popup for signed-in users with a saved location.
-  void import('./nearby-discovery.js?v=20261203-visible-1').catch(()=>{});
+  void import('./nearby-discovery.js?v=20261228-session-1').catch(()=>{});
   mobileNotificationShortcut();
   const notificationLinks=[...document.querySelectorAll('a[href="notifications.html"]')]
    .filter(a=>!a.closest('.mobile-bottom-nav'));

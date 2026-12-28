@@ -1,3 +1,4 @@
+import {assertVersionedAsset} from './versioned-asset.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -27,8 +28,8 @@ test('DB acknowledgement is owner-only, with no client direct writes',async()=>{
 test('every major signed-in site page includes thank-you UI and preserves warning',async()=>{
  for(const p of ['index.html','account.html','companions.html','companion.html','profile.html','bookings.html','requests.html','chats.html','chat.html','notifications.html']){
   const s=await read(p);
-  assert.match(s,/js\/safety-thanks-popup\.js\?v=20261124-thanks-1/);
+  assertVersionedAsset(s,'js/safety-thanks-popup.js','20261124');
   assert.match(s,/safety-thanks-popup\.css\?v=20261124-thanks-1/);
-  assert.match(s,/js\/policy-warning-gate\.js\?v=20261124-1/);
+  assertVersionedAsset(s,'js/policy-warning-gate.js','20261124');
  }
 });

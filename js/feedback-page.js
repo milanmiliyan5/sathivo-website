@@ -1,7 +1,7 @@
 import {bindFeedbackThanks} from './feedback-thanks.js?v=20261119-1';
 import {bindFeedbackRating} from './feedback-rating.js?v=20261119-stars-1';
-import {recordFeedbackSubmitted} from './feedback-prompt.js?v=20261119-feedback-1';
-import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
+import {recordFeedbackSubmitted} from './feedback-prompt.js?v=20261228-session-1';
+import {getSathivoClient} from './supabase-client.js?v=20261228-session-1';
 const $=id=>document.getElementById(id);
 let client,feedbackUser;
 const showThanks=bindFeedbackThanks($('feedback-thanks'));

@@ -1,3 +1,4 @@
+import {assertVersionedAsset} from './versioned-asset.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
@@ -33,5 +34,5 @@ test('every public page using visitor Presence loads rate-safe code',async()=>{
 });
 
 test('primary pages load visibility-aware tracking',async()=>{
- for(const file of ['index.html','companions.html','companion.html','account.html'])assert.ok((await read(file)).includes('js/site-presence.js?v=20261216-public-referral-1'),file);
+ for(const file of ['index.html','companions.html','companion.html','account.html'])assertVersionedAsset(await read(file),'js/site-presence.js','20261216');
 });

@@ -1,5 +1,6 @@
+import {isAuthTemporarilyUnavailable} from './read-deadline.js?v=20261226-1';
 import {renderPublicRewards} from './referrals-public.js?v=20261217-premium-2';
-import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
+import {getSathivoClient} from './supabase-client.js?v=20261228-session-1';
 const $=id=>document.getElementById(id);let client,busy=false,testMode=false,canInvite=false,refreshing=false,demoAvailable=0,demoMinimum=25;
 const money=n=>'₹'+Number(n||0).toLocaleString('en-IN');
 const message=t=>$('ref-status').textContent=t;
@@ -24,4 +25,4 @@ const shareText=()=> 'Join the Sathivo private signup test. No real rewards: '+$
 $('ref-copy').onclick=()=>void copy($('ref-link').value);$('ref-instagram').onclick=()=>void copy(shareText());$('ref-whatsapp').onclick=()=>{if(testMode&&canInvite&&$('ref-link').value)window.open('https://wa.me/?text='+encodeURIComponent(shareText()),'_blank','noopener,noreferrer');};$('ref-share').onclick=async()=>{if(!testMode||!canInvite||!$('ref-link').value)return;if(navigator.share){try{await navigator.share({title:'Sathivo private test',text:shareText()});}catch{}}else void copy(shareText());};
 async function simulate(action){if(busy||!testMode)return false;busy=true;try{const {error}=await client.rpc('sathivo_referral_preview_action',{p_action:action});if(error)throw error;await refresh();$('ref-test-status').textContent='Test updated.';return true;}catch{$('ref-test-status').textContent='Test action failed. Please try again.';return false;}finally{busy=false;}}
 $('ref-test-advance').onclick=()=>void simulate('advance');$('ref-test-reset').onclick=()=>{if(confirm('Reset simulated rewards?'))void simulate('reset');};
-try{client=await getSathivoClient();const {data}=await client.auth.getUser();if(!data.user)location.replace('account.html#login');else{await refresh();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!busy)void refresh().catch(()=>{});});}}catch{message('Referral rewards are currently unavailable.');}
+try{client=await getSathivoClient();const identity=await client.auth.getUser();if(isAuthTemporarilyUnavailable(identity))throw Error('Account verification temporarily unavailable');if(!identity.data?.user)location.replace('account.html#login');else{await refresh();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!busy)void refresh().catch(()=>{});});}}catch{message('Referral rewards are currently unavailable.');}

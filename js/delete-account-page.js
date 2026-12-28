@@ -1,4 +1,5 @@
-import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
+import {isAuthTemporarilyUnavailable} from './read-deadline.js?v=20261226-1';
+import {getSathivoClient} from './supabase-client.js?v=20261228-session-1';
 const $=id=>document.getElementById(id);
 let client,user,busy=false,codeSent=false,nextCodeAt=0,sendingCode=false,codeTimer=null,codeNotice,codeCountdown;
 function initCodeFeedback(){
@@ -49,7 +50,9 @@ function status(message,tone='info'){const n=$('delete-status');n.textContent=me
 async function init(){
   
   client=await getSathivoClient();
-  const res=await client.auth.getUser();user=res.data.user||null;
+  const res=await client.auth.getUser();
+  if(isAuthTemporarilyUnavailable(res))throw Error('Could not verify your account. Refresh to try again.');
+  user=res.data?.user||null;
   if(!user?.email){$('delete-signed-out').hidden=false;status('Sign in to delete your Sathivo account.');return}
   $('delete-email').textContent=user.email;$('delete-form').hidden=false;const providers=user.app_metadata?.providers??[];if(user.app_metadata?.provider==='google'||providers.includes('google'))$('delete-method').value='code';initCodeFeedback();updateMethod();$('delete-method').addEventListener('change',updateMethod);$('delete-send-code').addEventListener('click',sendCode);status('Verify your identity and confirm deletion below.');
   $('delete-form').addEventListener('submit',submit);
@@ -78,4 +81,4 @@ async function submit(event){
     form.hidden=true;status('Your Sathivo account has been permanently deleted.','success');
   }catch(error){status(error?.message||'Could not delete the account. Please try again or contact support.','error');button.disabled=false}finally{busy=false;$('delete-method').disabled=false;refreshCodeButton();$('delete-code').value='';$('delete-password').value='';}
 }
-void init();
+void init().catch(()=>status('Could not verify your account. Refresh to try again.','error'));

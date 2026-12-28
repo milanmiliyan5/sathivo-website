@@ -1,7 +1,7 @@
 import {scheduleBookingDeadline} from './booking-expiry.js?v=20261227-1';
 import {navigationUser,pendingBookingCount} from './navigation-reads.js?v=20261227-expiry-1';
 import {createRefreshQueue} from './refresh-queue.js?v=20261118-1';
-import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
+import {getSathivoClient} from './supabase-client.js?v=20261228-session-1';
 function placeIndicator(){
  const host=document.querySelector('.site-header .container');if(!host)return null;
  let link=host.querySelector('.desktop-header-links a[href="requests.html"],#navigation a[href="requests.html"]');

@@ -1,5 +1,5 @@
 // Website-only profile review reminder. Recipients are selected by existing RLS-protected notices.
-import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
+import {getSathivoClient} from './supabase-client.js?v=20261228-session-1';
 import {classifyBio} from './bio-moderation.js?v=20261210-2';
 export const campaigns=['profile-safety-dec10:explicit','profile-safety-dec10:correction','profile-safety-dec10:clarify'];
 export const reminderInterval=86400000;

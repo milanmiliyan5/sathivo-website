@@ -1,5 +1,5 @@
 // One-time Sathivo Trust & Safety thanks. Recipients are controlled server-side by RLS.
-import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
+import {getSathivoClient} from './supabase-client.js?v=20261228-session-1';
 let client,dialog=null,checking=false,timer=null;
 function select(q,root=document){return root.querySelector(q)}
 function schedule(delay=650){

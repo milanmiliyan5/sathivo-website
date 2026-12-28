@@ -8,7 +8,7 @@ const operations = new Map([
 ]);
 const emailOperations = new Set(['signup', 'resend_signup', 'request_recovery']);
 
-export function createAuthFetch({ supabaseUrl, fetchImpl = fetch, report = () => {}, onSendRateLimit = () => {}, clock = Date.now }) {
+export function createAuthFetch({ supabaseUrl, fetchImpl = fetch, report = () => {}, onSendRateLimit = () => {}, clock = Date.now, wait = ms => new Promise(resolve => setTimeout(resolve, ms)) }) {
   const origin = new URL(supabaseUrl).origin;
   const notify = (callback, value) => { try { callback(value); } catch { /* Diagnostics must never affect Auth. */ } };
   return async (input, init) => {
@@ -24,6 +24,21 @@ export function createAuthFetch({ supabaseUrl, fetchImpl = fetch, report = () =>
       throw error;
     }
     if (operation) notify(report, { operation, status: response.status });
+    // A 500 during verified user lookup is sometimes a transient Auth timeout.
+    // Retry exactly once, and only this idempotent GET. Never replay password,
+    // refresh-token, OTP, sign-out, or account update requests.
+    const method = String(init?.method ?? (typeof input === 'object' ? input?.method : undefined) ?? 'GET').toUpperCase();
+    const signal = init?.signal ?? (typeof input === 'object' ? input?.signal : undefined);
+    if (operation === 'account' && method === 'GET' && response.status === 500 && !signal?.aborted) {
+      await wait(250);
+      if (!signal?.aborted) {
+        // Leave the first response intact if the request was cancelled while waiting.
+        try { void response.body?.cancel().catch(() => {}); } catch {}
+        try { response = await fetchImpl(input, init); }
+        catch (error) { notify(report, { operation, status: 0 }); throw error; }
+        notify(report, { operation, status: response.status });
+      }
+    }
     if (response.status === 429 && emailOperations.has(operation)) {
       // Read only the retry interval; preserve the entire response for the SDK.
       const retry = response.headers.get('Retry-After');

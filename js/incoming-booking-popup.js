@@ -1,6 +1,6 @@
 /* Sathivo incoming booking reminders — UI only. Never changes booking status.
  * Session-level X / Maybe later; per-booking Don't show again persists in Supabase. */
-import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
+import {getSathivoClient} from './supabase-client.js?v=20261228-session-1';
 import {withCurrentBookingNames} from './booking-name-sync.js?v=20261030-1';
 
 const sessionPrefix='sathivo:incoming-popup:v1:';

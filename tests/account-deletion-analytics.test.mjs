@@ -1,3 +1,4 @@
+import {assertVersionedAsset} from './versioned-asset.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -24,7 +25,7 @@ test('owner deletion section loads on click, hash navigation and direct links wi
  assert.match(page,/sectionLoader\.request\(key,\{force:key==='deletions'&&prior!==section\}\)/);
  assert.match(page,/window\.addEventListener\('hashchange',routeHash\)/);
  assert.match(page,/routeHash\(\);\s*await overview/);
- assert.match(html,/js\/admin-page\.js\?v=20261228-notify-health-1/);
+ assertVersionedAsset(html,'js/admin-page.js','20261228');
 });
 test('deletion history denies uninitialized loads, coalesces concurrent loads and retries after failure',async()=>{
  const old=globalThis.document, nodes=new Map();

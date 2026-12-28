@@ -78,7 +78,7 @@ async function attempt(){
  if(!canShow(document,location)){retry();return;}
  working=true;
  try{
-  const {getSathivoClient}=await import('./supabase-client.js?v=20261025-polish-1');
+  const {getSathivoClient}=await import('./supabase-client.js?v=20261228-session-1');
   const client=await getSathivoClient();
   const {data,error}=await client.auth.getSession();
   if(error)throw error;

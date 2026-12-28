@@ -1,8 +1,9 @@
+import {isAuthTemporarilyUnavailable} from './read-deadline.js?v=20261226-1';
 import {sealExploreState,openExploreState} from './explore-return-state.js?v=20261226-1';
-import {loadSignedListingPhoto} from './signed-listing-photo.js?v=20261203-visible-1';
+import {loadSignedListingPhoto} from './signed-listing-photo.js?v=20261228-session-1';
 import {signListingPhoto} from './listing-photo-signing.js?v=20261226-batch-1';
 import {experienceCategoryGroups,experienceLabel,experienceSafetyNote,experienceVisual,meetingModeVisual} from './experience-categories.js?v=20261123-pastels-1';
-import {getSathivoClient,getSathivoPublicClient} from './supabase-client.js?v=20261025-polish-1';
+import {getSathivoClient,getSathivoPublicClient} from './supabase-client.js?v=20261228-session-1';
 import {sendBookingPush} from './push-events.js?v=20261004-1';
 import {avatarAsset} from './avatar-utils.js?v=20261121-avatars-1';
 import {openSafetyReport,confirmSafetyBlock} from './safety-actions.js?v=20261211-report-guard-1';
@@ -617,8 +618,12 @@ async function list({fromPagination=false}={}){
    client=client||await getSathivoClient();
    const auth=await client.auth.getUser();
    if(seq!==request)return;
-   currentUser=auth.error?null:auth.data?.user||null;
-  }catch{if(seq!==request)return;}
+   if(isAuthTemporarilyUnavailable(auth))throw Error('Account verification temporarily unavailable');
+   currentUser=auth.data?.user||null;
+  }catch{
+   if(seq!==request)return;
+   $('results').replaceChildren();$('status').textContent='Could not verify your account. Please try again.';$('retry').hidden=false;$('page-label').textContent='';return;
+  }
   if(!currentUser){location.href='account.html#login';return;}
  }
  if(savedOnly&&!favoritesLoaded){
@@ -804,7 +809,7 @@ function bookingForm(r,access='checking'){
   b.disabled=true;status.textContent='Sending request…';
   try{const iso=chosen.toISOString();const offerRate=free?0:Number(offer.value);
    if(!free&&(offer.value.trim()===''||!Number.isInteger(offerRate)||offerRate<1||offerRate>100000)){status.textContent='Enter a valid hourly offer between ₹1 and ₹1,00,000.';offer.focus();b.disabled=false;return}
-   const identity=await client.auth.getUser();if(identity.error||identity.data?.user?.id!==bookingOwner)throw Error('Sign in again before sending this request.');
+   const identity=await client.auth.getUser();if(isAuthTemporarilyUnavailable(identity))throw Error('Could not verify your account. Please try again.');if(identity.error||identity.data?.user?.id!==bookingOwner)throw Error('Sign in again before sending this request.');
    const {data,error}=await client.rpc('create_booking_request_with_offer',{p_companion_public_id:r.public_id,p_category:category.value,p_meeting_mode:mode.value,p_requested_for:iso,p_duration_minutes:Number(duration.value),p_note:note.value.trim(),p_offer_hourly_rate:offerRate});if(error)throw error;if(!data)throw Error('Booking confirmation unavailable. Check your bookings before retrying.');status.textContent='Request sent. Notifying the companion…';await sendBookingPush(client,data,'request');status.textContent='Request sent. Opening your bookings…';location.href='bookings.html?id='+encodeURIComponent(data)+'&booked=1'
   }catch(err){status.textContent=err.message||'Could not send request.';b.disabled=false;}
  };
@@ -1271,7 +1276,7 @@ async function init(){
    // the existing saved-only filter; ordinary Explore remains public-first.
    client=await getSathivoClient();
    const auth=await client.auth.getUser();
-   if(auth.error)throw Error('Could not restore your account. Please sign in and retry.');
+   if(isAuthTemporarilyUnavailable(auth))throw Error('Could not verify your account. Please try again.');
    currentUser=auth.data?.user||null;
    if(!currentUser){location.href='account.html#login';return;}
    await loadFavorites({strict:true});
@@ -1300,6 +1305,7 @@ async function init(){
 export async function loadOwnPublicPreview(accountClient,expectedUserId){
  const identity=await accountClient.auth.getUser();
  const owner=identity.data?.user;
+ if(isAuthTemporarilyUnavailable(identity))throw Error('Could not verify your account. Please try again.');
  if(identity.error||!owner?.email_confirmed_at||owner.id!==expectedUserId)
   throw Error('Sign in again to preview your profile.');
  // Use the authenticated client only to identify the owner's listing.

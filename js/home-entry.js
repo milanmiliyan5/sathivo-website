@@ -1,4 +1,4 @@
-import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
+import {getSathivoClient} from './supabase-client.js?v=20261228-session-1';
 import {authConfig} from './auth-config.js?v=20260926-1';
 
 // Profile routing is UX only: existing auth and database access rules remain authoritative.
