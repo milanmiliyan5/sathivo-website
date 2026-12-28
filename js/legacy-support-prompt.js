@@ -1,4 +1,4 @@
-import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
+import {getSathivoClient} from './supabase-client.js?v=20261228-session-1';
 
 // Website homepage only. The server holds a fixed snapshot of legacy supporters.
 // An explicit preference (including anonymous or hidden) permanently suppresses this campaign.

@@ -1,3 +1,4 @@
+import {assertVersionedAsset} from './versioned-asset.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -14,7 +15,7 @@ test('Support photo notice is owner scoped, persisted and never emails or broadc
  assert.doesNotMatch(s,/sendEmail|functions\.invoke|localStorage|sessionStorage/);
 });
 test('Support notice is included on entry pages and photo link opens Personal section',async()=>{
- for(const p of ["index.html","account.html","companions.html","companion.html","profile.html","bookings.html","requests.html","chats.html","chat.html","notifications.html"])assert.match(await read(p),/js\/support-photo-popup\.js\?v=20261126-1/);
+ for(const p of ["index.html","account.html","companions.html","companion.html","profile.html","bookings.html","requests.html","chats.html","chat.html","notifications.html"])assertVersionedAsset(await read(p),'js/support-photo-popup.js','20261126');
  const s=await read('js/profile-page.js');
  assert.match(s,/location\.hash!==\x27#companion-photo-section\x27/);
  assert.match(s,/showProfileTab\('personal',\{record:false\}\);profileScroll\.cancel\(\)/);

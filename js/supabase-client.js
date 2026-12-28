@@ -1,5 +1,5 @@
 import {authConfig} from './auth-config.js?v=20260926-1';
-import {createAuthFetch} from './auth-transport.js?v=20260926-1';
+import {createAuthFetch} from './auth-transport.js?v=20261228-session-1';
 
 let sdkPromise=null;
 let sharedClient=null;

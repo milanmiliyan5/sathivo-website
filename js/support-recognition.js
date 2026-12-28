@@ -1,4 +1,4 @@
-import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
+import {getSathivoClient} from './supabase-client.js?v=20261228-session-1';
 const panel=document.getElementById('support-recognition');
 if(panel){
  const choice=document.getElementById('support-recognition-choice'),hide=document.getElementById('support-recognition-hide'),status=document.getElementById('support-recognition-status'),note=document.getElementById('support-recognition-note');

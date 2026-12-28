@@ -1,3 +1,4 @@
+import {assertVersionedAsset} from './versioned-asset.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
@@ -26,12 +27,12 @@ test('every public page using visitor Presence loads rate-safe code',async()=>{
     assert.doesNotMatch(src,/js\/site-presence\.js\?v=20261025-tracking-1/);
     if(src.includes('js/site-presence.js')){
       included++;
-      assert.match(src,/js\/site-presence\.js\?v=(?:20261129-referral-activity-1|20261203-visible-1|20261216-public-referral-1)/);
+      assertVersionedAsset(src,'js/site-presence.js','20261129');
     }
   }
   assert.ok(included>10,'visitor Presence must remain active on the website');
 });
 
 test('primary pages load visibility-aware tracking',async()=>{
- for(const file of ['index.html','companions.html','companion.html','account.html'])assert.ok((await read(file)).includes('js/site-presence.js?v=20261216-public-referral-1'),file);
+ for(const file of ['index.html','companions.html','companion.html','account.html'])assertVersionedAsset(await read(file),'js/site-presence.js','20261216');
 });

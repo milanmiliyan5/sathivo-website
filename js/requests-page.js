@@ -3,10 +3,10 @@ import {readWithDeadline,isAuthTemporarilyUnavailable} from './read-deadline.js?
 import {createCustomerProfileButton,createRequestProfileShareButton,closeRequestProfileDialog} from './request-customer-profile.js?v=20261217-1';
 import {showCompletedBookingRating} from './booking-rating-dialog.js?v=20261122-1';
 import {renderBookingProgress,renderCompactRates,renderCompactPaymentNote} from './booking-progress.js?v=20261216-free-rate-1';
-import {offerCompletionFeedback} from './feedback-prompt.js?v=20261119-feedback-1';
+import {offerCompletionFeedback} from './feedback-prompt.js?v=20261228-session-1';
 import {confirmCompletion,appendRecoveryControls,runRecovery,completionState,completionLabel,submitCompletion} from './booking-recovery.js?v=20261124-companion-completion-1';
 import {withCurrentBookingNames} from './booking-name-sync.js?v=20261030-1-read-1';
-import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
+import {getSathivoClient} from './supabase-client.js?v=20261228-session-1';
 import {sendBookingPush} from './push-events.js?v=20261004-1';
 import {askCancellationReason,cancellationLabel} from './booking-cancel.js?v=20261006-1';
 const $=id=>document.getElementById(id);let client,user,rows=[],view=null,channel,reviewedBookings=new Set(),reviewLookupOk=false,ratingPromptOpen=false;

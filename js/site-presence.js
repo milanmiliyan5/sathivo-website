@@ -1,4 +1,4 @@
-import {getSathivoClient,getSathivoPublicClient} from './supabase-client.js?v=20261025-polish-1';
+import {getSathivoClient,getSathivoPublicClient} from './supabase-client.js?v=20261228-session-1';
 
 function browserKey(){
   const storageKey='sathivo.presence.browser.v1';

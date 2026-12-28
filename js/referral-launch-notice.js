@@ -1,4 +1,4 @@
-import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
+import {getSathivoClient} from './supabase-client.js?v=20261228-session-1';
 import {canShowActivityAnnouncement} from './activity-update-announcement-policy.js?v=20261122-1';
 export const REFERRAL_NOTICE_TITLE='Invite & Earn is now live!';
 export const REFERRAL_NOTICE_LINK='referrals.html';

@@ -34,7 +34,7 @@ async function harness({storage=new Map(),search='',state=null,scroll=0}={}){
  });
  vm.runInContext(source.slice(source.indexOf('const publicReads=new Map();'),source.indexOf('const locationCacheKey=')),ctx);
  vm.runInContext(source.slice(source.indexOf('function scrollToDirectoryResults('),source.indexOf('function bookingForm(')),ctx);
- vm.runInContext(source.slice(source.indexOf('async function setupDirectory(){'),source.indexOf('function refreshAccountInBackground()')),ctx);
+ vm.runInContext(source.slice(source.indexOf('async function setupDirectory(){'),source.indexOf('let viewerReadPending=null;')),ctx);
  await ctx.setupDirectory();
  const change=(id,value)=>{$(id).value=value;$('filters').onchange({target:$(id)});};
  const apply=()=>$('filters').onsubmit({preventDefault(){}});

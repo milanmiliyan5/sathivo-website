@@ -8,7 +8,7 @@ import {experienceCategoryGroups,experienceCategories,experienceLabel,experience
 import { setupPublishing,publicationProblem } from './listing-publish.js?v=20261216-free-rate-staged-1';
 import {districtsByState,statesAndUTs} from './india-districts.js?v=20261015-1';
 import { authConfig } from './auth-config.js?v=20260926-1';
-import { getSathivoClient } from './supabase-client.js?v=20261025-polish-1';
+import { getSathivoClient } from './supabase-client.js?v=20261228-session-1';
 import { avatarOptions, avatarMarker, avatarAsset, isBuiltinAvatar } from './avatar-utils.js?v=20261121-avatars-1';
 import { compressImageFile } from './image-compress.js?v=20261126-safari-photo-1';
 const $ = id => document.getElementById(id);
@@ -385,7 +385,7 @@ form.addEventListener('submit',async event=>{
  setProfileSaving(true);$('fields').disabled=true;publishing.setBusy(true);updateSectionTicks();
  let privateSaved=false,advance=false,saveSucceeded=false;
  try{
-  const fresh=await client.auth.getUser();if(fresh.error||fresh.data.user?.id!==user.id)throw Error('Your session ended. Sign in again before saving.');
+  const fresh=await client.auth.getUser();if(isAuthTemporarilyUnavailable(fresh))throw Error('Could not verify your account. Your changes are still here; please try saving again.');if(fresh.error||fresh.data?.user?.id!==user.id)throw Error('Your session ended. Sign in again before saving.');
   // Only Privacy changes visibility. Existing public cards can refresh saved details.
   const final=section==='privacy'||!companion;
   const file=section==='personal'&&companion?$('photo').files[0]:null;

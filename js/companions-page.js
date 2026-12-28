@@ -1,8 +1,9 @@
+import {isAuthTemporarilyUnavailable} from './read-deadline.js?v=20261226-1';
 import {sealExploreState,openExploreState} from './explore-return-state.js?v=20261226-1';
-import {loadSignedListingPhoto} from './signed-listing-photo.js?v=20261203-visible-1';
+import {loadSignedListingPhoto} from './signed-listing-photo.js?v=20261228-session-1';
 import {signListingPhoto} from './listing-photo-signing.js?v=20261226-batch-1';
 import {experienceCategoryGroups,experienceLabel,experienceSafetyNote,experienceVisual,meetingModeVisual} from './experience-categories.js?v=20261123-pastels-1';
-import {getSathivoClient,getSathivoPublicClient} from './supabase-client.js?v=20261025-polish-1';
+import {getSathivoClient,getSathivoPublicClient} from './supabase-client.js?v=20261228-session-1';
 import {sendBookingPush} from './push-events.js?v=20261004-1';
 import {avatarAsset} from './avatar-utils.js?v=20261121-avatars-1';
 import {openSafetyReport,confirmSafetyBlock} from './safety-actions.js?v=20261211-report-guard-1';
@@ -614,11 +615,14 @@ async function list({fromPagination=false}={}){
  const savedOnly=savedView||selected.saved;
  if(savedOnly&&!currentUser){
   try{
-   client=client||await getSathivoClient();
-   const auth=await client.auth.getUser();
+   const auth=await readVerifiedViewer();
    if(seq!==request)return;
-   currentUser=auth.error?null:auth.data?.user||null;
-  }catch{if(seq!==request)return;}
+   if(auth.temporarilyUnavailable)throw Error('Account verification temporarily unavailable');
+   currentUser=auth.data.user;
+  }catch{
+   if(seq!==request)return;
+   $('results').replaceChildren();$('status').textContent='Could not verify your account. Please try again.';$('retry').hidden=false;$('page-label').textContent='';return;
+  }
   if(!currentUser){location.href='account.html#login';return;}
  }
  if(savedOnly&&!favoritesLoaded){
@@ -804,7 +808,7 @@ function bookingForm(r,access='checking'){
   b.disabled=true;status.textContent='Sending request…';
   try{const iso=chosen.toISOString();const offerRate=free?0:Number(offer.value);
    if(!free&&(offer.value.trim()===''||!Number.isInteger(offerRate)||offerRate<1||offerRate>100000)){status.textContent='Enter a valid hourly offer between ₹1 and ₹1,00,000.';offer.focus();b.disabled=false;return}
-   const identity=await client.auth.getUser();if(identity.error||identity.data?.user?.id!==bookingOwner)throw Error('Sign in again before sending this request.');
+   const identity=await client.auth.getUser();if(isAuthTemporarilyUnavailable(identity))throw Error('Could not verify your account. Please try again.');if(identity.error||identity.data?.user?.id!==bookingOwner)throw Error('Sign in again before sending this request.');
    const {data,error}=await client.rpc('create_booking_request_with_offer',{p_companion_public_id:r.public_id,p_category:category.value,p_meeting_mode:mode.value,p_requested_for:iso,p_duration_minutes:Number(duration.value),p_note:note.value.trim(),p_offer_hourly_rate:offerRate});if(error)throw error;if(!data)throw Error('Booking confirmation unavailable. Check your bookings before retrying.');status.textContent='Request sent. Notifying the companion…';await sendBookingPush(client,data,'request');status.textContent='Request sent. Opening your bookings…';location.href='bookings.html?id='+encodeURIComponent(data)+'&booked=1'
   }catch(err){status.textContent=err.message||'Could not send request.';b.disabled=false;}
  };
@@ -1205,16 +1209,35 @@ async function setupDirectory(){
  $('previous').onclick=()=>{if(page>0&&!$('previous').disabled){page--;void list({fromPagination:true});}};
  $('next').onclick=()=>{if(!$('next').disabled){page++;void list({fromPagination:true});}};
 }
-function refreshAccountInBackground(){
+// Start the same verified account read independently of URL/view selection.
+// Public discovery never awaits this read; private actions consume its result.
+let viewerReadPending=null;
+function readVerifiedViewer(){
+ if(viewerReadPending)return viewerReadPending;
+ const work=(async()=>{
+  client=client||await boundedTask(()=>getSathivoClient());
+  return await boundedTask(()=>client.auth.getUser());
+ })().catch(error=>({data:{user:null},error})).then(result=>{
+  // Interpret the server result in one place, independently of any URL or
+  // selected filter. A rejected/failed verification never yields an identity.
+  const error=result.error||null;
+  return {data:{user:error?null:(result.data?.user||null)},error,
+   temporarilyUnavailable:isAuthTemporarilyUnavailable(result)};
+ });
+ viewerReadPending=work;
+ void work.finally(()=>{if(viewerReadPending===work)viewerReadPending=null;});
+ return work;
+}
+function refreshAccountInBackground(accountRead=null){
  if(authStarted)return;
  authStarted=true;
  // Keep public details readable while account ownership is checked.
  // Never enable a booking form before the viewer's own-listing lookup succeeds.
  void (async()=>{
   try{
-   const {data,error}=await (!directory?boundedTask(()=>client.auth.getUser()):client.auth.getUser());
-   detailAuthFailed=!!error&&error.name!=='AuthSessionMissingError';
-   currentUser=error?null:(data?.user||null);
+   const {data,temporarilyUnavailable}=await (accountRead||readVerifiedViewer());
+   detailAuthFailed=temporarilyUnavailable;
+   currentUser=data.user;
   }catch{detailAuthFailed=true;currentUser=null;}
   finally{
    detailAuthReady=true;
@@ -1249,6 +1272,9 @@ async function init(){
   // Public data uses its own isolated anonymous client, never the user's
   // potentially expired browser session.
   publicClient=await boundedTask(()=>getSathivoPublicClient());
+  // Always initiate verified identity separately. URL parameters select UI
+  // only; a public profile/list renders without waiting for account services.
+  const accountRead=readVerifiedViewer();
   // Public listings must not wait for a possibly expired account session.
   // The public client uses its own anonymous, non-persistent auth state.
   try{if(directory)await loadPublicLocations();}
@@ -1258,10 +1284,9 @@ async function init(){
   }
   if(bookingView){
    // Check the current account before enabling any booking controls.
-   client=await boundedTask(()=>getSathivoClient());
-   const auth=await boundedTask(()=>client.auth.getUser());
-   detailAuthFailed=!!auth.error&&auth.error.name!=='AuthSessionMissingError';
-   currentUser=auth.error?null:auth.data?.user||null;
+   const auth=await accountRead;
+   detailAuthFailed=auth.temporarilyUnavailable;
+   currentUser=auth.data.user;
    detailAuthReady=true;authStarted=true;
    await detail();return;
   }
@@ -1269,10 +1294,9 @@ async function init(){
   if(savedView||(directory&&appliedFilters?.saved)){
    // Saved profiles are private account data. Authenticate before applying
    // the existing saved-only filter; ordinary Explore remains public-first.
-   client=await getSathivoClient();
-   const auth=await client.auth.getUser();
-   if(auth.error)throw Error('Could not restore your account. Please sign in and retry.');
-   currentUser=auth.data?.user||null;
+   const auth=await accountRead;
+   if(auth.temporarilyUnavailable)throw Error('Could not verify your account. Please try again.');
+   currentUser=auth.data.user;
    if(!currentUser){location.href='account.html#login';return;}
    await loadFavorites({strict:true});
    authStarted=true;
@@ -1281,14 +1305,7 @@ async function init(){
   }else if(directory)await list();
   else await detail();
   // Restore optional logged-in features only after public content is visible.
-  try{
-   client=await (directory?getSathivoClient():boundedTask(()=>getSathivoClient()));
-   refreshAccountInBackground();
-  }catch(error){
-   detailAuthFailed=true;detailAuthReady=true;
-   if(!directory&&!bookingView&&refreshDetailAccount)await refreshDetailAccount();
-   console.warn('Optional account tools unavailable, public discovery remains available:',error?.message||'network error');
-  }
+  refreshAccountInBackground(accountRead);
  }catch(error){
   $('status').textContent='Could not connect to Sathivo right now. Please try again.';
   $('retry').hidden=false;
@@ -1300,6 +1317,7 @@ async function init(){
 export async function loadOwnPublicPreview(accountClient,expectedUserId){
  const identity=await accountClient.auth.getUser();
  const owner=identity.data?.user;
+ if(isAuthTemporarilyUnavailable(identity))throw Error('Could not verify your account. Please try again.');
  if(identity.error||!owner?.email_confirmed_at||owner.id!==expectedUserId)
   throw Error('Sign in again to preview your profile.');
  // Use the authenticated client only to identify the owner's listing.

@@ -1,5 +1,6 @@
+import {isAuthTemporarilyUnavailable} from './read-deadline.js?v=20261226-1';
 import {importantNotificationQuery,notificationType} from './notification-feed.js?v=20261126-notify-compact-1';
-import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
+import {getSathivoClient} from './supabase-client.js?v=20261228-session-1';
 
 const $=id=>document.getElementById(id);
 const el=(tag,text,className)=>{
@@ -154,7 +155,8 @@ async function init(){
  try{
   client=await getSathivoClient();
   const response=await client.auth.getUser();
-  user=response.data.user;
+  if(isAuthTemporarilyUnavailable(response))throw Error('Could not verify your account. Refresh to try again.');
+  user=response.data?.user||null;
   if(!user){location.replace('account.html#login');return}
   document.querySelectorAll('[data-notify-filter]').forEach(button=>{
    button.addEventListener('click',()=>{filter=button.dataset.notifyFilter;render()});

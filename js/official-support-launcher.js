@@ -1,4 +1,4 @@
-import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
+import {getSathivoClient} from './supabase-client.js?v=20261228-session-1';
 const link=document.getElementById('official-support-launcher'),badge=document.getElementById('official-support-unread');
 let client,user,channel,stopped=false,loading=false,again=false;
 async function refresh(){

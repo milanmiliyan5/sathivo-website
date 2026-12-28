@@ -1,3 +1,4 @@
+import {assertVersionedAsset} from './versioned-asset.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -23,7 +24,7 @@ test('write permissions are guarded in database while acknowledgment is owner-on
 });
 test('warning gate is available on major logged-in routes and admin reports display acknowledgment state',async()=>{
  for(const page of ['index.html','account.html','companions.html','companion.html','profile.html','bookings.html','requests.html','chats.html','chat.html','notifications.html']){
-  assert.match(await read(page),/js\/policy-warning-gate\.js\?v=20261124-1/);
+  assertVersionedAsset(await read(page),'js/policy-warning-gate.js','20261124');
  }
  assert.match(await read('js/admin-page.js'),/account_policy_warnings/);
  assert.match(await read('js/admin-page.js'),/Pending acknowledgment/);

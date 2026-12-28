@@ -47,10 +47,17 @@ export function loadSignedListingPhoto(host,img,sign,fallback){
    if(token!==generation||!host.isConnected)return;
    if(error||!data?.signedUrl){fallback();return;}
    if(document.hidden){whenVisible(host,()=>void load(attempt));return;}
+   // A successful load ends the failure sequence. If the browser later
+   // revalidates an expired signed URL (e.g. after Back), it gets one fresh
+   // signing attempt again. Consecutive failures still stop after one retry.
+   let canRetry=attempt===0;
+   img.onload=()=>{
+    if(token===generation&&host.isConnected)canRetry=true;
+   };
    img.onerror=()=>{
     if(token!==generation||!host.isConnected)return;
-    img.onerror=null;
-    if(attempt===0)void load(1);else fallback();
+    img.onerror=null;img.onload=null;
+    if(canRetry)void load(1);else fallback();
    };
    img.src=data.signedUrl;
    if(img.parentNode!==host)host.replaceChildren(img);

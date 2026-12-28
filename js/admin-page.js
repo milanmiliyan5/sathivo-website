@@ -14,7 +14,7 @@ import {updateSidebarBadges,sidebarBadgeSections,sidebarReadAcknowledgements,saf
 import {initAdminVisuals,renderAdminVisuals,visualUnavailable} from './admin-visuals.js?v=20261227-expiry-1';
 import {refreshContributions} from './admin-contributions.js?v=20261126-visual-1';
 import {runRecovery} from './booking-recovery.js?v=20261116-1';
-import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
+import {getSathivoClient} from './supabase-client.js?v=20261228-session-1';
 import {initFounder} from './founder-controls.js?v=20261203-manual-log-1';
 import {pageWindow} from './admin-table-pages.js?v=20261126-1';
 import {todayAccounts} from './admin-account-date.js?v=20261115-1';

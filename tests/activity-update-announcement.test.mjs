@@ -1,3 +1,4 @@
+import {assertVersionedAsset} from './versioned-asset.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -39,7 +40,7 @@ test('notice runs on Home, Explore, Account, and never while editing My Profile'
  for(const path of ['index.html','companions.html','account.html']){
   const html=await read(path);
   assert.match(html,/activity-update-announcement\.css\?v=20261122-1/);
-  assert.match(html,/js\/activity-update-announcement\.js\?v=20261122-1/);
+  assertVersionedAsset(html,'js/activity-update-announcement.js','20261122');
  }
  const profile=await read('profile.html');
  assert.doesNotMatch(profile,/activity-update-announcement\.js/);

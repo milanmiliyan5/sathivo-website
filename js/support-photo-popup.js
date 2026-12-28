@@ -1,5 +1,5 @@
 // Account-scoped support follow-up. Only the owner can read/acknowledge their notice.
-import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
+import {getSathivoClient} from './supabase-client.js?v=20261228-session-1';
 const campaign='support-photo-retry-v1';
 let client,dialog=null,timer=null,checking=false,finishedFor=null,disposed=false;
 const ready=()=>!document.hidden&&!document.documentElement.classList.contains('sathivo-entry-pending')&&!document.querySelector('.sathivo-launch-screen, dialog[open]');

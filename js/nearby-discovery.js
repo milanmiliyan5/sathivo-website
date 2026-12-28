@@ -1,7 +1,7 @@
-import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
+import {getSathivoClient} from './supabase-client.js?v=20261228-session-1';
 import {avatarAsset} from './avatar-utils.js?v=20261121-avatars-1';
 import {experienceLabel} from './experience-categories.js?v=20261122-21-1';
-import {enableNearbyDevicePush} from './push-settings.js?v=20261123-push-1';
+import {enableNearbyDevicePush} from './push-settings.js?v=20261228-session-1';
 
 // One pop-up only for real, newly published nearby profiles, never mock entries.
 let started=0;

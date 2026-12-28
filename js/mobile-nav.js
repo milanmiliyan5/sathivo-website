@@ -1,7 +1,7 @@
 import {scheduleBookingDeadline} from './booking-expiry.js?v=20261227-1';
 import {navigationUser,pendingBookingCount,unreadChatCount} from './navigation-reads.js?v=20261227-expiry-1';
 import {createRefreshQueue} from './refresh-queue.js?v=20261118-1';
-import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
+import {getSathivoClient} from './supabase-client.js?v=20261228-session-1';
 
 const items=[
   ['Home','./?view=home','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.6l8.5 6.9v9.1a1.4 1.4 0 0 1-1.4 1.4h-5.2v-6.1h-3.8V21H4.9a1.4 1.4 0 0 1-1.4-1.4z"/></svg>'],

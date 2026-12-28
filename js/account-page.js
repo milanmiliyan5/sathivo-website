@@ -1,9 +1,9 @@
 import {avatarAsset} from './avatar-utils.js?v=20261121-avatars-1';
-import {startFeedbackPrompt,stopFeedbackPrompt} from './feedback-prompt.js?v=20261119-feedback-1';
+import {startFeedbackPrompt,stopFeedbackPrompt} from './feedback-prompt.js?v=20261228-session-1';
 import { authConfig } from './auth-config.js?v=20260926-1';
 import { createAuthFlow } from './auth-flow.js?v=20261203-security-1';
-import { createAuthFetch } from './auth-transport.js?v=20260926-1';
-import { getSathivoClient, ensureSupabaseSdk, onAuthTransport } from './supabase-client.js?v=20261025-polish-1';
+import { createAuthFetch } from './auth-transport.js?v=20261228-session-1';
+import { getSathivoClient, ensureSupabaseSdk, onAuthTransport } from './supabase-client.js?v=20261228-session-1';
 
 import {googleRedirect,inspectGoogleReturn,createGooglePkceClient,beginGoogle,finishGoogle,clearGoogleAttempt} from './google-auth.js?v=20261204-test-2';
 
@@ -160,7 +160,7 @@ async function refreshPublicPreview(){
  const current=()=>seq===previewSequence&&activePanel==='account'&&accountView==='public-preview'&&accountRecoveryUser?.id===owner?.id;
  if(!owner||!appClient)return;
  try{
-  previewModule=await import('./companions-page.js?v=20261227-lifetime-points-1');
+  previewModule=await import('./companions-page.js?v=20261228-session-1');
   if(!current())return;
   const preview=await previewModule.loadOwnPublicPreview(appClient,owner.id);
   if(!current())return;
@@ -609,7 +609,7 @@ async function initialize() {
     if (!flow) {
       notice.hidden = false;
       notice.textContent = 'Account services could not load. Please refresh the page or try again shortly.';
-    } else announce('We could not restore your session. Please sign in again.', 'info');
+    } else announce('Could not verify your account right now. Refresh to try again.', 'info');
   } finally {
     setBusy(false);
     if (!navigating) {

@@ -1,6 +1,6 @@
-import {loadSignedListingPhoto} from './signed-listing-photo.js?v=1';
+import {loadSignedListingPhoto} from './signed-listing-photo.js?v=20261228-session-1';
 import {signListingPhoto} from './listing-photo-signing.js?v=20261226-batch-1';
-import {getSathivoClient,getSathivoPublicClient} from './supabase-client.js?v=20261025-polish-1';
+import {getSathivoClient,getSathivoPublicClient} from './supabase-client.js?v=20261228-session-1';
 import {avatarAsset} from './avatar-utils.js?v=20261121-avatars-1';
 const $=id=>document.getElementById(id);
 const tabs=[...document.querySelectorAll('[data-category]')];

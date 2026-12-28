@@ -1,4 +1,4 @@
-import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
+import {getSathivoClient} from './supabase-client.js?v=20261228-session-1';
 import {bindCustomAmountLimit,contributionPrefill} from './contribution-amount.js?v=20261120-app-prefill-1';
 const $=id=>document.getElementById(id);
 let client,allowed=false,busy=false,pendingId=null,receiptUserId=null,checkoutOpen=false,verifyInFlight=false,lastReceiptCheck=0;

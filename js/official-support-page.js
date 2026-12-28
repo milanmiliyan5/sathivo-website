@@ -1,4 +1,4 @@
-import {getSathivoClient} from './supabase-client.js?v=20261025-polish-1';
+import {getSathivoClient} from './supabase-client.js?v=20261228-session-1';
 import {$,getMessages,mergeMessages,renderMessages,markRead,sendMessage} from './official-support-common.js?v=20261126-1';
 let client,user,channel,rows=[],more=false,loaded=false,busy=false,queued=false,stopped=false,sending=false,retryId=null,retryBody='';
 const status=$('official-status'),body=$('official-body'),send=$('official-send'),scroll=$('official-scroll'),container=$('official-messages');
