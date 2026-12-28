@@ -23,7 +23,7 @@ CREATE TABLE public.fixture_dispatch(id int);
 CREATE FUNCTION net.http_post(url text,headers jsonb,body jsonb,timeout_milliseconds integer) RETURNS bigint LANGUAGE plpgsql AS $$ BEGIN INSERT INTO public.fixture_dispatch VALUES(1); RETURN 1; END $$;
 CREATE FUNCTION booking_reminder_internal.enqueue() RETURNS integer LANGUAGE SQL AS $$ SELECT 0 $$;
 INSERT INTO booking_reminder_internal.config VALUES(true,encode(sha256(convert_to(repeat('a',72),'UTF8')),'hex'));
-\ir ../backend/booking-completion-reminder-staged.sql
+\ir ../supabase/migrations/20261228074356_booking_completion_reminder.sql
 
 -- Simulated launch time only in fixture.
 UPDATE booking_reminder_internal.config SET completion_enabled_at=now()-interval '3 hours';
