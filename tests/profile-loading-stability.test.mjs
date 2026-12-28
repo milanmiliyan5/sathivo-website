@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const source=read('js/companions-page.js');
 const detail=source.slice(source.indexOf('async function detail()'),source.indexOf('// State/district options'));
-const refresh=source.slice(source.indexOf('function refreshAccountInBackground()'),source.indexOf('async function loadPublicLocations()'));
+const refresh=source.slice(source.indexOf('let viewerReadPending=null;'),source.indexOf('async function loadPublicLocations()'));
 
 test('account restoration never reloads or hides the rendered public profile',async()=>{
  assert.doesNotMatch(refresh,/\bdetail\(\)/);

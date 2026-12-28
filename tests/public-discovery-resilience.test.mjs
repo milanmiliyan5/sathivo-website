@@ -42,8 +42,13 @@ test('public directory can initialize filters and profiles without a valid login
  assert.match(source,/signListingPhoto\(publicClient,row\.photo_path\)/);
  assert.match(await read('js/listing-photo-signing.js'),/client\.storage\.from\('listing-photos'\)/);
  assert.match(source,/publicClient\.from\('companion_listings'\)/);
- assert.match(source,/function refreshAccountInBackground\(\)[\s\S]*?void \(async\(\)=>\{[\s\S]*?await client\.auth\.getUser\(\)/);
+ const verifier=source.slice(source.indexOf('function readVerifiedViewer(){'),source.indexOf('function refreshAccountInBackground('));
+ assert.match(verifier,/await boundedTask\(\(\)=>client\.auth\.getUser\(\)\)/);
+ assert.doesNotMatch(verifier,/bookingView|savedView|location\.search/);
+ assert.match(source,/refreshAccountInBackground\(accountRead\)/);
  const init=source.slice(source.indexOf('async function init(){'),source.indexOf('export async function loadOwnPublicPreview'));
+ assert.ok(init.indexOf('const accountRead=readVerifiedViewer();')>=0 && init.indexOf('const accountRead=readVerifiedViewer();')<init.indexOf('if(bookingView){'));
+ assert.match(init,/else if\(directory\)await list\(\);\s*else await detail\(\);/);
  assert.ok(init.indexOf('setupDirectory();')>=0 && init.indexOf('setupDirectory();')<init.indexOf('publicClient=await boundedTask(()=>getSathivoPublicClient()'));
  assert.match(source,/\$\('retry'\)\.onclick=\(\)=>\{if\(!directory&&!publicClient\)\{location\.reload\(\);return;\}void init\(\);\}/);
  assert.ok(source.includes("if(!savedView&&!locationsLoaded&&(selected.state"));

@@ -615,8 +615,7 @@ async function list({fromPagination=false}={}){
  const savedOnly=savedView||selected.saved;
  if(savedOnly&&!currentUser){
   try{
-   client=client||await getSathivoClient();
-   const auth=await client.auth.getUser();
+   const auth=await readVerifiedViewer();
    if(seq!==request)return;
    if(isAuthTemporarilyUnavailable(auth))throw Error('Account verification temporarily unavailable');
    currentUser=auth.data?.user||null;
@@ -1210,14 +1209,27 @@ async function setupDirectory(){
  $('previous').onclick=()=>{if(page>0&&!$('previous').disabled){page--;void list({fromPagination:true});}};
  $('next').onclick=()=>{if(!$('next').disabled){page++;void list({fromPagination:true});}};
 }
-function refreshAccountInBackground(){
+// Start the same verified account read independently of URL/view selection.
+ // Public discovery never awaits this read; private actions consume its result.
+let viewerReadPending=null;
+function readVerifiedViewer(){
+ if(viewerReadPending)return viewerReadPending;
+ const work=(async()=>{
+  client=client||await boundedTask(()=>getSathivoClient());
+  return await boundedTask(()=>client.auth.getUser());
+ })().catch(error=>({data:{user:null},error}));
+ viewerReadPending=work;
+ void work.finally(()=>{if(viewerReadPending===work)viewerReadPending=null;});
+ return work;
+}
+function refreshAccountInBackground(accountRead=null){
  if(authStarted)return;
  authStarted=true;
  // Keep public details readable while account ownership is checked.
  // Never enable a booking form before the viewer's own-listing lookup succeeds.
  void (async()=>{
   try{
-   const {data,error}=await (!directory?boundedTask(()=>client.auth.getUser()):client.auth.getUser());
+   const {data,error}=await (accountRead||readVerifiedViewer());
    detailAuthFailed=!!error&&error.name!=='AuthSessionMissingError';
    currentUser=error?null:(data?.user||null);
   }catch{detailAuthFailed=true;currentUser=null;}
@@ -1254,6 +1266,9 @@ async function init(){
   // Public data uses its own isolated anonymous client, never the user's
   // potentially expired browser session.
   publicClient=await boundedTask(()=>getSathivoPublicClient());
+  // Always initiate verified identity separately. URL parameters select UI
+  // only; a public profile/list renders without waiting for account services.
+  const accountRead=readVerifiedViewer();
   // Public listings must not wait for a possibly expired account session.
   // The public client uses its own anonymous, non-persistent auth state.
   try{if(directory)await loadPublicLocations();}
@@ -1263,9 +1278,8 @@ async function init(){
   }
   if(bookingView){
    // Check the current account before enabling any booking controls.
-   client=await boundedTask(()=>getSathivoClient());
-   const auth=await boundedTask(()=>client.auth.getUser());
-   detailAuthFailed=!!auth.error&&auth.error.name!=='AuthSessionMissingError';
+   const auth=await accountRead;
+   detailAuthFailed=isAuthTemporarilyUnavailable(auth);
    currentUser=auth.error?null:auth.data?.user||null;
    detailAuthReady=true;authStarted=true;
    await detail();return;
@@ -1274,8 +1288,7 @@ async function init(){
   if(savedView||(directory&&appliedFilters?.saved)){
    // Saved profiles are private account data. Authenticate before applying
    // the existing saved-only filter; ordinary Explore remains public-first.
-   client=await getSathivoClient();
-   const auth=await client.auth.getUser();
+   const auth=await accountRead;
    if(isAuthTemporarilyUnavailable(auth))throw Error('Could not verify your account. Please try again.');
    currentUser=auth.data?.user||null;
    if(!currentUser){location.href='account.html#login';return;}
@@ -1286,14 +1299,7 @@ async function init(){
   }else if(directory)await list();
   else await detail();
   // Restore optional logged-in features only after public content is visible.
-  try{
-   client=await (directory?getSathivoClient():boundedTask(()=>getSathivoClient()));
-   refreshAccountInBackground();
-  }catch(error){
-   detailAuthFailed=true;detailAuthReady=true;
-   if(!directory&&!bookingView&&refreshDetailAccount)await refreshDetailAccount();
-   console.warn('Optional account tools unavailable, public discovery remains available:',error?.message||'network error');
-  }
+  refreshAccountInBackground(accountRead);
  }catch(error){
   $('status').textContent='Could not connect to Sathivo right now. Please try again.';
   $('retry').hidden=false;

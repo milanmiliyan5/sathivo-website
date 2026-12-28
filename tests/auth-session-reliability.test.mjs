@@ -69,7 +69,7 @@ test('saved companion filter and referrals do not redirect during transient acco
  for(const [error,redirect] of [[{status:500},false],[{name:'AuthSessionMissingError'},true]]){
   const nodes={results:{replaceChildren(){}},status:{},retry:{hidden:true},'page-label':{}},route={href:''};
   const ctx=vm.createContext({savedOnly:true,currentUser:null,client:null,isAuthTemporarilyUnavailable,seq:1,request:1,
-   getSathivoClient:async()=>({auth:{getUser:async()=>({data:{user:null},error})}}),$:k=>nodes[k],location:route});
+   readVerifiedViewer:async()=>({data:{user:null},error}),$:k=>nodes[k],location:route});
   await vm.runInContext('(async()=>{'+branch+'})()',ctx);
   assert.equal(Boolean(route.href),redirect);
   if(!redirect){assert.equal(nodes.retry.hidden,false);assert.match(nodes.status.textContent,/Could not verify/);}
@@ -113,4 +113,21 @@ test('signing refusal never retries or substitutes a public storage URL',async()
   loadSignedListingPhoto({isConnected:true},{},async()=>{signs++;return {error:{status:403},data:null}},()=>falls++);
   await tick();assert.equal(signs,1);assert.equal(falls,1);
  }finally{globalThis.document=prior;}
+});
+
+test('viewer verification is independent of route flags and coalesces in-flight reads',async()=>{
+ const source=read('js/companions-page.js');
+ const helper=source.slice(source.indexOf('let viewerReadPending=null;'),source.indexOf('function refreshAccountInBackground('));
+ let calls=0,resolve;
+ const ctx=vm.createContext({client:null,boundedTask:fn=>Promise.resolve().then(fn),getSathivoClient:async()=>({auth:{getUser:()=>{calls++;return new Promise(r=>{resolve=r})}}})});
+ vm.runInContext(helper,ctx);
+ const requests=vm.runInContext('[readVerifiedViewer(),readVerifiedViewer()]',ctx);
+ assert.equal(requests[0],requests[1]);
+ await tick();assert.equal(calls,1);
+ resolve({data:{user:null},error:{status:500}});
+ assert.equal((await requests[0]).error.status,500);
+ const next=vm.runInContext('readVerifiedViewer()',ctx);
+ await tick();assert.equal(calls,2);
+ resolve({data:{user:{id:'verified-fixture'}},error:null});
+ assert.equal((await next).data.user.id,'verified-fixture');
 });
