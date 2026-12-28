@@ -41,6 +41,10 @@ jobs:
         run: |
           sudo -u postgres createdb sathivo_marketplace_ci
           sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d sathivo_marketplace_ci -f tests/marketplace-write-rate-limits-ci.sql
+      - name: Isolated booking completion reminder integration
+        run: |
+          sudo -u postgres createdb sathivo_completion_ci
+          sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d sathivo_completion_ci -f tests/booking-completion-reminder-db.sql
       - run: npm run check:live
         env:
           SATHIVO_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
