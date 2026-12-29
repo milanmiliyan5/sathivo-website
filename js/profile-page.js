@@ -2,7 +2,7 @@ import {profileQualityReminder,profileQualityFields} from './profile-quality.js?
 import {readWithDeadline,isAuthTemporarilyUnavailable} from './read-deadline.js?v=20261226-1';
 import {profileActivityIcon} from './profile-activity-icons.js?v=20261215-1';
 import {requestNewProfileAge} from './age-screening.js?v=20261211-2';
-import {bioContainsRestrictedContent,bioModerationMessage} from './bio-moderation.js?v=20261210-2';
+import {bioContainsRestrictedContent,bioModerationMessage} from './bio-moderation.js?v=20261229-1';
 import {createProfileScrollReset} from './profile-scroll.js?v=20261125-profile-scroll-1';
 import {profileSectionCompletion,savedProfileTicks,nextProfileStage,stageAfterSave,availableProfileTabs,profileDraftChanged} from './profile-section-completion.js?v=20261216-free-rate-staged-1';
 import {experienceCategoryGroups,experienceCategories,experienceLabel,experienceSafetyNote,experienceVisual} from './experience-categories.js?v=20261123-pastels-1';
