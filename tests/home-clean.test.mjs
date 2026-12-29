@@ -24,7 +24,7 @@ test('premium home exposes one hero and four highlights with accessible detailed
  assert.match(top,/href="how-it-works.html"/);
  assert.match(top,/href="safety.html"/);
  assert.match(top,/Strictly platonic · 18\+ · Free to join/);
- assert.match(top,/Currently zero platform fees\. Companion charges are separate\./);
+ assert.match(top,/No platform fees right now\. Profiles show Free or an hourly rate\./);
  assert.doesNotMatch(top,/id="free-join-promo"|id="faq"|id="support-headline"/);
  assert.doesNotMatch(html,/<div class="home-quiet-announcement home-moving-announcement"/);
  assert.match(html,/<details class="premium-more container" id="home-more">/);
