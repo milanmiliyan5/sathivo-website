@@ -60,3 +60,9 @@ body.support-premium.sathivo-2d .legal-footer-inner{max-width:840px}
 body.support-premium.sathivo-2d :is(a,button,input,select,textarea):focus-visible{outline:2px solid #6b2146;outline-offset:2px}
 @media(max-width:700px){body.support-premium.sathivo-2d .legal-shell{max-width:580px;width:calc(100% - 24px)} body.support-premium.sathivo-2d .support-layout{grid-template-columns:minmax(0,1fr)} body.support-premium.sathivo-2d .legal-header{min-height:60px} body.support-premium.sathivo-2d .legal-top-links a:not(:last-child){display:none} body.support-premium.sathivo-2d .support-premium-hero{grid-template-columns:minmax(0,1fr) 82px}}
 @media(max-width:350px){body.support-premium.sathivo-2d .legal-panel{padding:12px} body.support-premium.sathivo-2d .support-premium-hero{padding:12px;grid-template-columns:minmax(0,1fr) 64px} body.support-premium.sathivo-2d .support-help{padding:12px 10px 2px}}
+
+body.support-premium .support-help details{border-bottom:1px solid #eee7e2}
+body.support-premium .support-help details:last-child{border-bottom:0}
+body.support-premium .support-help summary{padding:13px 0;cursor:pointer;color:#6b2146;font-size:.91rem;font-weight:650;line-height:1.5}
+body.support-premium .support-help details p{margin:0 0 14px;line-height:1.6;font-size:.9rem;color:#493441}
+body.support-premium .support-help details a{text-decoration:underline}
