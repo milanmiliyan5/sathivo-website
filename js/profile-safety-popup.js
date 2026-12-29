@@ -49,6 +49,9 @@ async function check(){
   if(previous(k)&&Date.now()-previous(k)<reminderInterval)return;
   const {data:listing,error}=await client.from('companion_listings').select('bio,published').eq('user_id',user.id).maybeSingle();
   if(error||!needsReminder(notice,listing,previous(k),Date.now()))return;
+  // A current correction takes precedence over the older reminder. This read never starts the clock.
+  const current=await client.rpc('my_bio_notice');
+  if(current.error||current.data||epoch!==revision)return;
   const identity=await client.auth.getUser();
   if(identity.error||identity.data.user?.id!==user.id||epoch!==revision||document.hidden)return;
   if(document.querySelector('dialog[open]')){schedule(2500);return}
