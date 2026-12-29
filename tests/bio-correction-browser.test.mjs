@@ -15,25 +15,29 @@ test('bio correction dialogs fit a 320px mobile viewport and support dismissal',
     // Use the actual renderer without any account, SDK, network or delivery side effects.
     const renderer=code.slice(code.indexOf('export function bioNoticeCopy'),code.indexOf('export async function watchBioNotices'));
     const doc=join(folder,'test.html');
-    writeFileSync(doc,`<!doctype html><meta charset="utf-8"><style>body{font:16px Arial,sans-serif}</style><body>
+    const fixture=`<!doctype html><meta charset="utf-8"><style>body{font:16px Arial,sans-serif}</style><body>
+      <script>window.onerror=(message)=>parent.document.body.dataset.error=message;</script>
       <script type="module">
       ${renderer}
       for (const kind of ['immediate','privacy','content']) {
         const dialog=makeDialog(bioNoticeCopy({id:'sample',kind}));
         dialog.showModal();
         const rect=dialog.getBoundingClientRect();
-        if(rect.width<240 || rect.width>300 || rect.height>600 || dialog.scrollWidth>dialog.clientWidth) throw Error('Dialog overflow');
+        if(innerWidth!==320 || rect.width<240 || rect.width>300 || rect.height>600 || dialog.scrollWidth>dialog.clientWidth) throw Error([kind,innerWidth,rect.width,rect.height,dialog.scrollWidth,dialog.clientWidth].join(' '));
         const buttons=dialog.querySelectorAll('button');
         if(buttons[1].getBoundingClientRect().height<44) throw Error('Tap target');
         buttons[0].click();
         if(dialog.open) throw Error('Dismiss failed');
         dialog.remove();
       }
-      document.body.dataset.result='passed';
-      </script>`);
+      parent.document.body.dataset.result='passed';
+      </script>`;
+    // Desktop Chrome may enforce a minimum outer window width. Size the document itself.
+    const src=fixture.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
+    writeFileSync(doc,'<!doctype html><body><iframe width="320" height="640" srcdoc="'+src+'"></iframe></body>');
     const output=execFileSync(chrome,['--headless','--disable-background-networking','--no-first-run',
-      '--user-data-dir='+join(folder,'profile'),'--window-size=320,700','--dump-dom',pathToFileURL(doc).href],
+      '--user-data-dir='+join(folder,'profile'),'--window-size=800,900','--dump-dom',pathToFileURL(doc).href],
       {encoding:'utf8',timeout:20000,stdio:['ignore','pipe','pipe']});
-    assert.ok(output.includes('<body data-result="passed">'),'Mobile dialog smoke test failed');
+    assert.ok(output.includes('<body data-result="passed">'),'Mobile dialog smoke test failed '+output.slice(0,140));
   } finally { rmSync(folder,{force:true,recursive:true,maxRetries:3}); }
 });
