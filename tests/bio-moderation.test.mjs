@@ -132,7 +132,7 @@ test('boundaries and genuine disclaimers remain usable without overriding later 
 });
 
 test('the database guard uses the same expressions, aliases and normalization',()=>{
-  const sql=readFileSync(new URL('../supabase/migrations/20261229120206_strengthen_profile_bio_filter.sql',import.meta.url),'utf8');
+  const sql=readFileSync(new URL('../supabase/migrations/20261229121259_strengthen_profile_bio_filter.sql',import.meta.url),'utf8');
   for(const exp of [blockedPattern,correctionPattern,safePhrases,separators,maskSeparators]){
     assert.ok(sql.includes("'"+exp+"'"));
   }
