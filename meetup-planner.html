@@ -3,14 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Plan a Platonic Meetup: Hourly Cost & Safety Checklist | Sathivo</title>
-<meta name="description" content="Use Sathivo's free, private meetup planning tool to estimate an hourly companion offer, transport, tickets and other costs; then check your safety plan before sending a request.">
+<title>Meetup Budget Calculator for Free and Paid Plans | Sathivo</title>
+<meta name="description" content="Compare Free and hourly Sathivo plans across five durations. Include your own tickets, meals and travel, see what fits your budget and check your meeting plan.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://sathivo.co/meetup-planner.html">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css?v=20261119-brand-co">
 <link rel="stylesheet" href="guides.css?v=20261014-1">
 <style>
+.plan-card summary{cursor:pointer;padding:10px 0;color:#6b2146;font-weight:650}
+#example-label{font-size:.9rem;margin:0 0 16px;color:#6b2146}
+.plan-kind{min-width:0;margin:0 0 18px;border:0;padding:0}
+.plan-kind legend{font-size:.95rem;font-weight:700;margin-bottom:8px;color:#4d2440}
+.plan-kind label{cursor:pointer;display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid #dbc3ce;border-radius:12px;gap:8px;margin:0 4px 6px 0}
+.plan-kind input{accent-color:#6b2146;width:16px;height:16px;margin:0}
+.plan-kind label:has(:checked){color:#6b2146;background:#fdf2f7;border-color:#6b2146;font-weight:700}
+.plan-field[hidden]{display:none}
+.plan-field{min-width:0}
+.plan-breakdown div{flex-wrap:wrap}
+.plan-breakdown b{overflow-wrap:anywhere}
+#cost-title,#compare-durations{scroll-margin-top:95px}
 .plan-card{margin:22px 0 30px;padding:clamp(18px,4vw,30px);border:1px solid #e7d3dd;background:#fff;border-radius:20px;box-shadow:0 10px 32px #5528440b}
 .plan-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 .plan-field label{display:block;margin-bottom:7px;font-size:.9rem;font-weight:700;color:#4d2440}
@@ -38,35 +50,41 @@
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header"><nav class="container directory-nav" aria-label="Main"><a class="brand" href="./" aria-label="Sathivo home"><span class="brand-mark" aria-hidden="true">♡</span>sathivo<span class="brand-period">.co</span></a><div class="guide-mini-nav"><a href="./">Home</a><a href="companions.html">Explore</a><a href="booking-guide.html">Booking guide</a><a href="safety.html">Safety</a></div></nav></header>
 <main id="main" class="container guide-wrap">
- <div class="guide-breadcrumb"><a href="./">Home</a> / <a href="./#guides">Guides & tools</a> / Meetup planner</div>
+ <div class="guide-breadcrumb"><a href="./">Home</a> / <a href="guides.html">Guides & tools</a> / Meetup planner</div>
  <header class="guide-hero">
   <p class="guide-kicker">Free planning tool · No sign-in required</p>
-  <h1>Plan the time, cost and safety of a platonic meetup.</h1>
-  <p class="guide-lead">Before asking someone to join you for coffee, a movie or a public outing, make the practical details clear. This tool estimates the cost of your proposed hourly offer and helps you prepare a safer plan. It runs on this page and does not send your inputs to Sathivo.</p>
-  <p class="guide-updated">By <a href="editorial-policy.html">Sathivo</a> · Updated 21 November 2026 · For adults 18+ · Strictly platonic</p>
+  <h1>What will your meetup cost?</h1>
+  <p class="guide-lead">Choose the rate shown on a profile and add your own expenses. Compare five durations against your budget before you send a request. The calculator runs in your browser.</p>
+  <p class="guide-updated">By <a href="editorial-policy.html">Sathivo</a> · Updated 29 December 2026 · For adults 18+ · Strictly platonic</p>
  </header>
  <div class="guide-body">
   <section aria-labelledby="cost-title">
    <h2 id="cost-title">1. Estimate what your plan could cost</h2>
-   <p>Companions choose their own listed hourly rates. You may offer a different amount in a booking request, but the other person decides whether to accept. An estimate is not an agreement, invoice or reservation. Use the fields below to plan what <em>you</em> might spend.</p>
+   <p>For a <strong>Free</strong> profile the companion’s time costs ₹0. On a paid profile, use the hourly amount you plan to offer. The other person decides whether to accept. Neither option reserves time here.</p>
+   <noscript>Enable JavaScript to recalculate. The displayed totals are a fixed example of one paid hour at ₹300 plus ₹300 in expenses.</noscript>
    <div class="plan-card">
+    <p id="example-label" hidden></p>
+    <fieldset class="plan-kind"><legend>What does the profile show?</legend>
+     <label><input type="radio" name="kind" value="paid" checked>Hourly rate</label>
+     <label><input type="radio" name="kind" value="free" id="free-plan">Free</label>
+    </fieldset>
     <div class="plan-grid">
-     <div class="plan-field"><label for="rate">Your proposed hourly offer (₹)</label><input id="rate" inputmode="decimal" type="number" min="1" max="100000" step="1" value="300"><small>Example only; this is not a real companion's price.</small></div>
+     <div class="plan-field" id="paid-rate"><label for="rate">Your proposed hourly offer (₹)</label><input id="rate" inputmode="numeric" type="number" min="1" max="100000" step="1" value="300"><small>Enter ₹1 to ₹1,00,000 in whole rupees.</small></div>
      <div class="plan-field"><label for="duration">How long is your plan?</label><select id="duration"><option value="30">30 minutes</option><option value="60" selected>1 hour</option><option value="90">1 hour 30 minutes</option><option value="120">2 hours</option><option value="180">3 hours</option></select><small>Only an accepted booking establishes a plan.</small></div>
-     <div class="plan-field"><label for="extras">Your food, tickets or activity budget (₹)</label><input id="extras" inputmode="decimal" type="number" min="0" max="1000000" step="1" value="200"><small>Include only expenses you expect to pay yourself.</small></div>
-     <div class="plan-field"><label for="travel">Your transport or other costs (₹)</label><input id="travel" inputmode="decimal" type="number" min="0" max="1000000" step="1" value="100"><small>Agree separately before paying another person's expenses.</small></div>
+     <div class="plan-field"><label for="extras">Your food, tickets or activity budget (₹)</label><input id="extras" inputmode="numeric" type="number" min="0" max="1000000" step="1" value="200"><small>Include only expenses you expect to pay yourself.</small></div>
+     <div class="plan-field"><label for="travel">Your transport or other costs (₹)</label><input id="travel" inputmode="numeric" type="number" min="0" max="1000000" step="1" value="100"><small>Agree separately before paying another person's expenses.</small></div>
     </div>
     <div class="plan-output" aria-live="polite" aria-atomic="true">
-     <span>Illustrative total for your budget</span>
+     <span>Your estimated total</span>
      <strong id="grand-total">₹600</strong>
      <div class="plan-breakdown">
-      <div><span>Hourly offer × duration</span><b id="companion-total">₹300</b></div>
+      <div><span id="time-cost">Hourly offer × duration</span><b id="companion-total">₹300</b></div>
       <div><span>Your planned extra costs</span><b id="extra-total">₹300</b></div>
       <div><span>Sathivo platform fee (current model)</span><b>₹0</b></div>
      </div>
      <p id="calc-message" class="plan-fineprint">This is an estimate, not a payment request. Any companion payment is arranged directly between users outside Sathivo.</p>
     </div>
-    <p class="plan-fineprint">Illustrative example: an offer of ₹300 per hour for 60 minutes, ₹200 for your food or ticket and ₹100 for travel gives an estimated budget of ₹600. If a request is declined, no booking has been agreed. Prices, travel, food and tickets must be discussed before meeting.</p>
+    <details><summary>Worked example for a 90-minute café visit</summary><p class="plan-fineprint"><strong>Compare the totals</strong> · With ₹200 for your order and ₹100 for the return trip, a Free plan costs you ₹300. At ₹250 an hour, add ₹375 for time, bringing your total to ₹675. If your budget is ₹600, shortening the paid visit to one hour gives you ₹50 to spare.</p></details>
    </div>
    <div class="plan-card" id="compare-durations">
     <h3>Which durations fit my budget?</h3>
@@ -91,7 +109,7 @@
   </section>
   <section>
    <h2>3. Put the estimate into a real request</h2>
-   <p>Browse the <a href="companions.html">published Sathivo listings</a>. Check which experiences, meeting preferences, city or town and hourly rate each person has chosen to display. Choose a realistic date and time, then send a request. If the companion accepts, use the private booking chat to discuss the exact public venue and agreed price. If no suitable profile is available in your area, you can try another location or check again later; Sathivo does not guarantee availability.</p>
+   <p>Browse the <a href="companions.html">published Sathivo listings</a>. Check which experiences, meeting preferences, city or town and Free or paid option each person has chosen to display. Choose a realistic date and time, then send a request. If the companion accepts, use the private booking chat to discuss the exact public venue and agreed price. If no suitable profile is available in your area, you can try another location or check again later; Sathivo does not guarantee availability.</p>
    <p>Do not send money merely because someone claims to represent Sathivo. Sathivo currently charges nothing for joining, creating a profile or sending a booking request, and it does not run an in-platform checkout or autopay system.</p>
   </section>
   <section>
@@ -111,14 +129,34 @@
 (function(){
  const ids=['rate','duration','extras','travel','budget'], money=n=>'₹'+Math.round(n).toLocaleString('en-IN');
  const get=id=>{const v=document.getElementById(id).valueAsNumber;return Number.isFinite(v)&&v>=0?v:NaN};
+ // Only fixed examples can set amounts. Never display a query string as a quote.
+ const examples={
+  coffee:['Café visit',250,60,150,0],
+  movie:['Cinema visit with one ticket',200,180,180,0],
+  online:['Online conversation',200,30,0,0]
+ };
+ const key=new URLSearchParams(location.search).get('example');
+ if(Object.hasOwn(examples,key)){
+  const [name,rate,minutes,extras,travel]=examples[key];
+  const label=document.getElementById('example-label');
+  label.textContent=name+' · Illustrative amounts. Edit them to match your plan.';
+  label.hidden=false;
+  for(const [id,value] of Object.entries({rate,duration:minutes,extras,travel}))document.getElementById(id).value=String(value);
+ }
  const recalc=()=>{
-  const rate=get('rate'), duration=Number(document.getElementById('duration').value), extras=get('extras'),travel=get('travel');
-  const valid=Number.isInteger(rate)&&rate>=1&&rate<=100000&&[30,60,90,120,180].includes(duration)&&Number.isInteger(extras)&&extras<=1000000&&Number.isInteger(travel)&&travel<=1000000;
+  const free=document.getElementById('free-plan').checked;
+  document.getElementById('paid-rate').hidden=free;
+  document.getElementById('rate').disabled=free;
+  document.getElementById('time-cost').textContent=free?'Companion time · Free':'Hourly offer × duration';
+  const rate=free?0:get('rate'), duration=Number(document.getElementById('duration').value), extras=get('extras'),travel=get('travel');
+  const valid=(free||(Number.isInteger(rate)&&rate>=1&&rate<=100000))&&[30,60,90,120,180].includes(duration)&&Number.isInteger(extras)&&extras<=1000000&&Number.isInteger(travel)&&travel<=1000000;
   const fee=rate*duration/60;
   document.getElementById('companion-total').textContent=valid?money(fee):'—';
   document.getElementById('extra-total').textContent=valid?money(extras+travel):'—';
   document.getElementById('grand-total').textContent=valid?money(fee+extras+travel):'Check amounts';
-  document.getElementById('calc-message').textContent=valid?'Estimate only. The companion must accept your offer; all payments are arranged directly between users, not through Sathivo.':'Enter a valid hourly offer (₹1–₹1,00,000) and nonnegative whole-rupee costs.';
+  document.getElementById('calc-message').textContent=valid
+    ? (free?'The companion’s time is free. Your own expenses still count.':'The offer needs acceptance. Any payment is arranged directly between members.')
+    : (free?'':'Use an hourly offer of ₹1 to ₹1,00,000. ')+'Enter each expense as a whole number from ₹0 to ₹10,00,000.';
   const budget=get('budget'), list=document.getElementById('duration-options');
   list.replaceChildren();
   if (!valid || !Number.isSafeInteger(budget)) {
@@ -134,6 +172,8 @@
    list.append(item);
   }
  };
+ document.querySelectorAll('.plan-kind input').forEach(radio=>radio.addEventListener('change',recalc));
+ window.addEventListener('pageshow',recalc);
  ids.forEach(id=>document.getElementById(id).addEventListener('input',recalc));
  const checks=[...document.querySelectorAll('.safety-step')];
  checks.forEach(check=>check.addEventListener('change',()=>{
