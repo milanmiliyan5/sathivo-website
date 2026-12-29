@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('premium help page retains all request fields, limits and safety routes',()=>{
  const h=read('support.html'),css=read('support-premium.css'),js=read('js/support-page.js');
- assert.match(h,/support-premium\.css\?v=20261215-1/);
+ assert.match(h,/support-premium\.css\?v=20261229-1/);
  assert.match(h,/class="sathivo-2d support-premium"/);
  for(const id of ['support-status','support-form','support-email','support-category','support-subject','support-message','support-website'])assert.equal((h.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
  for(const value of ['account','privacy','safety','technical','feedback','other'])assert.match(h,new RegExp('<option value="'+value+'"'));
@@ -24,4 +24,11 @@ test('premium help page retains all request fields, limits and safety routes',()
  assert.match(css,/body\.support-premium\.sathivo-2d/);
  assert.match(css,/grid-template-columns:minmax\(0,1fr\)/);
  for(const file of ['support-chat.html','feedback.html','account.html'])assert.doesNotMatch(read(file),/support-premium\.css/);
+});
+
+test('sign-in and booking help is available without submitting the support form',()=>{
+ const h=read('support.html').split('</form>')[1];
+ assert.match(h,/<details><summary>Signed in but missing a booking/);
+ assert.match(h,/href="booking-status-help\.html"/);
+ assert.match(h,/<details><summary>Stuck during sign-in/);
 });
