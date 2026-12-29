@@ -432,6 +432,7 @@ form.addEventListener('submit',async event=>{
    ?await client.from('member_profiles').upsert(row,{onConflict:'user_id'}).select('*').single()
    :await client.from('member_profiles').update(row).eq('user_id',user.id).select('*').single();
   const {data,error}=result;
+  if(error?.message?.includes('SATHIVO_BIO_CONTACT'))throw Error('Remove phone numbers and email addresses from your bio.');
   if(error||!data)throw Error('Profile could not be saved. Check your connection and try again.');
   savedSectionProfile={...data};privateSaved=true;hadSavedProfile=true;
   if(section==='personal'){
@@ -563,6 +564,14 @@ async function init(){
     $('publication').hidden=!isCompanionKind();
     // Support photo retry deep link: restore Personal and reveal the upload control.
     const revealPhotoSection=()=>{
+      if(location.hash==='#bio'&&isCompanionKind()&&profileLoaded){
+        showProfileTab('personal',{record:false});profileScroll.cancel();
+        requestAnimationFrame(()=>{
+          $('bio').scrollIntoView({behavior:'instant',block:'center'});
+          $('bio').focus({preventScroll:true});
+        });
+        return;
+      }
       if(location.hash!=='#companion-photo-section'||!isCompanionKind()||!profileLoaded)return;
       showProfileTab('personal',{record:false});profileScroll.cancel();
       requestAnimationFrame(()=>{
