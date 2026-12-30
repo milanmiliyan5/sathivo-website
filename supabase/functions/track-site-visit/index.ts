@@ -35,15 +35,25 @@ function serverKey() {
 }
 function createAdminClient(url:string,key:string){
   const options:any={auth:{persistSession:false,autoRefreshToken:false}};
-  // New sb_secret keys belong on the apikey header. supabase-js also adds
-  // Authorization: Bearer by default, which can be misread as a JWT.
-  if(key.startsWith("sb_secret_")){
-    options.global={fetch:(input:RequestInfo|URL,init:RequestInit={})=>{
-      const headers=new Headers(init.headers);
-      if(headers.get("Authorization")===`Bearer ${key}`)headers.delete("Authorization");
-      return fetch(input,{...init,headers});
-    }};
-  }
+  options.global={fetch:async (input:RequestInfo|URL,init:RequestInit={})=>{
+    const headers=new Headers(init.headers);
+    // Secret keys only belong in apikey, not a Bearer JWT.
+    if(key.startsWith("sb_secret_")&&headers.get("Authorization")===`Bearer ${key}`)headers.delete("Authorization");
+    const request={...init,headers};
+    const response=await fetch(input,request);
+    // Only PostgREST's explicit pre-execution clock rejection is safe to
+    // replay. Never retry ambiguous write failures or a consumed stream.
+    if(response.status!==401||init.signal?.aborted||input instanceof Request||
+       (init.body!=null&&typeof init.body!=="string"))return response;
+    const target=new URL(input);
+    if(target.origin!==new URL(url).origin||!target.pathname.startsWith("/rest/v1/"))return response;
+    const reason=await response.clone().json().catch(()=>null);
+    if(reason?.code!=="PGRST303"||reason.message!=="JWT issued at future")return response;
+    await new Promise(resolve=>setTimeout(resolve,1100));
+    if(init.signal?.aborted)return response;
+    await response.body?.cancel().catch(()=>{});
+    return fetch(input,request);
+  }};
   return createClient(url,key,options);
 }
 function indiaDate() {

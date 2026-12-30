@@ -41,7 +41,7 @@ test('mobile guide tools recalculate, reject invalid input and clear a local dra
     const logic=planner.split('<script>').at(-1).split('</script>')[0];
     const profile=read('companion-profile-guide.html');
     const checker=profile.slice(profile.indexOf('<section id="bio-check"'),profile.indexOf('<section id="location"'));
-    const script=read('js/bio-moderation.js')+'\n'+read('js/bio-draft-check.js').replace(/^import .*$/m,'');
+    const script=read('js/bio-length.js')+'\n'+read('js/bio-moderation.js')+'\n'+read('js/bio-draft-check.js').replace(/^import .*$/gm,'');
     const css=['styles.css','guides.css'].map(read).join('\n')+[planner,profile].map(page=>page.split('<style>')[1].split('</style>')[0]).join('\n');
     const frame=`<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"><style>${css}</style>
       <body><main class="container guide-wrap"><div class="guide-body">${card}${checker}</div></main>

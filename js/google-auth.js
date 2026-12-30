@@ -1,3 +1,5 @@
+import {createAuthFetch} from './auth-transport.js?v=20261228-session-1';
+
 // Isolated Google PKCE flow. Never accept a session/token from the URL.
 export const googleRedirect='https://sathivo.co/account.html';
 const attemptKey='sathivo.google.attempt.v1';
@@ -27,7 +29,9 @@ export function createGooglePkceClient(sdk,config,storage){
   setItem:(key,value)=>{if(key===verifierKey)storage.setItem(key,value);else memory.set(key,value);},
   removeItem:key=>{if(key===verifierKey)storage.removeItem(key);else memory.delete(key);}
  };
- return sdk.createClient(config.supabaseUrl,config.publishableKey,{auth:{
+ return sdk.createClient(config.supabaseUrl,config.publishableKey,{
+  global:{fetch:createAuthFetch({supabaseUrl:config.supabaseUrl})},
+  auth:{
   flowType:'pkce',persistSession:true,autoRefreshToken:false,detectSessionInUrl:false,storageKey,storage:adapter,
   experimental:{appendPkceFlowIdToRedirects:false}
  }});

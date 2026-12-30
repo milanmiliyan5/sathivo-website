@@ -1,12 +1,13 @@
+import {bioLengthProblem} from './bio-length.js?v=20261230-1';
 import {profileQualityReminder,profileQualityFields} from './profile-quality.js?v=20261228-quality-1';
 import {readWithDeadline,isAuthTemporarilyUnavailable} from './read-deadline.js?v=20261226-1';
 import {profileActivityIcon} from './profile-activity-icons.js?v=20261215-1';
 import {requestNewProfileAge} from './age-screening.js?v=20261211-2';
 import {bioContainsRestrictedContent,bioModerationMessage} from './bio-moderation.js?v=20261229-1';
 import {createProfileScrollReset} from './profile-scroll.js?v=20261125-profile-scroll-1';
-import {profileSectionCompletion,savedProfileTicks,nextProfileStage,stageAfterSave,availableProfileTabs,profileDraftChanged} from './profile-section-completion.js?v=20261216-free-rate-staged-1';
+import {profileSectionCompletion,savedProfileTicks,nextProfileStage,stageAfterSave,availableProfileTabs,profileDraftChanged} from './profile-section-completion.js?v=20261230-bio-1';
 import {experienceCategoryGroups,experienceCategories,experienceLabel,experienceSafetyNote,experienceVisual} from './experience-categories.js?v=20261123-pastels-1';
-import { setupPublishing,publicationProblem } from './listing-publish.js?v=20261216-free-rate-staged-1';
+import { setupPublishing,publicationProblem } from './listing-publish.js?v=20261230-bio-1';
 import {districtsByState,statesAndUTs} from './india-districts.js?v=20261015-1';
 import { authConfig } from './auth-config.js?v=20260926-1';
 import { getSathivoClient } from './supabase-client.js?v=20261228-session-1';
@@ -343,7 +344,7 @@ function updateCompleteness(){
   form.elements.boundaries_accepted.checked
  ];
  if(companion)values.push(
-  $('bio').value.trim().length>=20,
+  !bioLengthProblem($('bio').value),
   [...form.querySelectorAll('[name=categories]')].some(x=>x.checked),
   $('availability').value.trim().length>0,
   !!avatarPath||!!$('photo').files[0],
@@ -395,7 +396,9 @@ form.addEventListener('submit',async event=>{
   if(draft.display_name.trim().length<2||draft.languages.trim().length<2){fail('Enter your name and languages (at least 2 characters).','personal');return;}
   resolveLocationId();draft.location_id=Number($('location_id').value);
   if(draft.city_name.trim().length<2||draft.city_name.trim().length>80||!locations.some(r=>r.id===draft.location_id&&r.state===$('state').value&&r.district===$('district').value)){fail('Choose your state and district and enter your city or town.','personal',$('city_name'));return;}
-  if(companion&&(!avatarPath&&!$('photo').files[0]||draft.bio.trim().length<20)){fail('Add a photo or avatar and a bio of at least 20 characters.','personal');return;}
+  if(companion&&!avatarPath&&!$('photo').files[0]){fail('Add a photo or choose an avatar.','personal');return;}
+  const bioProblem=companion&&bioLengthProblem(draft.bio);
+  if(bioProblem){fail(bioProblem,'personal',$('bio'));return;}
   if(!draft.adult_confirmed||!draft.boundaries_accepted){syncSafetyPlacement();fail('Confirm the 18+ declaration and platonic agreement.','personal');return;}
  }
  if(section==='companion'){

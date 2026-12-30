@@ -1,3 +1,4 @@
+import {bioLengthProblem} from './bio-length.js?v=20261230-1';
 // Draft comparisons enforce save order. Display ticks use savedProfileTicks below.
 const trim=value=>String(value??'').trim();
 const validText=(value,min,max)=>value.length>=min&&value.length<=max;
@@ -18,7 +19,7 @@ export function profileSectionCompletion(saved,draft,{pendingPhoto=false}={}){
  if(!saved||!draft)return result;
  const a=sectionValues(saved),b=sectionValues(draft),p=a.personal,c=a.companion;
  const equal=section=>JSON.stringify(a[section])===JSON.stringify(b[section]);
- result.personal=kinds.includes(p.kind)&&validText(p.name,2,60)&&genders.includes(p.gender)&&!!p.location&&validText(p.city,2,80)&&validText(p.languages,2,160)&&(!isCompanion(p.kind)||(!!p.avatar&&validText(p.bio,20,600)))&&equal('personal')&&!pendingPhoto;
+ result.personal=kinds.includes(p.kind)&&validText(p.name,2,60)&&genders.includes(p.gender)&&!!p.location&&validText(p.city,2,80)&&validText(p.languages,2,160)&&(!isCompanion(p.kind)||(!!p.avatar&&!bioLengthProblem(p.bio)))&&equal('personal')&&!pendingPhoto;
  result.companion=isCompanion(c.kind)&&c.categories.length>0&&modes.includes(c.mode)&&Number.isInteger(c.rate)&&c.rate>=0&&c.rate<=100000&&equal('companion');
  result.privacy=a.privacy.adult&&a.privacy.boundaries&&equal('privacy');
  return result;

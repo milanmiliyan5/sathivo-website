@@ -66,7 +66,7 @@ test('Google first profile requires explicit safety declarations; public login p
  assert.match(account,/if\(!googleEnabled\|\|!appClient\|\|busy\)return/);
 });
 
-test('vendored SDK preserves PKCE verifier across navigation without a URL session',async()=>{
+test('vendored SDK preserves PKCE verifier across navigation without a URL session',async t=>{
  const {default:vm}=await import('node:vm');
  const {webcrypto}=await import('node:crypto');
  const source=await readFile(new URL('../assets/vendor/supabase-2.116.0.js',import.meta.url),'utf8');
@@ -75,6 +75,7 @@ test('vendored SDK preserves PKCE verifier across navigation without a URL sessi
   calls.push({url:String(input),body:JSON.parse(init?.body??'{}')});
   return new Response(JSON.stringify({code:'invalid_grant',msg:'fixture'}),{status:400,headers:{'Content-Type':'application/json'}});
  };
+ t.mock.method(globalThis,'fetch',fakeFetch);
  const context=vm.createContext({URL,URLSearchParams,console,setTimeout,clearTimeout,setInterval,clearInterval,fetch:fakeFetch,Headers,Request,Response,AbortController,TextEncoder,TextDecoder,WebSocket:globalThis.WebSocket,crypto:webcrypto,btoa,atob});
  vm.runInContext(source,context);
  const s=memory(),backend='https://auth.example.com',config={supabaseUrl:backend,publishableKey:'fixture-key'};
@@ -89,4 +90,17 @@ test('vendored SDK preserves PKCE verifier across navigation without a URL sessi
  assert.equal(new URL(calls[0].url).searchParams.get('grant_type'),'pkce');
  assert.equal(calls[0].body.code_verifier,expected);
  assert.equal(s.getItem(verifier),null);
+});
+
+test('Google account verification retries one server 500 without replaying code exchange',async t=>{
+ const url='https://auth.example.invalid';
+ let calls=0;
+ t.mock.method(globalThis,'fetch',async()=>new Response('{}',{status:++calls===1?500:200}));
+ const sdk={createClient:(_url,_key,options)=>options.global.fetch};
+ const request=createGooglePkceClient(sdk,{supabaseUrl:url,publishableKey:'fixture'},memory());
+ assert.equal((await request(url+'/auth/v1/user',{method:'GET'})).status,200);
+ assert.equal(calls,2);
+ calls=0;
+ assert.equal((await request(url+'/auth/v1/token?grant_type=pkce',{method:'POST'})).status,500);
+ assert.equal(calls,1);
 });
