@@ -62,6 +62,10 @@ test('mobile guide tools recalculate, reject invalid input and clear a local dra
       verify($('grand-total').textContent==='Check amounts','zero on paid');
       set('rate',250);set('budget',675);
       verify($('duration-options').children[2].textContent.includes('exactly on budget'),'budget');
+      set('bio-draft','I love coffee runs😊');
+      document.querySelector('[data-check]').click();
+      verify(document.querySelector('[data-count]').textContent==='19 / 600','emoji count');
+      verify($('draft-panel').innerText.includes('20 characters'),'short emoji bio');
       set('bio-draft','I like talking about books. Test@example.org');
       document.querySelector('[data-check]').click();
       verify($('draft-panel').innerText.includes('Remove phone'),'draft feedback');
