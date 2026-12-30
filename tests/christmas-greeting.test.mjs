@@ -26,10 +26,10 @@ test('member claim updates only own campaign and unseen popup, independently fro
  assert.equal(await claimMemberPopup(client,'member',END),false);
  assert.equal(calls.length,12);
 });
-test('only home, Explore and Account include the greeting module and scoped styles',()=>{
+test('the expired Christmas popup assets are retired from active pages',()=>{
  for(const p of ['index.html','companions.html','account.html']){
   const h=readFileSync(new URL('../'+p,import.meta.url),'utf8');
-  assert.equal((h.match(/js\/christmas-greeting\.js/g)||[]).length,1);
-  assert.match(h,/christmas-greeting\.css\?v=20261225-1/);
+  assert.doesNotMatch(h,/christmas-greeting/);
+
  }
 });

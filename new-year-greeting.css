@@ -1,0 +1,39 @@
+/* The card owns all decorations. No page-wide layers or moving layout. */
+dialog.ny27 {
+ --foil:linear-gradient(167deg,#fff3c5 5%,#edbc5d 26%,#fff0b3 44%,#d7922f 59%,#ffe799 82%,#f1b94d);
+ position:fixed;inset:0;margin:auto;padding:0;box-sizing:border-box;
+ width:min(390px,calc(100vw - 32px));max-width:none;max-height:92vh;max-height:92dvh;
+ border:1.5px solid #f3cb80;border-radius:26px;overflow:auto;overscroll-behavior:contain;
+ color:#fff8e9;background:radial-gradient(ellipse at 50% 49%,#8a2047 0%,#641234 46%,#37091f 94%);
+ text-align:center;box-shadow:0 20px 76px #28051c80,0 0 0 4px #59112c;
+ font:500 16px/1.42 'DM Sans',system-ui,sans-serif;
+}
+.ny27::backdrop{background:#25061caa;backdrop-filter:blur(3px)}
+.ny27 .ny27-card{position:relative;isolation:isolate;padding:clamp(64px,12vh,98px) 24px 22px;overflow:hidden}
+.ny27 canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+.ny27 .ny27-x{position:absolute;top:6px;right:6px;z-index:1;display:grid;place-items:center;width:42px;height:42px;padding:0;border:0;border-radius:50%;background:#420b23a6;color:white;font:32px/1 Arial,sans-serif;cursor:pointer}
+.ny27 .ny27-heading{margin:0;color:#fff6df;font:600 clamp(32px,9vw,44px)/1.02 Georgia,'Times New Roman',serif;letter-spacing:-.035em;text-shadow:0 2px 6px #3b081f}
+.ny27 .ny27-year{display:block;margin:.025em 0 .07em;color:#fbd67a;font:700 clamp(82px,25vw,106px)/1 Georgia,serif;letter-spacing:-.055em;padding-right:.055em;text-shadow:none;filter:drop-shadow(0 3px 0 #9c5018) drop-shadow(0 3px 8px #39052280)}
+@supports (background-clip:text) or (-webkit-background-clip:text){
+ .ny27 .ny27-year{background:var(--foil);background-clip:text;-webkit-background-clip:text;color:transparent}
+}
+.ny27 .ny27-rule{display:flex;align-items:center;justify-content:center;gap:10px;color:#ffdc87;font-size:20px;line-height:1}
+.ny27 .ny27-rule::before,.ny27 .ny27-rule::after{content:'';width:24%;height:1px;background:linear-gradient(90deg,transparent,#ffd985)}
+.ny27 .ny27-rule::after{transform:rotate(180deg)}
+.ny27 .ny27-copy{max-width:28ch;margin:15px auto 0;font:inherit;line-height:1.38;text-wrap:balance;color:#fff9f3}
+.ny27 .ny27-team{margin:15px 0 21px;font:italic 600 18px/1.25 Georgia,serif;color:#ffe19b}
+.ny27 .ny27-go{display:flex;align-items:center;justify-content:center;gap:12px;min-height:52px;width:100%;padding:11px 10px;border:1px solid #ffe8ae;border-radius:15px;color:#53122d;background:linear-gradient(115deg,#ffe4a8,#ffedbd 41%,#eeb960);font:700 clamp(15px,4.8vw,18px)/1.25 'DM Sans',system-ui,sans-serif;box-shadow:0 4px 14px #28061052;cursor:pointer}
+.ny27 .ny27-go span{font-size:22px;line-height:1}
+.ny27 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media(max-height:680px){
+ .ny27 .ny27-card{padding:52px 20px 16px}
+ .ny27 .ny27-heading{font-size:32px}
+ .ny27 .ny27-year{font-size:76px}
+ .ny27 .ny27-copy{font-size:15px;margin-top:10px}
+ .ny27 .ny27-team{margin:12px 0 15px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .ny27[open]{animation:ny27-enter .34s ease-out}
+ @keyframes ny27-enter{from{opacity:0;transform:translateY(12px) scale(.97)}}
+}
+@media(forced-colors:active){.ny27 .ny27-year{color:CanvasText;filter:none}.ny27 canvas{display:none}}

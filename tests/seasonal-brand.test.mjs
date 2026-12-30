@@ -37,8 +37,15 @@ test('season begins and ends exactly at midnight India time, and never repeats a
  assert.equal(b.style(),null);
  b.timer(start);assert.ok(b.style());
  const same=b.style();b.advance(start+1);assert.equal(b.style(),same);
- b.timer(end);assert.equal(b.style(),null);assert.equal(b.classes.size,0);
- assert.equal(boot(end).style(),null);
+ b.timer(end);
+ assert.deepEqual([...b.classes],['sathivo-new-year-2027']);
+ assert.doesNotMatch(b.style().textContent,/webp/);
+ assert.match(b.style().textContent,/ny-twinkle/);
+ assert.match(b.style().textContent,/prefers-reduced-motion/);
+ const restore=Date.parse('2027-01-04T00:00:00+05:30');
+ b.advance(restore-1);assert.ok(b.classes.has('sathivo-new-year-2027'));
+ b.timer(restore);assert.equal(b.style(),null);assert.equal(b.classes.size,0);
+ assert.ok(boot(end).classes.has('sathivo-new-year-2027'));
  assert.equal(boot(Date.parse('2027-12-25T12:00:00+05:30')).style(),null);
  assert.equal(new Date(end).toISOString(),'2026-12-31T18:30:00.000Z');
 });
@@ -48,7 +55,7 @@ test('public header pages load the blocking classic script in head, not as a def
  assert.ok(targets.length>=30);
  for(const p of targets){
   const html=read(p),head=html.slice(0,html.indexOf('</head>'));
-  assert.match(head,/<script src="js\/seasonal-brand\.js\?v=20261223-gold-logo-2"><\/script>/,p);
+  assert.match(head,/<script src="js\/seasonal-brand\.js\?v=20261230-new-year-1"><\/script>/,p);
   assert.equal((html.match(/js\/seasonal-brand\.js/g)||[]).length,1,p);
  }
  assert.doesNotMatch(read('admin.html'),/seasonal-brand\.js/);
