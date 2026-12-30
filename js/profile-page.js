@@ -2,7 +2,7 @@ import {bioLengthProblem} from './bio-length.js?v=20261230-1';
 import {profileQualityReminder,profileQualityFields} from './profile-quality.js?v=20261228-quality-1';
 import {readWithDeadline,isAuthTemporarilyUnavailable} from './read-deadline.js?v=20261226-1';
 import {profileActivityIcon} from './profile-activity-icons.js?v=20261215-1';
-import {requestNewProfileAge} from './age-screening.js?v=20261211-2';
+import {requestNewProfileAge} from './age-screening.js?v=20261230-2';
 import {bioContainsRestrictedContent,bioModerationMessage} from './bio-moderation.js?v=20261229-1';
 import {createProfileScrollReset} from './profile-scroll.js?v=20261125-profile-scroll-1';
 import {profileSectionCompletion,savedProfileTicks,nextProfileStage,stageAfterSave,availableProfileTabs,profileDraftChanged} from './profile-section-completion.js?v=20261230-bio-1';
@@ -438,6 +438,7 @@ form.addEventListener('submit',async event=>{
   if(error?.message?.includes('SATHIVO_BIO_CONTACT'))throw Error('Remove phone numbers and email addresses from your bio.');
   if(error||!data)throw Error('Profile could not be saved. Check your connection and try again.');
   savedSectionProfile={...data};privateSaved=true;hadSavedProfile=true;
+  if(section==='personal')document.dispatchEvent(new Event('sathivo-age-profile-ready'));
   if(section==='personal'){
    if(savedAvatarPath&&!isBuiltinAvatar(savedAvatarPath)&&savedAvatarPath!==data.avatar_path){
     try{await client.storage.from('profile-photos').remove([savedAvatarPath])}catch{}
