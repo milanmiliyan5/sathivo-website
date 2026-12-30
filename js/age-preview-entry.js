@@ -1,15 +1,8 @@
-// Browser-side hint only. The database separately authorizes every read and write.
-import {getSathivoClient} from './supabase-client.js?v=20261228-session-1';
+import {getSathivoClient,getSathivoPublicClient} from './supabase-client.js?v=20261228-session-1';
 
-const audience='08186a14ffa82bfca54087661c8d898dce5e38b6b2692fcb686bc0a1c13e360c';
-export async function inAgePreview(id){
- if(!id||!globalThis.crypto?.subtle)return false;
- const bytes=new TextEncoder().encode('sathivo-age-pilot-v1:'+id);
- const digest=await crypto.subtle.digest('SHA-256',bytes);
- return [...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,'0')).join('')===audience;
-}
-
-export function listenForPilot(client,eligible=inAgePreview,load=()=>import('./age-preview.js?v=20261230-1')){
+// Only authenticated members load the private controls. Public cards use the
+// same sessionless client as Explore, never the owner's settings.
+export function listenForAgeSettings(client,load=()=>import('./age-preview.js?v=20261230-2')){
  let owner,revision=0,stop;
  function reset(){
   revision++;owner=null;
@@ -21,13 +14,12 @@ export function listenForPilot(client,eligible=inAgePreview,load=()=>import('./a
   if(!id)return;
   owner=id;
   const current=revision;
-  // Do not make Supabase calls while its auth callback holds the session lock.
   setTimeout(async()=>{
    try{
-    if(current!==revision||!await eligible(id))return;
+    if(current!==revision)return;
     const module=await load();
-    if(current===revision)stop=module.mountPreview(client,id);
-   }catch{/* Optional preview must not affect sign-in or public browsing. */}
+    if(current===revision)stop=module.mountSettings(client,id);
+   }catch{/* Optional controls must not affect sign-in or public browsing. */}
   },0);
  }
  client.auth.onAuthStateChange((_event,session)=>change(session?.user?.id??null));
@@ -41,5 +33,12 @@ export function listenForPilot(client,eligible=inAgePreview,load=()=>import('./a
  });
 }
 if(typeof document!=='undefined'&&new URLSearchParams(location.search).get('view')!=='booking'){
- void getSathivoClient().then(client=>listenForPilot(client)).catch(()=>{});
+ const root=document.getElementById('results')||document.getElementById('detail');
+ if(root){
+  void Promise.all([getSathivoPublicClient(),import('./listing-ages.js?v=20261230-2')])
+   .then(([client,ages])=>ages.watchPublicAges(root,client)).catch(()=>{});
+ }
+ if(document.getElementById('profile-panel-personal')||document.getElementById('filters')){
+  void getSathivoClient().then(client=>listenForAgeSettings(client)).catch(()=>{});
+ }
 }

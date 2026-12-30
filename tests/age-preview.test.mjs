@@ -5,8 +5,8 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {tmpdir} from 'node:os';
 import {execFileSync} from 'node:child_process';
-import {ageOn} from '../js/age-preview.js';
-import {inAgePreview,listenForPilot} from '../js/age-preview-entry.js';
+import {ageOn,indiaDay} from '../js/age-date.js';
+import {listenForAgeSettings} from '../js/age-preview-entry.js';
 
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const flush=()=>new Promise(resolve=>setTimeout(resolve,10));
@@ -17,40 +17,49 @@ test('birthday and leap day use the date in India provided by the server',()=>{
  assert.equal(ageOn('2008-02-29','2026-03-01'),18);
  for(const invalid of ['2001-02-29','2027-01-01','1899-01-01','invalid',''])assert.equal(ageOn(invalid,'2026-12-30'),null);
 });
-test('other accounts never mount the preview, sign-out and account changes dispose it',async t=>{
- assert.equal(await inAgePreview(null),false);
- assert.equal(await inAgePreview('other'),false);
- let update,open=0,close=0;
+test('birthday advances at midnight in India even outside the Indian time zone',()=>{
+ assert.equal(indiaDay(Date.parse('2026-12-30T18:29:59Z')),'2026-12-30');
+ assert.equal(indiaDay(Date.parse('2026-12-30T18:30:00Z')),'2026-12-31');
+});
+test('guest never opens private controls and account changes dispose them',async t=>{
+ let update,close=0;
+ const active=[];
  const prior=globalThis.window;
  globalThis.window={addEventListener(){}};
  t.after(()=>{if(prior)globalThis.window=prior;else delete globalThis.window});
  const client={auth:{onAuthStateChange(cb){update=id=>cb('SIGNED_IN',id?{user:{id}}:null);}}};
- listenForPilot(client,async id=>id==='pilot',async()=>({mountPreview(){open++;return ()=>close++}}));
- update(null);update('other');await flush();assert.equal(open,0);
- update('pilot');update('other');await flush();assert.equal(open,0);
- update('pilot');await flush();update('pilot');await flush();assert.equal(open,1);
- update(null);assert.equal(close,1);
- update('pilot');await flush();update('other');assert.equal(close,2);
+ listenForAgeSettings(client,async()=>({mountSettings(c,id){active.push(id);return ()=>close++}}));
+ update(null);await flush();assert.equal(active.length,0);
+ update('a');update(null);await flush();assert.equal(active.length,0);
+ update('a');await flush();update('a');await flush();assert.deepEqual(active,['a']);
+ update('b');await flush();assert.deepEqual(active,['a','b']);assert.equal(close,1);
+ update(null);assert.equal(close,2);
 });
-test('pilot storage is isolated, one-time and does not return DOB',()=>{
- const path=readdirSync(new URL('../supabase/migrations/',import.meta.url)).find(p=>p.endsWith('_private_website_age_preview.sql'));
+test('public visibility uses a separate opt-in, current eligibility and only listing ID plus age',()=>{
+ const path=readdirSync(new URL('../supabase/migrations/',import.meta.url)).find(p=>p.endsWith('_website_age_consent_and_onboarding.sql'));
  const sql=read('supabase/migrations/'+path);
- const digest=read('js/age-preview-entry.js').match(/const audience='([0-9a-f]{64})'/)[1];
- assert.ok(sql.includes(digest));
- assert.match(sql,/viewer uuid := auth.uid\(\)/);
+ assert.match(sql,/public_age_enabled boolean not null default false/);
+ assert.match(sql,/viewer uuid:=auth.uid\(\)/);
  assert.match(sql,/enable row level security/);
  assert.match(sql,/private.sathivo_age_eligible\(p_birth_date,today\)/);
- assert.match(sql,/on conflict \(user_id\) do nothing/);
- assert.doesNotMatch(sql,/update public\.|insert into public\.|set birth_date|'birth_date'\s*,/i);
- assert.doesNotMatch(read('js/age-preview.js'),/console\.|sessionStorage|\.from\(|innerHTML\s*=\s*state/);
+ assert.match(sql,/where a.birth_date is null/);
+ assert.doesNotMatch(sql,/update public\.|insert into public\.|'birth_date'\s*,/i);
+ const query=sql.split('create function private.public_listing_ages_v1')[1];
+ assert.match(query,/returns table\(public_id uuid, years integer\)/);
+ assert.match(query,/a.public_age_enabled and a.opted_in_at is not null/);
+ assert.match(query,/sathivo_rpc_internal.visible_public_listing_ids/);
+ assert.doesNotMatch(query,/preview_enabled|select a.birth_date/);
+ for(const file of ['js/age-preview.js','js/listing-ages.js','js/age-screening.js']){
+  assert.doesNotMatch(read(file),/console\.|sessionStorage|localStorage|innerHTML\s*=\s*state/);
+ }
  assert.ok(read('js/age-preview-entry.js').includes("get('view')!=='booking'"));
 });
 const chrome=['/usr/bin/google-chrome','/opt/google/chrome/chrome'].find(existsSync);
-test('320px mobile owner preview, age validation, visibility and sign-out cleanup',{skip:!chrome},()=>{
+test('320px mobile age settings, public display, hiding and one-step new account screening',{skip:!chrome},()=>{
  const dir=mkdtempSync(join(tmpdir(),'age-preview-'));
  try{
   const css=['styles.css','companions.css','explore-premium.css','age-preview.css'].map(read).join('\n').replace(/@import[^;]+;/g,'');
-  const src=read('js/age-preview.js').replace("new URL('../age-preview.css?v=20261230-1',import.meta.url).href","'data:text/css,'");
+  const src=['age-date','age-preview','listing-ages','age-screening'].map(name=>read('js/'+name+'.js').replace(/^import .*$/gm,'')).join('\n');
   const frame=`<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' data:; script-src 'unsafe-inline'">
    <style>${css}</style><body class="sathivo-2d explore-premium">
    <section id="profile-panel-personal"><input id="display_name"></section><section id="profile-panel-privacy"></section>
@@ -62,17 +71,23 @@ test('320px mobile owner preview, age validation, visibility and sign-out cleanu
    const expect=(ok,msg)=>{if(!ok)throw Error(msg)};
    const parentBody=parent.document.body;
    try{
-    let record={listing:'self',years:null,today:'2026-12-30',enabled:false};
+    let record={listing:'self',years:null,today:'2026-12-30',enabled:false,companion:true,prompt:false};
     let calls=0;
     const client={auth:{getSession:async()=>({data:{session:{user:{id:'test'}}}})},rpc:async(name,args)=>{
-     expect(name==='web_age_preview_v1','unexpected RPC');
+     expect(name==='my_web_age_v1','unexpected RPC');
      calls++;
      if(args.p_birth_date)record.years=ageOn(args.p_birth_date,record.today);
      if(args.p_enabled!=null)record.enabled=args.p_enabled;
      return {data:{...record}};
     }};
     const flush=async()=>{for(let i=0;i<10;i++)await Promise.resolve()};
-    const stop=mountPreview(client,'test');
+    const pub={rpc:async(name,args)=>{
+     expect(name==='public_listing_ages_v1'&&args.p_public_ids.length,'public read');
+     return {data:record.enabled?[{public_id:'self',years:record.years}]:[]};
+    }};
+    const stopCards=watchPublicAges(document.querySelector('#results'),pub);
+    const stopDetail=watchPublicAges(document.querySelector('#detail'),pub);
+    const stop=mountSettings(client,'test');
     await flush();
     const $=selector=>document.querySelector(selector);
     expect(calls===1&&$('.st-age-settings'),'read');
@@ -92,7 +107,23 @@ test('320px mobile owner preview, age validation, visibility and sign-out cleanu
     expect(!$('dialog[open] input[type=date]'),'DOB locked');
     $('dialog[open] input[type=checkbox]').click();$('dialog[open] .st-age-save').click();await flush();
     expect(!$('.st-age-number')&&!record.enabled,'hide age');
-    stop();expect(!$('.st-age-row')&&!$('.st-age-number')&&$('.companion-profile-link').textContent==='Sample Person','cleanup');
+    stop();stopCards();stopDetail();expect(!$('.st-age-row')&&!$('.st-age-number')&&$('.companion-profile-link').textContent==='Sample Person','cleanup');
+    const attempts=[];
+    const signup=requestNewProfileAge({rpc:async(name,args)=>{
+     attempts.push([name,args]);
+     return {data:name==='sathivo_age_screening'?'required':'eligible'};
+    }});
+    await flush();
+    const field=$('#age-screening-date'),box=$('#age-screening-dialog input[type=checkbox]');
+    expect(!box.checked,'new member default');
+    field.value='2000-04-10';field.dispatchEvent(new Event('input'));
+    expect(!box.disabled&&$('#age-screening-dialog output').textContent==='Your age: '+ageOn(field.value,indiaDay()),'live count');
+    box.click();$('#age-screening-dialog button[type=submit]').click();
+    expect(await signup,'approved once');
+    expect(attempts.length===2&&attempts[0][1]===undefined&&attempts[1][0]==='web_age_onboard_v1'&&attempts[1][1].p_enabled===true,'one DOB submission');
+    expect(!$('#age-screening-dialog'),'cleared date');
+    const skip=await requestNewProfileAge({rpc:async()=>({data:'eligible'})});
+    expect(skip&&!$('#age-screening-dialog'),'already screened');
     parentBody.dataset.result='passed';
    }catch(e){parentBody.dataset.result=e.message;}
    </script>`;

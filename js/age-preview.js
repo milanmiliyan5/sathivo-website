@@ -1,13 +1,6 @@
-// Display is owner-only. No profile/listing row, shared link, or cache contains this value.
-export function ageOn(value,today){
- if(!/^\d{4}-\d\d-\d\d$/.test(value)||value<'1900-01-01'||value>today)return null;
- const d=new Date(value+'T00:00:00Z');
- if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==value)return null;
- return Number(today.slice(0,4))-Number(value.slice(0,4))-Number(today.slice(5)<value.slice(5));
-}
+import {ageOn} from './age-date.js?v=20261230-2';
 
 const byId=id=>document.getElementById(id);
-const prefix='sathivo.web-age-preview.dismissed.v1';
 const showAge=state=>state?.enabled===true&&Number.isInteger(state.years)&&state.years>=18;
 function node(tag,cls,text){
  const item=document.createElement(tag);
@@ -16,54 +9,18 @@ function node(tag,cls,text){
  return item;
 }
 
-export function clearNames(){
- for(const line of document.querySelectorAll('.st-age-line')){
-  const link=line.querySelector('.companion-profile-link');
-  if(link)line.replaceWith(link);
- }
- document.querySelectorAll('.st-age-number').forEach(n=>n.remove());
- const status=byId('public-preview-status');
- if(status?.textContent===previewLabel)status.textContent='This is how your card appears to others on Explore.';
-}
-const previewLabel='Only you can see the age in this preview.';
-export function renderNames(state){
- if(!showAge(state)||!state.listing)return;
- const list=byId('results'),detail=byId('detail');
- for(const root of [list,detail]){
-  if(!root)continue;
-  for(const favorite of root.querySelectorAll('[data-favorite-id]')){
-   if(favorite.dataset.favoriteId!==state.listing)continue;
-   const heading=favorite.closest('.card-heading-row,.detail-title-row')?.querySelector('h2,h1');
-   if(!heading||heading.querySelector('.st-age-number'))continue;
-   const number=node('span','st-age-number',String(state.years));
-   number.setAttribute('aria-label','Age '+state.years+', private preview');
-   const link=heading.querySelector('a.companion-profile-link');
-   if(link){
-    const line=node('span','st-age-line');
-    link.replaceWith(line);
-    line.append(link,number);
-    const status=byId('public-preview-status');
-    if(status)status.textContent=previewLabel;
-   }else if(heading.tagName==='H1'&&heading.firstChild){
-    number.textContent=' '+state.years;
-    heading.firstChild.after(number);
-   }
-  }
- }
-}
-
-export function ageDialog(state,save){
+export function ageDialog(state,save,defer=()=>{}){
  const existing=Number.isInteger(state.years);
  const d=node('dialog','st-age');
  d.setAttribute('aria-labelledby','st-age-title');
  d.setAttribute('aria-describedby','st-age-note');
  d.innerHTML=`<form class="st-age-form" autocomplete="off">
-  <div class="st-age-overline">PRIVATE PREVIEW</div>
+  <div class="st-age-overline">PROFILE PRIVACY</div>
   <h2 class="st-age-title" id="st-age-title"></h2>
-  <p class="st-age-note" id="st-age-note">Only you can see this test. Your date of birth stays private.</p>
+  <p class="st-age-note" id="st-age-note">We keep your date of birth private. Only your age in years can appear on your profile.</p>
   <output class="st-age-count" aria-live="polite"></output>
-  <label class="st-age-check"><input type="checkbox"> Preview age next to my name</label>
-  <p class="st-age-note">Your date of birth is saved once. Contact support for corrections.</p>
+  <label class="st-age-check"><input type="checkbox"> Show my age on my public profile</label>
+  <p class="st-age-note">You can hide your age at any time. Once saved, your birth date can only be corrected through <a href="support.html">Support</a>.</p>
   <p class="st-age-error" role="alert"></p>
   <button class="st-age-save" type="submit">Save &amp; Continue</button>
   <button class="st-age-later" type="button"></button>
@@ -72,6 +29,11 @@ export function ageDialog(state,save){
  const submit=d.querySelector('.st-age-save'),later=d.querySelector('.st-age-later'),error=d.querySelector('[role=alert]');
  d.querySelector('h2').textContent=existing?'Age visibility':'Add your date of birth';
  check.checked=state.enabled===true;
+ const customer=state.companion===false;
+ if(customer){
+  d.querySelector('#st-age-note').textContent='Your date of birth is private. Age display applies only to public companion profiles.';
+  if(!state.enabled){check.closest('label').remove();submit.remove();}
+ }
  later.textContent=existing?'Cancel':'Maybe later';
  let date,busy=false;
  if(existing)count.textContent='Your age: '+state.years;
@@ -89,13 +51,14 @@ export function ageDialog(state,save){
   };
   date.oninput=sync;date.onchange=sync;sync();
  }
- function close(){if(!busy)d.close();}
+ function close(){if(!busy){if(!existing)defer();d.close();}}
  later.onclick=close;
- d.oncancel=event=>{if(busy)event.preventDefault()};
+ d.oncancel=event=>{event.preventDefault();close();};
  d.addEventListener('close',()=>{if(date)date.value='';d.remove();},{once:true});
  form.onsubmit=async event=>{
   event.preventDefault();
   if(busy||submit.disabled||!d.open)return;
+  if(customer&&check.checked){close();return;}
   const value=date?.value??null;
   if(!existing&&(ageOn(value,state.today)??0)<18)return;
   busy=true;submit.disabled=check.disabled=later.disabled=true;
@@ -117,24 +80,27 @@ export function ageDialog(state,save){
  return d;
 }
 
-export function mountPreview(client,owner){
- let closed=false,state,dialog,timer,revision=0,lastRead=0,dayTimer;
- const sheet=node('link','');sheet.rel='stylesheet';sheet.href=new URL('../age-preview.css?v=20261230-1',import.meta.url).href;
- document.head.append(sheet);
+export function mountSettings(client,owner){
+ let closed=false,state,dialog,timer,revision=0,lastRead=0,dayTimer,offered=false;
  const rows=[];
- function controls(){
+ const profile=byId('profile-panel-personal');
+ function removeControls(){
   for(const item of rows)item.remove();
   rows.length=0;
+ }
+ function controls(){
+  removeControls();
+  if(!profile||!state)return;
   for(const id of ['profile-panel-personal','profile-panel-privacy']){
    const panel=byId(id);
    if(!panel)continue;
    const item=node('div','st-age-row');
    const registered=Number.isInteger(state.years);
-   const info=registered?'Age '+state.years+' · '+(state.enabled?'Preview on':'Hidden'):'Age · Private preview';
+   const info=registered?'Age '+state.years+' · '+(state.enabled?'Show on public profile':'Hidden'):'Age · Optional';
    const button=node('button','st-age-settings',registered?'Manage':'Add date of birth');
    button.type='button';button.onclick=open;
    item.append(node('span','',info),button);
-   if(showAge(state)&&state.listing){
+   if(showAge(state)&&state.listing&&state.companion){
     const view=node('a','','View my profile with age →');
     view.href='companion.html?id='+encodeURIComponent(state.listing);
     item.append(view);
@@ -144,74 +110,75 @@ export function mountPreview(client,owner){
    rows.push(item);
   }
  }
- const observer=new MutationObserver(()=>{if(!closed)renderNames(state);});
- for(const id of ['results','detail']){
-  const root=byId(id);if(root)observer.observe(root,{childList:true,subtree:true});
- }
  function open(){
   if(closed||dialog?.open||!state||document.querySelector('dialog[open],.incoming-video-alert'))return;
   clearTimeout(timer);
-  const d=dialog=ageDialog(state,(value,enabled)=>request({p_birth_date:value,p_enabled:enabled}));
+  const d=dialog=ageDialog(state,(value,enabled)=>request({p_birth_date:value,p_enabled:enabled}),
+   ()=>{if(state?.prompt)void request({p_defer:true}).catch(()=>{});});
   const urgent=new MutationObserver(()=>{if(d.open&&document.querySelector('.incoming-video-alert'))d.close();});
   d.addEventListener('close',()=>{urgent.disconnect();if(dialog===d)dialog=null;},{once:true});
   document.body.append(d);
   try{d.showModal();urgent.observe(document.body,{childList:true});}
-  catch{d.remove();dialog=null;return;}
-  if(!Number.isInteger(state.years))try{localStorage.setItem(prefix,'1');}catch{}
+  catch{d.remove();dialog=null;}
  }
  function promptOnce(){
-  const personal=byId('profile-panel-personal');
-  const explore=byId('filters')&&!new URLSearchParams(location.search).has('saved');
-  if(!personal&&!explore)return;
-  const manual=personal&&location.hash==='#age-preview';
-  if(!manual){
-   if(state.years!=null||location.hash)return;
-   try{if(localStorage.getItem(prefix)==='1')return;}catch{}
-  }
+  if(offered||!state)return;
+  const manual=profile&&['#age','#age-preview'].includes(location.hash);
+  if(!manual&&(!state.prompt||location.hash||new URLSearchParams(location.search).has('saved')))return;
+  offered=true;
   let attempts=0;
   function ready(){
-   if(closed||!state||dialog?.open)return;
+   if(closed||!state||dialog?.open||(!manual&&!state.prompt))return;
    if(document.hidden||byId('fields')?.disabled||document.activeElement?.matches('input,textarea,select,[contenteditable]')||
-      document.querySelector('dialog[open],.incoming-video-alert,.sathivo-launch-screen,#directory-filters[open],.mobile-header-menu[open]')){
-    if(++attempts<12)timer=setTimeout(ready,1500);
+      document.querySelector('dialog[open],[aria-modal="true"],.incoming-video-alert,.sathivo-launch-screen,#directory-filters[open],.mobile-header-menu[open]')){
+    if(++attempts<18)timer=setTimeout(ready,1500);
     return;
    }
-   if(manual||state.years==null)open();
+   open();
   }
-  timer=setTimeout(ready,manual?350:6500);
+  timer=setTimeout(ready,manual?350:8500);
  }
  async function request(args={}){
   const seq=++revision;
   const user=(await client.auth.getSession()).data?.session?.user?.id;
   if(closed||seq!==revision||user!==owner)throw Error();
-  const {data,error}=await client.rpc('web_age_preview_v1',args);
-  if(closed||seq!==revision||error||!data)throw Error();
+  const {data,error}=await client.rpc('my_web_age_v1',args);
+  if(closed||seq!==revision||error)throw Error();
+  if(!data){
+   state=null;removeControls();
+   if(Object.keys(args).length)throw Error();
+   return;
+  }
   if(data.issue)return data.issue;
-  const first=!state;
   state=data;lastRead=Date.now();
-  clearNames();renderNames(state);controls();
-  if(first)promptOnce();
+  controls();promptOnce();
+  if('p_enabled' in args){
+   window.dispatchEvent(new Event('sathivo-age-changed'));
+   try{
+    const channel=new BroadcastChannel('sathivo.age.v1');
+    channel.postMessage('refresh');channel.close();
+   }catch{/* Other tabs refresh when they regain focus. */}
+  }
   clearTimeout(dayTimer);
   const midnight=Date.parse(state.today+'T00:00:00+05:30')+86400000;
   dayTimer=setTimeout(()=>refresh(true),Math.min(86400000,Math.max(60000,midnight-Date.now()+500)));
  }
  function refresh(force=false){
-  if(closed||document.hidden||dialog?.open||(!force&&Date.now()-lastRead<1500))return;
-  void request().catch(()=>{
-   if(!closed){clearNames();state=null;for(const item of rows)item.remove();}
-  });
+  if(closed||document.hidden||dialog?.open||(!force&&Date.now()-lastRead<15000))return;
+  void request().catch(()=>{if(!closed){state=null;removeControls();}});
  }
  const foreground=()=>refresh();
+ const updated=()=>refresh(true);
  document.addEventListener('visibilitychange',foreground);
+ document.addEventListener('sathivo-age-profile-ready',updated);
  window.addEventListener('focus',foreground);
  refresh(true);
  return ()=>{
   closed=true;revision++;clearTimeout(timer);clearTimeout(dayTimer);
   document.removeEventListener('visibilitychange',foreground);
+  document.removeEventListener('sathivo-age-profile-ready',updated);
   window.removeEventListener('focus',foreground);
-  observer.disconnect();
   if(dialog?.open)dialog.close();
-  clearNames();for(const item of rows)item.remove();
-  sheet.remove();state=null;
+  removeControls();state=null;
  };
 }
