@@ -1,0 +1,34 @@
+/* Loaded by the selected member's preview only. */
+dialog.st-age {
+ box-sizing:border-box;position:fixed;inset:0;margin:auto;padding:22px;
+ width:min(372px,calc(100vw - 32px));max-width:none;max-height:92vh;max-height:92dvh;
+ border:1px solid #eddce5;border-radius:23px;background:#fffcfd;color:#34202b;
+ box-shadow:0 24px 90px #390c2a40;font:400 15px/1.45 Inter,system-ui,sans-serif;
+ text-align:left;overflow:auto;overscroll-behavior:contain;
+}
+dialog.st-age::backdrop{background:#26071788;backdrop-filter:blur(2px)}
+.st-age form.st-age-form{display:grid;gap:14px;margin:0;padding:0;border:0;background:none;box-shadow:none}
+.st-age .st-age-overline{color:#79234d;font-size:12px;font-weight:700;letter-spacing:.035em}
+.st-age .st-age-title{font:700 23px/1.18 Inter,system-ui,sans-serif;letter-spacing:-.035em;margin:0;color:#361a2a}
+.st-age .st-age-note{margin:0;color:#735c68;font:400 14px/1.45 Inter,system-ui,sans-serif}
+.st-age .st-age-form label{display:grid;gap:6px;font-size:14px;font-weight:600;color:#432736;margin:0}
+.st-age .st-age-form input[type=date]{box-sizing:border-box;display:block;min-width:0;width:100%;padding:10px 11px;background:white;color:#32152b;border:1px solid #caaeba;border-radius:12px;font:400 16px/1.3 system-ui;min-height:46px}
+.st-age .st-age-form input:focus-visible,.st-age button:focus-visible,.st-age-settings:focus-visible{outline:3px solid #cc83a7;outline-offset:2px}
+.st-age .st-age-form .st-age-check{display:flex;align-items:center;gap:9px;cursor:pointer;min-height:36px}
+.st-age-check input[type=checkbox]{flex:none;appearance:auto;accent-color:#6b2146;width:19px;height:19px;margin:0}
+.st-age .st-age-form .st-age-count{min-height:24px;margin:0;display:block;font:650 16px/1.4 Inter,system-ui,sans-serif;color:#6b2146}
+.st-age .st-age-error{color:#941d38;margin:0;font-size:14px}
+.st-age .st-age-error:empty{display:none}
+.st-age .st-age-save,.st-age .st-age-later{
+ display:block;width:100%;border:0;border-radius:13px;min-height:45px;cursor:pointer;font:650 15px/1.25 Inter,system-ui,sans-serif;padding:10px
+}
+.st-age .st-age-save{color:white;background:#6b2146}
+.st-age .st-age-save:disabled{opacity:.53;cursor:default}
+.st-age .st-age-later{color:#6b2146;background:transparent;margin-top:-8px}
+.st-age-row{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap;background:#fdf2f7;border-radius:13px;padding:12px;margin:12px 0;font:500 14px/1.4 Inter,system-ui,sans-serif;color:#58344a}
+.st-age-row .st-age-settings{border:0;background:transparent;color:#6b2146;font:700 14px/1.4 Inter,system-ui,sans-serif;padding:6px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.st-age-row a{flex-basis:100%;color:#6b2146}
+.st-age-number{font-family:inherit;font-size:.93em;white-space:nowrap;color:#775b69;font-weight:450;letter-spacing:0}
+.st-age-line{display:inline-flex;gap:.34em;align-items:baseline;vertical-align:top;max-width:100%;min-width:0}
+.st-age-line .companion-profile-link{display:block;overflow:hidden;text-overflow:ellipsis;min-width:0;white-space:nowrap}
+.st-age-line .st-age-number{flex:none}
