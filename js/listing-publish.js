@@ -1,3 +1,4 @@
+import {bioLengthProblem} from './bio-length.js?v=20261230-1';
 import { encodedPhotoType } from './image-compress.js?v=20261126-safari-photo-1';
 import { isBuiltinAvatar } from './avatar-utils.js?v=20261121-avatars-1';
 
@@ -16,7 +17,8 @@ export function nextVisibility(draft,action,canShowGender=true){
 export function publicationProblem(p){
  if(!['companion','both'].includes(p.profile_kind))return 'Choose Become a companion or Both.';
  if(!p.adult_confirmed||!p.boundaries_accepted)return 'Confirm and save your safety declarations before publishing.';
- if(String(p.bio||'').trim().length<20)return 'Write a bio of at least 20 characters before publishing.';
+ const bioProblem=bioLengthProblem(p.bio);
+ if(bioProblem)return bioProblem;
  if(!Array.isArray(p.categories)||!p.categories.length)return 'Choose at least one activity before publishing.';
  if(!Number.isInteger(p.hourly_rate)||p.hourly_rate<0||p.hourly_rate>100000)return 'Set a valid hourly companionship rate before publishing.';
  if(!p.avatar_path)return 'Add a profile photo or choose a Sathivo avatar before publishing.';

@@ -60,9 +60,9 @@ test('Account reminder is hidden until the current member profile read succeeds'
  assert.match(js,/function renderAccount\(user\)\{\s*const quality=[\s\S]*?quality\.hidden=true;quality\.textContent='';/);
  assert.match(profile,/id="profile-quality-reminder" hidden/);
  assert.match(profile,/id="profile-quality-action" hidden/);
- assert.match(profile,/20\+ characters to publish\. No phone numbers, email or exact addresses\. Aim for 10\+ words/);
- assert.match(profile,/id="bio" name="bio" maxlength="600"/);
- assert.match(editor,/draft\.bio\.trim\(\)\.length<20/);
+ assert.match(profile,/20–600 characters to publish\. No phone numbers, email or exact addresses\. Aim for 10\+ words/);
+ assert.match(profile,/id="bio" name="bio" maxlength="1200"/);
+ assert.match(editor,/bioLengthProblem\(draft\.bio\)/);
  assert.match(editor,/profileLoaded=true;syncBioModeration\(\);updateQualityReminder\(\)/);
  const submit=editor.slice(editor.indexOf("form.addEventListener('submit'"),editor.indexOf('async function init()'));
  assert.doesNotMatch(submit,/profileQualitySuggestions|countBioWords|profileQualityReminder\(/);
