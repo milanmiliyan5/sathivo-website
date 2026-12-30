@@ -66,8 +66,8 @@ body.sathivo-2d.chat-premium .message .message-text,body.sathivo-2d.chat-premium
 }
 body.sathivo-2d.chat-premium .message-meta{justify-content:flex-end;gap:7px;margin-top:5px}
 body.sathivo-2d.chat-premium .message-meta time{font-size:.61rem;color:#866e7a}
-body.sathivo-2d.chat-premium .delivery-state{font-size:.61rem}
-body.sathivo-2d.chat-premium .delivery-state.seen{color:#8c315a;font-weight:850}
+body.sathivo-2d.chat-premium .delivery-state{font-size:.61rem;color:#616573;font-weight:700;white-space:nowrap}
+body.sathivo-2d.chat-premium .delivery-state.seen{color:#005ed6;font-weight:850}
 body.sathivo-2d.chat-premium .date-separator{align-self:center;justify-self:auto;margin:10px 0 8px;background:#f6e9ef;color:#755266}
 body.sathivo-2d.chat-premium .unread-divider{align-self:stretch;margin:10px 0}
 body.sathivo-2d.chat-premium .chat-empty{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:9px;min-height:180px;text-align:center;color:#76556a}

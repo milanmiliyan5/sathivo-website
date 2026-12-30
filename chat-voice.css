@@ -94,11 +94,11 @@ body.chat-premium .voice-message-duration{font-size:11px;line-height:1;white-spa
 body.chat-premium .voice-play-status{grid-column:1/-1;font-size:11px;line-height:1.3;color:inherit}
 body.chat-premium .voice-message-frame [hidden]{display:none!important}
 body.sathivo-2d.chat-premium .chat-workspace .messages .message.voice-message .message-meta{margin-top:2px}
-body.sathivo-2d.chat-premium .message.voice-message .delivery-state.seen{color:#1686cf}
 @media(prefers-color-scheme:dark){
  body.sathivo-2d.chat-premium .chat-workspace .messages .message.voice-message{background:#2b2429;border-color:#51434b;color:#f1e7ed;--voice-accent:#edbdd3;--voice-unplayed:#78616e}
  body.sathivo-2d.chat-premium .chat-workspace .messages .message.voice-message.mine{background:#462439;border-color:#70435a;--voice-accent:#f4c6da;--voice-unplayed:#946c80}
  body.sathivo-2d.chat-premium .message.voice-message .message-meta time{color:#d1b7c4}
+ body.sathivo-2d.chat-premium .message.voice-message .delivery-state{color:#c6c9d3}
  body.sathivo-2d.chat-premium .message.voice-message .delivery-state.seen{color:#64baff}
 }
 @media(prefers-reduced-motion:reduce){body.chat-premium .voice-play.is-loading .voice-play-icon{animation:none}}
