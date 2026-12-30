@@ -30,7 +30,7 @@ test('audio playback requests private storage only and reuses normal read receip
 test('chat HTML uses versioned voice assets',()=>{
  const html=read('chat.html');
  assertVersionedAsset(html,'js/chat-page.js','20261219');
- assert.match(html,/chat-voice\.css\?v=20261215-voice-5/);
+ assertVersionedAsset(html,'chat-voice.css','20261230');
 });
 
 test('microphone uses equal fixed dimensions, independent styling and centered SVG',()=>{
