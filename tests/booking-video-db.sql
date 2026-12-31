@@ -40,9 +40,41 @@ DO $$ BEGIN
  IF public.booking_video_available('00000000-0000-4000-8000-000000000010') THEN RAISE EXCEPTION 'Default must be closed'; END IF;
 END $$;
 RESET ROLE;
-INSERT INTO sathivo_video_internal.pilots VALUES
- ('00000000-0000-4000-8000-000000000010','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002',now()+interval '1 hour'),
- ('00000000-0000-4000-8000-000000000011','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002',now()+interval '1 hour');
+-- Replace the pilot check, then run the entire call lifecycle without enrollment.
+CREATE SCHEMA IF NOT EXISTS private;
+CREATE TABLE private.sathivo_age_screenings(user_id uuid PRIMARY KEY,eligible boolean);
+\ir ../supabase/staged/booking-video-accepted.sql
+DO $$
+DECLARE b uuid:='00000000-0000-4000-8000-000000000010';
+ a uuid:='00000000-0000-4000-8000-000000000001';
+ r uuid:='00000000-0000-4000-8000-000000000002';
+ fresh uuid:=gen_random_uuid();
+BEGIN
+ IF NOT sathivo_video_internal.eligible(b,a) OR NOT sathivo_video_internal.eligible(b,r)
+    OR sathivo_video_internal.eligible(b,NULL) THEN RAISE EXCEPTION 'Existing booking eligibility'; END IF;
+ INSERT INTO public.booking_requests VALUES(fresh,a,r,'pending');
+ IF sathivo_video_internal.eligible(fresh,a) THEN RAISE EXCEPTION 'Pending booking'; END IF;
+ UPDATE public.booking_requests SET status='accepted' WHERE id=fresh;
+ IF NOT sathivo_video_internal.eligible(fresh,a) OR NOT sathivo_video_internal.eligible(fresh,r)
+    THEN RAISE EXCEPTION 'Newly accepted booking'; END IF;
+ UPDATE public.booking_requests SET status='completed' WHERE id=fresh;
+ IF sathivo_video_internal.eligible(fresh,a) THEN RAISE EXCEPTION 'Completed booking'; END IF;
+ DELETE FROM public.booking_requests WHERE id=fresh;
+ INSERT INTO public.founder_member_restrictions VALUES(r,true);
+ IF sathivo_video_internal.eligible(b,a) THEN RAISE EXCEPTION 'Restricted receiver'; END IF;
+ DELETE FROM public.founder_member_restrictions WHERE user_id=r;
+ INSERT INTO public.user_blocks VALUES(r,a);
+ IF sathivo_video_internal.eligible(b,a) THEN RAISE EXCEPTION 'Reverse block'; END IF;
+ DELETE FROM public.user_blocks WHERE blocker_id=r;
+ INSERT INTO private.sathivo_age_screenings VALUES(a,false);
+ IF sathivo_video_internal.eligible(b,r) THEN RAISE EXCEPTION 'Rejected age check'; END IF;
+ DELETE FROM private.sathivo_age_screenings WHERE user_id=a;
+ UPDATE public.member_profiles SET adult_confirmed=false WHERE user_id=a;
+ IF sathivo_video_internal.eligible(b,r) THEN RAISE EXCEPTION 'Adult declaration missing'; END IF;
+ UPDATE public.member_profiles SET adult_confirmed=true,boundaries_accepted=false WHERE user_id=a;
+ IF sathivo_video_internal.eligible(b,r) THEN RAISE EXCEPTION 'Boundaries not accepted'; END IF;
+ UPDATE public.member_profiles SET boundaries_accepted=true WHERE user_id=a;
+END $$;
 SET ROLE anon;
 DO $$ BEGIN
  BEGIN PERFORM public.booking_video_available('00000000-0000-4000-8000-000000000010'); RAISE EXCEPTION 'Anon RPC accessible'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
@@ -60,10 +92,10 @@ SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001'
 DO $$
 DECLARE b uuid:='00000000-0000-4000-8000-000000000010'; tab uuid:='00000000-0000-4000-8000-000000000021'; result jsonb;
 BEGIN
- IF NOT public.booking_video_available(b) THEN RAISE EXCEPTION 'Accepted pilot unavailable'; END IF;
+ IF NOT public.booking_video_available(b) THEN RAISE EXCEPTION 'Accepted booking unavailable'; END IF;
  FOR i IN 1..4 LOOP IF NOT public.booking_video_reserve_relay(b) THEN RAISE EXCEPTION 'Relay reservation failed'; END IF; END LOOP;
  IF public.booking_video_reserve_relay(b) THEN RAISE EXCEPTION 'Relay rate limit failed'; END IF;
- IF public.booking_video_available('00000000-0000-4000-8000-000000000011') THEN RAISE EXCEPTION 'Pending pilot available'; END IF;
+ IF public.booking_video_available('00000000-0000-4000-8000-000000000011') THEN RAISE EXCEPTION 'Pending booking available'; END IF;
  result:=public.booking_video_action(b,tab,'receive',null,false);
  IF (result->>'receive')::boolean OR NOT (result->>'peer_receive')::boolean THEN RAISE EXCEPTION 'Receive settings not independent'; END IF;
 END $$;
