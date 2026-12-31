@@ -67,11 +67,11 @@ test('separate refresh queues coalesce simultaneous counts and keep event types 
 test('all navigation modules use the shared read helpers and mobile can resume after pagehide',()=>{
  const read=f=>readFileSync(new URL('../js/'+f,import.meta.url),'utf8');
  const mobile=read('mobile-nav.js'),requests=read('header-requests.js'),notices=read('header-notifications.js');
- for(const src of [mobile,requests,notices]){assert.match(src,/navigationUser\(client\)/);assert.doesNotMatch(src,/client\.auth\.getUser\(/);}
+ for(const src of [mobile,requests,notices]){assert.match(src,/watchNavigation\(client/);assert.match(src,/navigationUser\(client\)/);assert.doesNotMatch(src,/client\.auth\.getUser\(/);}
  for(const src of [mobile,requests])assert.match(src,/pendingBookingCount\(client,user\.id\)/);
  for(const src of [mobile,notices])assert.match(src,/unreadChatCount\(client,user\.id\)/);
  assert.match(mobile,/table:'booking_requests',filter:'companion_id=eq\.'\+user\.id\},bookingsRefresh\.request/);
  assert.match(mobile,/table:'booking_messages'\},chatsRefresh\.request/);
- assert.match(mobile,/addEventListener\('pagehide',stop\)/);
- assert.match(mobile,/addEventListener\('pageshow',start\)/);
+ assert.match(read('navigation-reads.js'),/addEventListener\('pagehide',stop\)/);
+ assert.match(read('navigation-reads.js'),/addEventListener\('pageshow',start\)/);
 });
