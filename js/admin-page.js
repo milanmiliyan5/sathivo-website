@@ -5,7 +5,7 @@ import {initAdminReferrals} from './admin-referrals.js?v=20261226-lazy-1';
 import {initVideoHistory} from './admin-video-history.js?v=20261218-1';
 import {avatarAsset} from './avatar-utils.js?v=20261121-avatars-1';
 import {photoReviewKind} from './photo-review.js?v=20261210-1';
-import {classifyBio} from './bio-moderation.js?v=20261210-2';
+import {listingBioReview} from './listing-bio-review.js?v=20261231-bio-1';
 import {initAppControl} from './admin-app-control.js?v=20261210-safe-publish-1';
 import {initAdControls} from './admin-ad-controls.js?v=20261210-ad-hold-1';
 import {initDeletions,refreshDeletions} from './admin-deletions.js?v=20261220-auto-load-1';
@@ -557,8 +557,10 @@ function photoReviewControl(r){
 function listingRow(r){
   const tr=node('tr'),companion=node('div',undefined,'primary-cell');
   companion.append(node('strong',r.display_name||'Unnamed companion'),node('small',String(r.bio||'No bio').slice(0,90)));
-  const severity=classifyBio(r.bio),labels={allow:'No flag',review:'Context review',correction:'Bio correction',block:'Explicit content'};
-  companion.append(node('small',labels[severity]),photoReviewControl(r));
+  const {severity,reasons,gap}=listingBioReview(r);
+  companion.append(node('small',reasons.join(' · ')||'No safety flag'));
+  if(gap)companion.append(node('small',gap+' · optional tip'));
+  companion.append(photoReviewControl(r));
   const actions=node('div',undefined,'action-group'),next=r.moderation_status==='active'?'suspended':'active';
   const b=node('button',r.moderation_status==='active'?'Suspend Listing':'Restore Listing','admin-btn'+(r.moderation_status==='active'?' danger':''));
   b.type='button';b.onclick=()=>{if(next==='active'&&!confirm('Restore only after reviewing the corrected bio and resolving the original moderation reason. If a photo concern remains unresolved, do not restore. Continue?'))return;void setListing(r.user_id,next);};if(next==='active'&&['block','correction'].includes(severity)){b.disabled=true;b.title='Refresh after the user corrects their bio.';}actions.append(b);
@@ -566,17 +568,19 @@ function listingRow(r){
   return tr;
 }
 function listingMatchesModerationFilter(r,status){
- const severity=classifyBio(r.bio);
+ const {severity,reasons,gap,contact,review}=listingBioReview(r);
  const activePublic=r.published===true&&r.moderation_status==='active';
  switch(status){
   case 'all':return true;
-  case 'public-no-bio-flag':return activePublic&&severity==='allow';
-  case 'public-bio-review':return activePublic&&severity==='review';
+  case 'public-no-bio-flag':return activePublic&&!reasons.length;
+  case 'public-bio-gap':return activePublic&&Boolean(gap);
+  case 'public-bio-contact':return activePublic&&contact;
+  case 'public-bio-review':return activePublic&&review;
   case 'public-bio-correction':return activePublic&&['block','correction'].includes(severity);
-  case 'restore-review':return r.moderation_status==='suspended'&&r.published===true&&severity==='allow';
+  case 'restore-review':return r.moderation_status==='suspended'&&r.published===true&&!reasons.length;
   case 'photo-uploaded':return photoReviewKind(r)==='uploaded';
   case 'photo-unavailable':return photoReviewKind(r)==='unavailable';
-  case 'bio-review':return severity==='review';
+  case 'bio-review':return review;
   case 'bio-correction':return ['block','correction'].includes(severity);
   default:return r.moderation_status===status;
  }
@@ -584,7 +588,7 @@ function listingMatchesModerationFilter(r,status){
 function renderModerationOverview(){
  const select=$('listing-status-filter'),section=$('listings-section');
  if(!select||!section)return;
- const groups=[['public-no-bio-flag','Public · no bio flag'],['public-bio-review','Public · context review'],['public-bio-correction','Public · correction required'],['photo-uploaded','Public · uploaded photos'],['photo-unavailable','Public · photo unavailable'],['suspended','Suspended listings'],['restore-review','Restore candidates']];
+ const groups=[['public-no-bio-flag','Public · no bio flag'],['public-bio-review','Public · context review'],['public-bio-correction','Public · correction required'],['public-bio-contact','Public · contact check'],['public-bio-gap','Public · incomplete bio'],['photo-uploaded','Public · uploaded photos'],['photo-unavailable','Public · photo unavailable'],['suspended','Suspended listings'],['restore-review','Restore candidates']];
  for(const [key,label] of groups){
   if(!Array.from(select.options).some(o=>o.value===key)){const o=node('option',label);o.value=key;select.append(o);}
  }
@@ -601,7 +605,7 @@ function renderModerationOverview(){
   b.setAttribute('aria-pressed',String(select.value===key));
   b.onclick=()=>{select.value=key;$('listing-search').value='';renderListings();};buttons.append(b);
  }
- host.replaceChildren(node('strong','Trust & Safety Center'),node('small','Manual refresh snapshot. Flags are review signals, not proof of violations. Uploaded photos are not automatically approved; restore candidates still need manual review.'),buttons);
+ host.replaceChildren(node('strong','Trust & Safety Center'),node('small','Manual refresh snapshot. Flags are review signals, not proof of violations. Check the full bio for context. Incomplete bios get optional tips only. Filters may overlap. Uploaded photos are not automatically approved; restore candidates still need manual review.'),buttons);
 }
 function renderListings(){
   renderModerationOverview();

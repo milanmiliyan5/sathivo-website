@@ -1,3 +1,4 @@
+import {renderBioHelp} from './bio-guidance.js?v=20261231-bio-1';
 import {bioLengthProblem} from './bio-length.js?v=20261230-1';
 import {profileQualityReminder,profileQualityFields} from './profile-quality.js?v=20261228-quality-1';
 import {readWithDeadline,isAuthTemporarilyUnavailable} from './read-deadline.js?v=20261226-1';
@@ -63,6 +64,7 @@ function setSaveFeedback(state){
 function syncBioModeration(){
  const field=$('bio'),warning=$('bio-moderation-error');
  const blocked=isCompanionKind()&&bioContainsRestrictedContent(field.value);
+ if($('bio-count')&&isCompanionKind())renderBioHelp(currentDraft(),blocked);
  if(warning){warning.hidden=!blocked;warning.textContent=blocked?bioModerationMessage:'';}
  field.setAttribute('aria-invalid',String(blocked));
  $('save-profile').disabled=profileSaving||(profileTab==='personal'&&blocked);
