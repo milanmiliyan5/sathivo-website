@@ -91,3 +91,16 @@ test('logout during verification discards a late success without refreshing',asy
  assert.equal(result.error.name,'AuthSessionMissingError');
  assert.equal(f.counts()[1],0);
 });
+
+test('when a sibling tab already rotated the session, verify it without a second renewal',async()=>{
+ const {installSessionRecovery}=await import('../js/session-recovery.js');
+ const f=fixture();let reads=0;
+ f.auth.getUser=async()=>{
+  if(++reads===1){f.change(renewed);return rejected}
+  return verified;
+ };
+ installSessionRecovery(f.auth);
+ assert.equal((await f.auth.getUser()).data.user.id,'a');
+ assert.equal(reads,2);
+ assert.equal(f.counts()[1],0);
+});
