@@ -1,3 +1,4 @@
+import {scheduleBioReminder,cancelBioReminder} from './bio-reminder.js?v=20261231-bio-1';
 import {profileQualitySuggestions} from './profile-quality.js?v=20261228-quality-1';
 import {avatarAsset} from './avatar-utils.js?v=20261121-avatars-1';
 import {startFeedbackPrompt,stopFeedbackPrompt} from './feedback-prompt.js?v=20261228-session-1';
@@ -85,6 +86,7 @@ function clearSecrets() {
 
 function showPanel(name, { focus = true } = {}) {
   if (!panels.some(panel => panel.dataset.panel === name)) name = 'login';
+  cancelBioReminder();
   activePanel = name;
   document.body.classList.toggle('account-hub-active',name==='account');
   if(name==='account'){accountViewStack=[];showAccountView('home',{focus:false});}
@@ -232,6 +234,7 @@ rankingPreference?.addEventListener('change',async()=>{
 function showAccountView(name,{focus=true}={}){
   const screens=[...document.querySelectorAll('[data-account-screen]')];
   if(!screens.some(screen=>screen.dataset.accountScreen===name))return;
+  if(name!=='home')cancelBioReminder();
   accountView=name;
   document.body.dataset.accountView=name;
   screens.forEach(screen=>{screen.hidden=screen.dataset.accountScreen!==name;});
@@ -302,6 +305,7 @@ async function refreshAccountActions(user,epoch){
     const quality=document.querySelector('#account-profile-quality');
     const suggestions=profileQualitySuggestions(data);
     if(quality){quality.textContent=suggestions.length?suggestions.length+(suggestions.length===1?' tip':' tips'):'';quality.hidden=!suggestions.length;}
+    scheduleBioReminder(user.id,data,()=>current()&&accountView==='home'&&!busy&&accountRecoveryUser?.id===user.id);
     // Eligibility is authoritative on the server and follows profile changes for all current/future members.
     if(data?.gender==='female'&&data.adult_confirmed===true){try{
       const [gate,campaign]=await Promise.all([appClient.rpc('sathivo_referral_access'),appClient.rpc('sathivo_referral_open')]);
