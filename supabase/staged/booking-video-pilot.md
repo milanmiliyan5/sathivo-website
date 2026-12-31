@@ -1,7 +1,12 @@
-# Booking video calls — private pilot
+# Booking video calls
 
-The frontend and dormant pilot backend were deployed with all pilot rows empty. Do not enroll anyone or enable actual calls until the relay and private test setup below are verified. SQL is outside automatically applied migrations; apply each reviewed additive script only once.
+## Website rollout
 
+Apply `booking-video-accepted.sql` after the original private pilot, guardrails, notifications and age screening schema. It replaces only the private eligibility check. No pilot rows or recurring enrollment jobs are needed. Existing and future accepted bookings qualify when both members have confirmed the adult and safety declarations, neither has a failed age screen, neither is restricted and neither has blocked the other. The two participants have independent receive preferences. Website incoming alerts and missed-call notifications still use the same eligibility check.
+
+The limits remain 20 concurrent calls and 160 relay credential requests per rolling day across the service, with 4 per minute and 60 per rolling day per member. Each participant requests credentials separately. Monitor relay issuance and provider usage independently.
+
+## Original pilot reference
 ## Behavior
 - Both members of an accepted booking independently control incoming video calls per booking. The other party sees “Video calls off” and cannot initiate a call when the receiver turns it off. This does not disable outgoing calls or text/voice chat.
 - Signaling uses authenticated, participant-scoped RPCs; Realtime publishes only booking-scoped invalidation tokens, not SDP. Temporary offer/answer data is erased at connection or termination/expiration; the maintenance job runs every minute.
