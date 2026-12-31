@@ -17,7 +17,7 @@ test('publication requires existing safety and profile eligibility',()=>{
  assert.equal(publicationProblem(p),'');
  for(const rate of [0,1,100000])assert.equal(publicationProblem({...p,hourly_rate:rate}),'');
  for(const rate of [null,undefined,'','0',-1,0.5,100001,NaN])assert.ok(publicationProblem({...p,hourly_rate:rate}));
- for(const rate of [0,100])for(const patch of [{adult_confirmed:false},{boundaries_accepted:false},{bio:'short'},{categories:[]},{avatar_path:null},{profile_kind:'customer'}])assert.ok(publicationProblem({...p,hourly_rate:rate,...patch}));
+ for(const rate of [0,100])for(const patch of [{adult_confirmed:false},{boundaries_accepted:false},{bio:'  '},{categories:[]},{avatar_path:null},{profile_kind:'customer'}])assert.ok(publicationProblem({...p,hourly_rate:rate,...patch}));
 });
 test('single explicit save, no dialog or separate update button',async()=>{
  const html=await read('profile.html'),page=await read('js/profile-page.js'),publish=await read('js/listing-publish.js');

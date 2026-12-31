@@ -1,4 +1,4 @@
-import {bioLengthProblem} from './bio-length.js?v=20261230-1';
+import {bioLengthProblem} from './bio-length.js?v=20261231-brief-1';
 import { encodedPhotoType } from './image-compress.js?v=20261126-safari-photo-1';
 import { isBuiltinAvatar } from './avatar-utils.js?v=20261121-avatars-1';
 

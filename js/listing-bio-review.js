@@ -1,5 +1,5 @@
 import {classifyBio} from './bio-moderation.js?v=20261229-1';
-import {bioGap,hasContactHint} from './bio-guidance.js?v=20261231-bio-1';
+import {bioGap,hasContactHint} from './bio-guidance.js?v=20261231-brief-1';
 
 // A listing can appear in several filters. Reuse its analysis across searches
 // and counts, and let it expire when the admin refreshes the snapshot.

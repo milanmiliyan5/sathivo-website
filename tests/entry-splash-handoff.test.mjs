@@ -52,3 +52,15 @@ test('routing retains validated identity and incomplete profile setup; no altern
   assert.match(await read(p),/js\/launch-splash\.js\?v=20261125-entry-handoff-1/);
  }
 });
+
+test('a saved one-character bio never sends a returning companion back to setup',()=>{
+ const code=entry.slice(entry.indexOf('export function profileReady'),entry.indexOf('export async function resolveEntry'));
+ const ready=vm.runInNewContext('('+code.replace('export ','')+')');
+ const complete={display_name:'Alex',gender:'other',location_id:1,city_name:'Pune',languages:'English',
+   adult_confirmed:true,boundaries_accepted:true,categories:['Walking'],hourly_rate:0,avatar_path:'builtin:1'};
+ for(const profile_kind of ['companion','both']){
+   for(const bio of ['A','ହ','😊',' Hi '])assert.equal(ready({...complete,profile_kind,bio}),true);
+   assert.equal(ready({...complete,profile_kind,bio:' '}),false);
+   assert.equal(ready({...complete,profile_kind,bio:'A',adult_confirmed:false}),false);
+ }
+});

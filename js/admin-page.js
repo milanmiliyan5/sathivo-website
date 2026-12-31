@@ -5,7 +5,7 @@ import {initAdminReferrals} from './admin-referrals.js?v=20261226-lazy-1';
 import {initVideoHistory} from './admin-video-history.js?v=20261218-1';
 import {avatarAsset} from './avatar-utils.js?v=20261121-avatars-1';
 import {photoReviewKind} from './photo-review.js?v=20261210-1';
-import {listingBioReview} from './listing-bio-review.js?v=20261231-bio-1';
+import {listingBioReview} from './listing-bio-review.js?v=20261231-brief-1';
 import {initAppControl} from './admin-app-control.js?v=20261210-safe-publish-1';
 import {initAdControls} from './admin-ad-controls.js?v=20261210-ad-hold-1';
 import {initDeletions,refreshDeletions} from './admin-deletions.js?v=20261220-auto-load-1';
@@ -588,7 +588,7 @@ function listingMatchesModerationFilter(r,status){
 function renderModerationOverview(){
  const select=$('listing-status-filter'),section=$('listings-section');
  if(!select||!section)return;
- const groups=[['public-no-bio-flag','Public · no bio flag'],['public-bio-review','Public · context review'],['public-bio-correction','Public · correction required'],['public-bio-contact','Public · contact check'],['public-bio-gap','Public · incomplete bio'],['photo-uploaded','Public · uploaded photos'],['photo-unavailable','Public · photo unavailable'],['suspended','Suspended listings'],['restore-review','Restore candidates']];
+ const groups=[['public-no-bio-flag','Public · no bio flag'],['public-bio-review','Public · context review'],['public-bio-correction','Public · correction required'],['public-bio-contact','Public · contact check'],['public-bio-gap','Public · empty bio'],['photo-uploaded','Public · uploaded photos'],['photo-unavailable','Public · photo unavailable'],['suspended','Suspended listings'],['restore-review','Restore candidates']];
  for(const [key,label] of groups){
   if(!Array.from(select.options).some(o=>o.value===key)){const o=node('option',label);o.value=key;select.append(o);}
  }
@@ -605,7 +605,7 @@ function renderModerationOverview(){
   b.setAttribute('aria-pressed',String(select.value===key));
   b.onclick=()=>{select.value=key;$('listing-search').value='';renderListings();};buttons.append(b);
  }
- host.replaceChildren(node('strong','Trust & Safety Center'),node('small','Manual refresh snapshot. Flags are review signals, not proof of violations. Check the full bio for context. Incomplete bios get optional tips only. Filters may overlap. Uploaded photos are not automatically approved; restore candidates still need manual review.'),buttons);
+ host.replaceChildren(node('strong','Trust & Safety Center'),node('small','Manual refresh snapshot. Flags are review signals, not proof of violations. Check the full bio for context. Empty bios get optional tips only. Filters may overlap. Uploaded photos are not automatically approved; restore candidates still need manual review.'),buttons);
 }
 function renderListings(){
   renderModerationOverview();

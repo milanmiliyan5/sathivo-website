@@ -12,7 +12,8 @@ const planner = read('meetup-planner.html');
 
 test('the private guide checks length, common contact details and the same restricted wording as the editor',()=>{
   assert.deepEqual(checkDraft('I enjoy Odia books and meeting for coffee in busy cafés.'),[]);
-  assert.match(checkDraft('  hi  ').join(' '),/20 characters/);
+  assert.deepEqual(checkDraft('  hi  '),[]);
+  assert.match(checkDraft('  ').join(' '),/Add a bio/);
   for(const phrase of ['a@example.org','９８７６５４３２１０','000 000 0000','@myhandle','t.me/example']){
     assert.match(checkDraft('I enjoy photography. Reach me at '+phrase).join(' '),/Remove phone/);
   }
@@ -65,7 +66,7 @@ test('mobile guide tools recalculate, reject invalid input and clear a local dra
       set('bio-draft','I love coffee runs😊');
       document.querySelector('[data-check]').click();
       verify(document.querySelector('[data-count]').textContent==='19 / 600','emoji count');
-      verify($('draft-panel').innerText.includes('20 characters'),'short emoji bio');
+      verify($('draft-panel').innerText.includes('No common issues found'),'short emoji bio');
       set('bio-draft','I like talking about books. Test@example.org');
       document.querySelector('[data-check]').click();
       verify($('draft-panel').innerText.includes('Remove phone'),'draft feedback');

@@ -20,7 +20,7 @@ export const profileQualityFields=Object.freeze({
 export function profileQualitySuggestions(profile){
  if(!companionKind(profile?.profile_kind))return [];
  const result=[];
- if(countBioWords(profile.bio)<10)result.push('bio');
+ if(!hasText(profile.bio))result.push('bio');
  if(!hasText(profile.interests))result.push('interests');
  if(!hasText(profile.availability))result.push('availability');
  return result;
