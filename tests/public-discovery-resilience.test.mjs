@@ -7,11 +7,13 @@ const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
 
 test('public Supabase client never restores or persists expired account sessions',async()=>{
  const previous=globalThis.supabase;
- const created=[];
+ const created=[],listeners=[];
+ const getUser=async()=>({data:{user:null}});
  try{
   globalThis.supabase={createClient:(url,key,opts)=>{
    created.push({url,key,opts});
-   return {url,key,opts};
+   const auth={getUser,onAuthStateChange(){listeners.push(opts.auth.storageKey)}};
+   return {url,key,opts,auth};
   }};
   const [anonymous,anonymousAgain,loggedIn,loggedInAgain]=await Promise.all([
    getSathivoPublicClient(),getSathivoPublicClient(),getSathivoClient(),getSathivoClient()
@@ -19,6 +21,9 @@ test('public Supabase client never restores or persists expired account sessions
   assert.equal(anonymous,anonymousAgain);
   assert.equal(loggedIn,loggedInAgain);
   assert.equal(created.length,2);
+  assert.deepEqual(listeners,[loggedIn.opts.auth.storageKey]);
+  assert.equal(anonymous.auth.getUser,getUser);
+  assert.notEqual(loggedIn.auth.getUser,getUser);
   assert.equal(anonymous.opts.auth.persistSession,false);
   assert.equal(anonymous.opts.auth.autoRefreshToken,false);
   assert.equal(anonymous.opts.auth.detectSessionInUrl,false);

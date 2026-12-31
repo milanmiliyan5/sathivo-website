@@ -1,3 +1,4 @@
+import {installSessionRecovery} from './session-recovery.js?v=20261231-1';
 import {authConfig} from './auth-config.js?v=20260926-1';
 import {createAuthFetch} from './auth-transport.js?v=20261228-session-1';
 
@@ -65,6 +66,7 @@ export async function getSathivoClient(){
       storageKey:'sathivo.auth.v1'
     }
   });
+  installSessionRecovery(sharedClient.auth);
   globalThis.__sathivoSupabaseClient=sharedClient;
   return sharedClient;
 }

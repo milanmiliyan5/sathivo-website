@@ -1,5 +1,5 @@
 import {scheduleBookingDeadline} from './booking-expiry.js?v=20261227-1';
-import {navigationUser,pendingBookingCount,unreadChatCount} from './navigation-reads.js?v=20261227-expiry-1';
+import {watchNavigation,navigationUser,pendingBookingCount,unreadChatCount} from './navigation-reads.js?v=20261231-1';
 import {createRefreshQueue} from './refresh-queue.js?v=20261118-1';
 import {getSathivoClient} from './supabase-client.js?v=20261228-session-1';
 
@@ -111,45 +111,51 @@ async function init(){
 
   try{
     const client=await getSathivoClient();
-    const u=await navigationUser(client),user=u.data.user;
-    if(!user)return;
-
-    let active=true,channel=null,expiryTimer=null;
-    const bookingsRefresh=createRefreshQueue(async()=>{
-      const rq=await pendingBookingCount(client,user.id);
-      if(active&&!rq.error){
-        clearTimeout(expiryTimer);expiryTimer=scheduleBookingDeadline((rq.data||[]).map(r=>({...r,status:'pending'})),bookingsRefresh.request);
-        const rn=rq.count||0;
-        refs.Requests.textContent=rn>99?'99+':String(rn);
-        refs.Requests.hidden=rn===0;
-        refs.Requests.parentElement?.setAttribute('aria-label',rn?'Requests, '+rn+' pending':'Requests');
+    watchNavigation(client,()=>navigationUser(client),user=>{
+      let active=true,channel=null,expiryTimer=null;
+      const bookingsRefresh=createRefreshQueue(async()=>{
+        const rq=await pendingBookingCount(client,user.id);
+        if(active&&!rq.error){
+          clearTimeout(expiryTimer);expiryTimer=scheduleBookingDeadline((rq.data||[]).map(r=>({...r,status:'pending'})),bookingsRefresh.request);
+          const rn=rq.count||0;
+          refs.Requests.textContent=rn>99?'99+':String(rn);
+          refs.Requests.hidden=rn===0;
+          refs.Requests.parentElement?.setAttribute('aria-label',rn?'Requests, '+rn+' pending':'Requests');
+        }
+      });
+      const chatsRefresh=createRefreshQueue(async()=>{
+        const cq=await unreadChatCount(client,user.id);
+        if(active&&!cq.error){
+          const cn=Math.max(0,Number(cq.data)||0);
+          refs.Chats.textContent=cn>99?'99+':String(cn);
+          refs.Chats.hidden=cn===0;
+          refs.Chats.parentElement?.setAttribute('aria-label',cn?'Chats, '+cn+' unread messages':'Chats');
+        }
+      });
+      function start(){
+        active=true;
+        if(!channel)channel=client.channel('mobile-nav-counts:'+user.id)
+          .on('postgres_changes',{event:'*',schema:'public',table:'booking_requests',filter:'companion_id=eq.'+user.id},bookingsRefresh.request)
+          .on('postgres_changes',{event:'*',schema:'public',table:'booking_messages'},chatsRefresh.request)
+          .subscribe(status=>{if(status==='SUBSCRIBED'){bookingsRefresh.request();chatsRefresh.request();}});
+        bookingsRefresh.start();chatsRefresh.start();
       }
-    });
-    const chatsRefresh=createRefreshQueue(async()=>{
-      const cq=await unreadChatCount(client,user.id);
-      if(active&&!cq.error){
-        const cn=Math.max(0,Number(cq.data)||0);
-        refs.Chats.textContent=cn>99?'99+':String(cn);
-        refs.Chats.hidden=cn===0;
-        refs.Chats.parentElement?.setAttribute('aria-label',cn?'Chats, '+cn+' unread messages':'Chats');
+      function disconnect(){
+        active=false;clearTimeout(expiryTimer);bookingsRefresh.stop();chatsRefresh.stop();
+        if(channel){void client.removeChannel(channel);channel=null;}
       }
+      start();
+      return {
+        refresh(){bookingsRefresh.request();chatsRefresh.request()},
+        stop(){
+          disconnect();
+          for(const [label,b] of Object.entries(refs)){
+            b.hidden=true;b.textContent='0';
+            b.parentElement?.setAttribute('aria-label',label);
+          }
+        }
+      };
     });
-    function start(){
-      active=true;
-      if(!channel)channel=client.channel('mobile-nav-counts:'+user.id)
-        .on('postgres_changes',{event:'*',schema:'public',table:'booking_requests',filter:'companion_id=eq.'+user.id},bookingsRefresh.request)
-        .on('postgres_changes',{event:'*',schema:'public',table:'booking_messages'},chatsRefresh.request)
-        .subscribe(status=>{if(status==='SUBSCRIBED'){bookingsRefresh.request();chatsRefresh.request();}});
-      bookingsRefresh.start();chatsRefresh.start();
-    }
-    function stop(){
-      active=false;clearTimeout(expiryTimer);bookingsRefresh.stop();chatsRefresh.stop();
-      if(channel){void client.removeChannel(channel);channel=null;}
-    }
-    document.addEventListener('visibilitychange',()=>{if(!document.hidden){bookingsRefresh.request();chatsRefresh.request();}});
-    window.addEventListener('pageshow',start);
-    window.addEventListener('pagehide',stop);
-    start();
-  }catch{}
+   }catch{}
 }
 void init();
