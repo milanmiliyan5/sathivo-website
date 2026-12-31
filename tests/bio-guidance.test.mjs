@@ -7,20 +7,24 @@ import {listingBioReview} from '../js/listing-bio-review.js';
 import {photoReviewKind} from '../js/photo-review.js';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 
-test('optional bio reminders cover short companion profiles only',()=>{
+test('optional bio reminders cover only empty companion bios',()=>{
   for(const profile_kind of ['companion','both']){
-    for(const bio of [null,'   ','Friendly', 'ଖ'.repeat(49),'😊'.repeat(50)]){
+    for(const bio of [null,'   ','']){
       assert.ok(needsBioPrompt({profile_kind,bio}));
     }
-    assert.equal(needsBioPrompt({profile_kind,bio:'ଖ'.repeat(50)}),false);
+    for(const bio of ['X','Hi','ଖ','😊','123','Friendly','A'.repeat(49)]){
+      assert.equal(needsBioPrompt({profile_kind,bio}),false);
+      assert.equal(bioHint({bio}),'');
+      assert.equal(listingBioReview({bio}).gap,'');
+    }
   }
   for(const profile_kind of ['customer','',undefined])assert.equal(needsBioPrompt({profile_kind,bio:''}),false);
-  assert.equal(bioGap('Hi'+' '.repeat(80)+'there'),'Short bio');
+  assert.equal(bioGap('Hi'+' '.repeat(80)+'there'),'');
   assert.equal(needsBioPrompt(null),false);
 });
 
 test('prompts use selected activities, respect online mode and leave the draft unchanged',()=>{
-  const draft=Object.freeze({bio:'Hello 😊',categories:['Coffee','Online chat'],meeting_mode:'both'});
+  const draft=Object.freeze({bio:'',categories:['Coffee','Online chat'],meeting_mode:'both'});
   assert.match(bioHint(draft),/café/);
   assert.match(bioHint({...draft,meeting_mode:'online'}),/chat/);
   assert.match(bioHint({...draft,bio:'Contact @example'}),/contact details/);
@@ -28,8 +32,11 @@ test('prompts use selected activities, respect online mode and leave the draft u
   const nodes={'bio-count':{},'bio-hint':{}};
   const run=vm.runInNewContext('('+renderBioHelp.toString()+')',{bioHint,bioLength:s=>Array.from(s.trim()).length,document:{getElementById:id=>nodes[id]}});
   run(draft,false);
-  assert.equal(nodes['bio-count'].textContent,'7 / 600');
+  assert.equal(nodes['bio-count'].textContent,'0 / 600');
   assert.match(nodes['bio-hint'].textContent,/café/);
+  run({...draft,bio:'😊'},false);
+  assert.equal(nodes['bio-count'].textContent,'1 / 600');
+  assert.equal(nodes['bio-hint'].hidden,true);
   run(draft,true);
   assert.equal(nodes['bio-hint'].hidden,true);
 });
@@ -46,11 +53,12 @@ test('one reminder per account per week, excluding stale sessions, corrections a
   });
   const code=read('js/bio-reminder.js').replace(/^import .+$/gm,'').replaceAll('export function','function');
   vm.runInContext(code,ctx);
-  const show=(id,current=true,bio='Friendly')=>{
+  const show=(id,current=true,bio='')=>{
     ctx.scheduleBioReminder(id,{profile_kind:'both',bio},()=>current);
     task?.();
     return dialog.open;
   };
+  assert.equal(show('a',true,'x'),false);
   assert.equal(show('a',false),false);
   other=true;assert.equal(show('a'),false);other=false;
   assert.equal(show('a',true,'paid dating'),false);
@@ -73,6 +81,8 @@ test('admin distinguishes optional quality tips, contact signals and higher-prio
   const row={published:true,moderation_status:'active',bio:''};
   assert.ok(filter(row,'public-bio-gap'));
   assert.ok(!filter(row,'public-bio-review'));
+  row.bio='A';
+  assert.ok(!filter(row,'public-bio-gap'));
   row.bio='I am a loyal boyfriend';
   assert.ok(filter(row,'public-bio-review'));
   row.bio='For mental and physical needs';

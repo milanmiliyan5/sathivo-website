@@ -6,12 +6,13 @@ import {countBioWords,profileQualitySuggestions,profileQualityReminder,profileQu
 
 const read=name=>readFile(new URL('../'+name,import.meta.url),'utf8');
 const good={profile_kind:'companion',bio:'I enjoy coffee walks movies books music and friendly conversations.',interests:'Music',availability:'Weekends'};
-const incomplete={profile_kind:'both',bio:'Friendly companion',interests:'  ',availability:null};
+const incomplete={profile_kind:'both',bio:'  ',interests:'  ',availability:null};
 
 test('detects advisory gaps only for companion or both accounts',()=>{
  assert.deepEqual(profileQualitySuggestions(incomplete),['bio','interests','availability']);
  assert.deepEqual(profileQualitySuggestions({...incomplete,profile_kind:'companion'}),['bio','interests','availability']);
  assert.deepEqual(profileQualitySuggestions(good),[]);
+ for(const bio of ['A','👍','ହ','Hi'])assert.deepEqual(profileQualitySuggestions({...good,bio}),[]);
  assert.deepEqual(profileQualitySuggestions({...incomplete,profile_kind:'customer'}),[]);
  assert.deepEqual(profileQualitySuggestions(null),[]);
  assert.deepEqual(profileQualitySuggestions({...good,availability:' ',interests:'\n'}),['interests','availability']);
@@ -60,7 +61,7 @@ test('Account reminder is hidden until the current member profile read succeeds'
  assert.match(js,/function renderAccount\(user\)\{\s*const quality=[\s\S]*?quality\.hidden=true;quality\.textContent='';/);
  assert.match(profile,/id="profile-quality-reminder" hidden/);
  assert.match(profile,/id="profile-quality-action" hidden/);
- assert.match(profile,/20–600 characters to publish\. No phone numbers, email or exact addresses\. Aim for 10\+ words/);
+ assert.match(profile,/Up to 600 characters\. No phone numbers, email or exact addresses/);
  assert.match(profile,/id="bio" name="bio" maxlength="1200"/);
  assert.match(editor,/bioLengthProblem\(draft\.bio\)/);
  assert.match(editor,/profileLoaded=true;syncBioModeration\(\);updateQualityReminder\(\)/);

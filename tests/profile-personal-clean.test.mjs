@@ -8,7 +8,7 @@ test('Personal cleanup preserves all form controls, safety guidance and native p
  for(const id of ['profile_kind','avatar','photo','avatar-choices','clear-avatar','display_name','gender','bio','state','district','city_name','location_id','languages','interests'])assert.ok(personal.includes('id="'+id+'"'),id);
  assert.match(personal,/<label class="personal-photo-action" for="photo">[\s\S]*?Change photo[\s\S]*?<input id="photo" type="file" accept="image\/jpeg,image\/png,image\/webp"/);
  assert.match(personal,/Photo or avatar required to publish/);
- assert.match(personal,/20–600 characters to publish\. No phone numbers, email or exact addresses/);
+ assert.match(personal,/Up to 600 characters\. No phone numbers, email or exact addresses/);
  assert.match(css,/\.personal-photo-action:focus-within/);
  assert.match(css,/#profile-panel-personal #photo\{position:absolute;inset:0;opacity:0/);
  assert.match(js,/\$\('photo'\)\.addEventListener\('change'/);

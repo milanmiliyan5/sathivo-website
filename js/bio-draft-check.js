@@ -1,11 +1,11 @@
-import {bioLength} from './bio-length.js?v=20261230-1';
+import {bioLength} from './bio-length.js?v=20261231-brief-1';
 import {bioContainsRestrictedContent} from './bio-moderation.js?v=20261229-1';
 
 // A private preflight for the public guide. Do not persist drafts or log the input.
 export function checkDraft(value) {
   const draft = value.trim();
   const tips = [];
-  if (bioLength(draft) < 20) tips.push('Add an activity and a detail about how you like to meet. Aim for at least 20 characters.');
+  if (!draft) tips.push('Add a bio to check it.');
   if (bioLength(draft) > 600) tips.push('Shorten your draft to 600 characters.');
   const plain = draft.normalize('NFKC');
   if (/(?:[0-9०-९][\s().+_-]*){10}|[\w.%+-]+@[\w.-]+\.[a-z]{2,}|(?:^|\s)@[\w.]{2,}|(?:wa\.me|t\.me|instagram\.com)\//iu.test(plain)) {

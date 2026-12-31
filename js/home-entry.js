@@ -9,7 +9,7 @@ export function profileReady(p){
    ||!Number.isInteger(p.location_id)||p.location_id<1||!text(p.city_name)||!text(p.languages)
    ||p.adult_confirmed!==true||p.boundaries_accepted!==true)return false;
  if(p.profile_kind==='customer')return true;
- return text(p.bio,20)&&Array.isArray(p.categories)&&p.categories.length>0
+ return text(p.bio,1)&&Array.isArray(p.categories)&&p.categories.length>0
    &&Number.isInteger(p.hourly_rate)&&p.hourly_rate>=0&&p.hourly_rate<=100000&&text(p.avatar_path,1);
 }
 export async function resolveEntry(client){

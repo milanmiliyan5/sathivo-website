@@ -1,5 +1,5 @@
-import {scheduleBioReminder,cancelBioReminder} from './bio-reminder.js?v=20261231-bio-1';
-import {profileQualitySuggestions} from './profile-quality.js?v=20261228-quality-1';
+import {scheduleBioReminder,cancelBioReminder} from './bio-reminder.js?v=20261231-brief-1';
+import {profileQualitySuggestions} from './profile-quality.js?v=20261231-brief-1';
 import {avatarAsset} from './avatar-utils.js?v=20261121-avatars-1';
 import {startFeedbackPrompt,stopFeedbackPrompt} from './feedback-prompt.js?v=20261228-session-1';
 import { authConfig } from './auth-config.js?v=20260926-1';

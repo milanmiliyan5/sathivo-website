@@ -1,4 +1,4 @@
-import {needsBioPrompt} from './bio-guidance.js?v=20261231-bio-1';
+import {needsBioPrompt} from './bio-guidance.js?v=20261231-brief-1';
 import {classifyBio} from './bio-moderation.js?v=20261229-1';
 
 const week=7*24*60*60*1000;

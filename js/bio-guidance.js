@@ -1,12 +1,8 @@
-import {bioLength} from './bio-length.js?v=20261230-1';
-import {countBioWords} from './profile-quality.js?v=20261228-quality-1';
+import {bioLength} from './bio-length.js?v=20261231-brief-1';
 
 // Editorial hints only. Never use these signals to publish, hide or suspend a listing.
 export function bioGap(value){
-  const text=String(value??'').trim().replace(/\s+/gu,' ');
-  if(!text)return 'Empty bio';
-  if(bioLength(text)<50)return 'Short bio';
-  return /\p{L}/u.test(text)?'':'Add words';
+  return bioLength(value) ? '' : 'Empty bio';
 }
 
 export function hasContactHint(value){
@@ -34,7 +30,7 @@ export function bioHint({bio,categories=[],meeting_mode,interests}){
   const size=bioLength(bio);
   if(size>600)return 'Trim '+(size-600)+' characters to fit your bio.';
   if(hasContactHint(bio))return 'Leave out contact details and social handles. Use Sathivo chat instead.';
-  if(!bioGap(bio)&&countBioWords(bio)>=10)return '';
+  if(size)return '';
   for(const category of categories){
     if(meeting_mode==='online'&&['Coffee','Walking'].includes(category))continue;
     if(meeting_mode==='in-person'&&['Online chat','Phone conversation'].includes(category))continue;

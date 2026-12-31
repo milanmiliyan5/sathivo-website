@@ -1,4 +1,4 @@
-import {bioLengthProblem} from './bio-length.js?v=20261230-1';
+import {bioLengthProblem} from './bio-length.js?v=20261231-brief-1';
 // Draft comparisons enforce save order. Display ticks use savedProfileTicks below.
 const trim=value=>String(value??'').trim();
 const validText=(value,min,max)=>value.length>=min&&value.length<=max;

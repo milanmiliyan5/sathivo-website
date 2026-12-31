@@ -5,7 +5,7 @@ export function bioLength(value) {
 }
 export function bioLengthProblem(value) {
   const length = bioLength(value);
-  if (length < 20) return 'Write a bio of at least 20 characters. Current count is ' + length + '.';
+  if (!length) return 'Add a bio to continue.';
   if (length > 600) return 'Shorten your bio to 600 characters. Current count is ' + length + '.';
   return '';
 }
