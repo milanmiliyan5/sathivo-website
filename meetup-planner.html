@@ -51,6 +51,16 @@
 #listed-rates button:hover{background:#f6dbe7}
 #listed-rates summary{color:#6b2146;font-weight:700;padding:14px 0;cursor:pointer}
 #listed-rates :is(button,summary):focus-visible{outline:2px solid #6b2146;outline-offset:2px}
+#plan-note{scroll-margin-top:95px}
+#plan-note .plan-field{min-width:0}
+#plan-note textarea{display:block;width:100%;box-sizing:border-box;min-height:11em;resize:vertical;padding:12px;border:1px solid #cfbcc5;border-radius:12px;font:inherit;font-size:1rem;line-height:1.5;color:#38212d;background:#fff}
+#plan-note .note-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin:14px 0}
+#plan-note button{cursor:pointer;min-height:44px;border:1px solid #6b2146;border-radius:12px;background:#6b2146;color:white;padding:10px 16px;font:inherit;font-weight:650}
+#plan-note #clear-note{color:#6b2146;background:#fff}
+#plan-note button:disabled{opacity:.6;cursor:default}
+#plan-note :is(button,textarea,a):focus-visible{outline:3px solid #bf7194;outline-offset:3px}
+#note-status{color:#6b2146;font-size:.93rem;line-height:1.5}
+#note-status:empty{margin:0}
 </style>
 <script defer src="assets/vendor/supabase-2.116.0.js"></script>
 <script type="module" src="js/site-presence.js?v=20261228-session-1"></script>
@@ -103,34 +113,55 @@
     <ul id="duration-options" aria-live="polite"></ul>
     <p>For example, with ₹750 available and ₹300 set aside for food and travel, ₹450 is left for companion time. At ₹300 per hour, a 90-minute meetup uses that entire amount. Two hours would take the total to ₹900.</p>
    </div>
+   <div class="plan-card" id="plan-note" hidden>
+    <h3>Make a private plan</h3>
+    <p>Choose an activity and decide how to handle extras. Your note includes your expenses. Review it before sharing. Your budget limit stays out of the note.</p>
+    <div class="plan-grid">
+     <div class="plan-field"><label for="plan-activity">Activity</label><select id="plan-activity"><option value="">Any activity</option></select></div>
+     <div class="plan-field"><label for="cost-split">Food, tickets or entry</label><select id="cost-split">
+      <option value="ask">Decide together</option>
+      <option value="each">Each pays their own</option>
+      <option value="both">I plan to cover both</option>
+      <option value="none">No shared costs</option>
+     </select></div>
+    </div>
+    <div class="note-actions"><button type="button" id="make-note">Create note</button><a id="plan-explore" href="companions.html">Browse profiles</a></div>
+    <div id="note-editor" class="plan-field" hidden>
+     <label for="note-text">Edit your note</label>
+     <textarea id="note-text" autocomplete="off" rows="7" spellcheck="false"></textarea>
+     <div class="note-actions"><button type="button" id="copy-note">Copy note</button><button type="button" id="clear-note">Clear note</button></div>
+    </div>
+    <p id="note-status" role="status"></p>
+    <small>The note stays on this page. Copying puts it on your device’s clipboard. This tool does not send a request or reserve a booking.</small>
+   </div>
   </section>
   <section id="listed-rates" aria-labelledby="rates-title">
    <h2 id="rates-title">Hourly rates by activity</h2>
    <p>On <time datetime="2027-01-01">1 Jan 2027</time>, <a href="companions.html">Explore</a> had 938 published profiles across India. Of these, 22 offered their time for Free and 916 listed a paid rate.</p>
-   <p id="rate-method">Each profile has one hourly rate and can appear in several activities. The range shows the 25th to 75th percentiles of paid rates. The median is the middle paid rate, using the lower one for an even count. Members agree on the actual offer separately.</p>
-   <p id="rate-instructions" hidden>Select a median to try it in the calculator. Your duration, expenses and budget stay the same.</p>
+   <p id="rate-method">We counted each public profile once per selected activity. Members list one hourly rate across activities, so a profile can contribute the same rate to several rows. The range shows the 25th to 75th percentiles of paid rates. The median is the middle paid rate, using the lower one for an even count. Members agree on the actual offer separately.</p>
+   <p id="rate-instructions" hidden>Select a median to set the activity and hourly offer in the calculator. Your duration, expenses and budget stay the same.</p>
      <table aria-label="Most listed activities, hourly rates in rupees" aria-describedby="rate-method">
       <thead><tr><th scope="col">Activity</th><th scope="col">Middle 50%</th><th scope="col">Median</th></tr></thead>
       <tbody>
        <tr>
         <th scope="row">Coffee<small>20 Free · 821 paid</small></th>
-        <td>₹250–500</td><td><span data-rate="400">₹400</span></td>
+        <td>₹250–500</td><td><span data-category="Coffee" data-rate="400">₹400</span></td>
        </tr>
        <tr>
         <th scope="row">Movies<small>16 Free · 813 paid</small></th>
-        <td>₹250–500</td><td><span data-rate="400">₹400</span></td>
+        <td>₹250–500</td><td><span data-category="Movies" data-rate="400">₹400</span></td>
        </tr>
        <tr>
         <th scope="row">Conversation<small>19 Free · 771 paid</small></th>
-        <td>₹250–500</td><td><span data-rate="400">₹400</span></td>
+        <td>₹250–500</td><td><span data-category="Conversation" data-rate="400">₹400</span></td>
        </tr>
        <tr>
         <th scope="row">Walking<small>17 Free · 731 paid</small></th>
-        <td>₹250–500</td><td><span data-rate="400">₹400</span></td>
+        <td>₹250–500</td><td><span data-category="Walking" data-rate="400">₹400</span></td>
        </tr>
        <tr>
         <th scope="row">Shopping<small>15 Free · 720 paid</small></th>
-        <td>₹250–500</td><td><span data-rate="400">₹400</span></td>
+        <td>₹250–500</td><td><span data-category="Shopping" data-rate="400">₹400</span></td>
        </tr>
       </tbody>
      </table>
@@ -141,67 +172,67 @@
       <tbody>
        <tr>
         <th scope="row">Online Chat<small>13 Free · 627 paid</small></th>
-        <td>₹234–500</td><td><span data-rate="400">₹400</span></td>
+        <td>₹234–500</td><td><span data-category="Online chat" data-rate="400">₹400</span></td>
        </tr>
        <tr>
         <th scope="row">Phone Conversation<small>15 Free · 616 paid</small></th>
-        <td>₹249–500</td><td><span data-rate="400">₹400</span></td>
+        <td>₹249–500</td><td><span data-category="Phone conversation" data-rate="400">₹400</span></td>
        </tr>
        <tr>
         <th scope="row">Events<small>13 Free · 594 paid</small></th>
-        <td>₹250–500</td><td><span data-rate="400">₹400</span></td>
+        <td>₹250–500</td><td><span data-category="Events" data-rate="400">₹400</span></td>
        </tr>
        <tr>
         <th scope="row">City Exploration<small>15 Free · 587 paid</small></th>
-        <td>₹234–500</td><td><span data-rate="400">₹400</span></td>
+        <td>₹234–500</td><td><span data-category="City Exploration" data-rate="400">₹400</span></td>
        </tr>
        <tr>
         <th scope="row">Photography &amp; Creative Partner<small>10 Free · 420 paid</small></th>
-        <td>₹250–500</td><td><span data-rate="400">₹400</span></td>
+        <td>₹250–500</td><td><span data-category="Photography &amp; Creative Partner" data-rate="400">₹400</span></td>
        </tr>
        <tr>
         <th scope="row">New City Buddy<small>12 Free · 367 paid</small></th>
-        <td>₹200–500</td><td><span data-rate="400">₹400</span></td>
+        <td>₹200–500</td><td><span data-category="New City Buddy" data-rate="400">₹400</span></td>
        </tr>
        <tr>
         <th scope="row">Sports &amp; Fitness Partner<small>11 Free · 365 paid</small></th>
-        <td>₹250–500</td><td><span data-rate="400">₹400</span></td>
+        <td>₹250–500</td><td><span data-category="Sports &amp; Fitness Partner" data-rate="400">₹400</span></td>
        </tr>
        <tr>
         <th scope="row">Gaming Partner<small>12 Free · 355 paid</small></th>
-        <td>₹250–500</td><td><span data-rate="400">₹400</span></td>
+        <td>₹250–500</td><td><span data-category="Gaming Partner" data-rate="400">₹400</span></td>
        </tr>
        <tr>
         <th scope="row">Study Partner<small>11 Free · 269 paid</small></th>
-        <td>₹249–500</td><td><span data-rate="400">₹400</span></td>
+        <td>₹249–500</td><td><span data-category="Study Partner" data-rate="400">₹400</span></td>
        </tr>
        <tr>
         <th scope="row">Hospital Visit Companion<small>9 Free · 265 paid</small></th>
-        <td>₹200–500</td><td><span data-rate="400">₹400</span></td>
+        <td>₹200–500</td><td><span data-category="Hospital Visit Companion" data-rate="400">₹400</span></td>
        </tr>
        <tr>
         <th scope="row">Appointment Companion<small>8 Free · 255 paid</small></th>
-        <td>₹200–500</td><td><span data-rate="400">₹400</span></td>
+        <td>₹200–500</td><td><span data-category="Appointment Companion" data-rate="400">₹400</span></td>
        </tr>
        <tr>
         <th scope="row">College Projects Help<small>11 Free · 251 paid</small></th>
-        <td>₹249–500</td><td><span data-rate="400">₹400</span></td>
+        <td>₹249–500</td><td><span data-category="College Projects Help" data-rate="400">₹400</span></td>
        </tr>
        <tr>
         <th scope="row">Senior Social Companion<small>10 Free · 245 paid</small></th>
-        <td>₹200–500</td><td><span data-rate="400">₹400</span></td>
+        <td>₹200–500</td><td><span data-category="Senior Social Companion" data-rate="400">₹400</span></td>
        </tr>
        <tr>
         <th scope="row">Digital Help<small>8 Free · 245 paid</small></th>
-        <td>₹200–500</td><td><span data-rate="399">₹399</span></td>
+        <td>₹200–500</td><td><span data-category="Digital Help" data-rate="399">₹399</span></td>
        </tr>
        <tr>
         <th scope="row">Language Practice<small>6 Free · 201 paid</small></th>
-        <td>₹250–500</td><td><span data-rate="400">₹400</span></td>
+        <td>₹250–500</td><td><span data-category="Language Practice" data-rate="400">₹400</span></td>
        </tr>
        <tr>
         <th scope="row">Interview Practice<small>9 Free · 179 paid</small></th>
-        <td>₹249–500</td><td><span data-rate="400">₹400</span></td>
+        <td>₹249–500</td><td><span data-category="Interview Practice" data-rate="400">₹400</span></td>
        </tr>
       </tbody>
      </table>
@@ -245,15 +276,86 @@
 (function(){
  const ids=['rate','duration','extras','travel','budget'], money=n=>'₹'+Math.round(n).toLocaleString('en-IN');
  const get=id=>{const v=document.getElementById(id).valueAsNumber;return Number.isFinite(v)&&v>=0?v:NaN};
+ const field=id=>document.getElementById(id);
+ const activity=field('plan-activity'),split=field('cost-split'),browse=field('plan-explore');
+ const note=field('note-text'),editor=field('note-editor'),status=field('note-status');
+ const make=field('make-note'),copy=field('copy-note');
+ const splitText={
+  ask:'Confirm who will cover food, tickets or entry before spending.',
+  each:'Each person would pay for their own food, tickets or entry.',
+  both:'I plan to pay for food, tickets or entry for both of us.',
+  none:'No shared expenses planned.'
+ };
+ let current='',previous='';
+ const cells=document.querySelectorAll('#listed-rates [data-rate]');
+ const nameOf=cell=>cell.closest('tr').querySelector('th').firstChild.textContent;
+ for(const cell of cells){
+  activity.add(new Option(nameOf(cell),cell.dataset.category));
+ }
+ function preview(free,rate,duration,extras,travel,valid){
+  browse.href='companions.html'+(activity.value?'?category='+encodeURIComponent(activity.value):'');
+  browse.textContent=activity.value?'Browse matching profiles':'Browse profiles';
+  const title=activity.value?activity.selectedOptions[0].text:'Meetup';
+  current=valid?[
+   title+' · '+duration+' minutes',
+   free?'Companion time is Free.':'Proposed rate of '+money(rate)+'/hr · '+money(rate*duration/60)+' for time, subject to acceptance.',
+   'My food, tickets or activity costs · '+money(extras),
+   'My transport and other costs · '+money(travel),
+   splitText[split.value],
+   'My estimated total · '+money(rate*duration/60+extras+travel)
+  ].join('\n'):'';
+  make.disabled=!valid;
+  const stale=!editor.hidden&&previous!==current;
+  copy.disabled=stale||!note.value.trim();
+  status.textContent=!valid?'Check the amounts above before making a note.':stale?'Your plan changed. Replace the draft to use the new amounts. This will remove your edits.':'';
+ }
+ make.addEventListener('click',()=>{
+  if(!current)return;
+  previous=current;
+  note.value=current;
+  editor.hidden=false;
+  make.textContent='Replace draft';
+  copy.disabled=false;
+  status.textContent='';
+  note.focus();
+ });
+ note.addEventListener('input',()=>{
+  copy.disabled=previous!==current||!note.value.trim();
+  if(previous===current)status.textContent='';
+ });
+ copy.addEventListener('click',async()=>{
+  const text=note.value;
+  try{
+   await navigator.clipboard.writeText(text);
+   if(text===note.value&&current===previous)status.textContent='Note copied.';
+  }catch{
+   if(text!==note.value||current!==previous)return;
+   note.focus();
+   note.select();
+   status.textContent='Text selected. Use your device’s Copy command.';
+  }
+ });
+ field('clear-note').addEventListener('click',()=>{
+  previous=note.value='';
+  editor.hidden=true;
+  make.textContent='Create note';
+  status.textContent='Draft cleared from this page.';
+  if(make.disabled)activity.focus();else make.focus();
+ });
+ field('plan-note').hidden=false;
  // Only fixed examples can set amounts. Never display a query string as a quote.
  const examples={
-  coffee:['Café visit',250,60,150,0],
-  movie:['Cinema visit with one ticket',200,180,180,0],
-  online:['Online conversation',200,30,0,0]
+  coffee:['Café visit',250,60,150,0,'Coffee'],
+  shortcoffee:['Short café visit',400,30,150,80,'Coffee'],
+  movie:['Cinema visit with one ticket',200,180,180,0,'Movies'],
+  online:['Online conversation',200,30,0,0,'Online chat']
  };
  const key=new URLSearchParams(location.search).get('example');
  if(Object.hasOwn(examples,key)){
-  const [name,rate,minutes,extras,travel]=examples[key];
+  const [name,rate,minutes,extras,travel,category]=examples[key];
+  activity.value=category;
+  split.value=key==='online'?'none':'each';
+  if(key==='shortcoffee')field('budget').value='500';
   const label=document.getElementById('example-label');
   label.textContent=name+' · Illustrative amounts. Edit them to match your plan.';
   label.hidden=false;
@@ -266,6 +368,7 @@
   document.getElementById('time-cost').textContent=free?'Companion time · Free':'Hourly offer × duration';
   const rate=free?0:get('rate'), duration=Number(document.getElementById('duration').value), extras=get('extras'),travel=get('travel');
   const valid=(free||(Number.isInteger(rate)&&rate>=1&&rate<=100000))&&[30,60,90,120,180].includes(duration)&&Number.isInteger(extras)&&extras<=1000000&&Number.isInteger(travel)&&travel<=1000000;
+  preview(free,rate,duration,extras,travel,valid);
   const fee=rate*duration/60;
   document.getElementById('companion-total').textContent=valid?money(fee):'—';
   document.getElementById('extra-total').textContent=valid?money(extras+travel):'—';
@@ -289,18 +392,19 @@
   }
  };
  // Keep the printed medians readable when JavaScript is unavailable.
- for(const cell of document.querySelectorAll('#listed-rates [data-rate]')){
+ for(const cell of cells){
   const button=document.createElement('button');
-  const activity=cell.closest('tr').querySelector('th').firstChild.textContent;
+  const name=nameOf(cell);
   button.type='button';
   button.textContent=cell.textContent;
-  button.setAttribute('aria-label','Use '+activity+' median of '+cell.textContent+' per hour in the calculator');
+  button.setAttribute('aria-label','Use '+name+' median of '+cell.textContent+' per hour in the calculator');
   button.addEventListener('click',()=>{
    document.querySelector('.plan-kind input[value="paid"]').checked=true;
    const rate=document.getElementById('rate');
    rate.value=cell.dataset.rate;
    const label=document.getElementById('example-label');
-   label.textContent=activity+' · Using the listed median as an estimate. Edit the rate to match your plan.';
+   activity.value=cell.dataset.category;
+   label.textContent=name+' · Using the listed median as an estimate. Edit the rate to match your plan.';
    label.hidden=false;
    recalc();
    rate.focus({preventScroll:true});
@@ -308,6 +412,11 @@
   });
   cell.replaceChildren(button);
  }
+ activity.addEventListener('change',()=>{
+  field('example-label').hidden=true;
+  recalc();
+ });
+ split.addEventListener('change',recalc);
  document.getElementById('rate-instructions').hidden=false;
  document.getElementById('rate').addEventListener('input',()=>document.getElementById('example-label').hidden=true);
  document.querySelectorAll('.plan-kind input').forEach(radio=>radio.addEventListener('change',()=>{

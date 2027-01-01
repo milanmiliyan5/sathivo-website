@@ -12,9 +12,9 @@ test('Men’s Day is exactly Nov 19 2026 in India, expires at midnight',()=>{
  assert.equal(isActive(Date.parse('2027-11-19T12:00:00Z')),false);
  assert.equal(DELAY,3000);
 });
-test('homepage wiring, once-per-browser storage, expiry and dialog exclusion',async()=>{
+test('retired homepage event, once-per-browser storage, expiry and dialog exclusion',async()=>{
  const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
- assert.match(await read('index.html'),/js\/mens-day-popup\.js/);
+ assert.doesNotMatch(await read('index.html'),/mens-day-popup/);
  assert.doesNotMatch(await read('account.html'),/mens-day-popup/);
  const src=await read('js/mens-day-popup.js');
  assert.match(src,/localStorage\.setItem\(KEY,'1'\)/);
