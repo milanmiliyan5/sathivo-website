@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Meetup Budget Calculator for Free and Paid Plans | Sathivo</title>
-<meta name="description" content="Compare Free and hourly Sathivo plans across five durations. Include your own tickets, meals and travel, see what fits your budget and check your meeting plan.">
+<meta name="description" content="Compare listed hourly rates by activity on Sathivo. Estimate Free and paid meetup costs for five durations with your own travel, meals and tickets.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://sathivo.co/meetup-planner.html">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -41,6 +41,16 @@
 .plan-fineprint{font-size:.85rem;line-height:1.7;color:#605761}
 .plan-links{display:flex;gap:15px;flex-wrap:wrap}
 @media(max-width:650px){.plan-grid{grid-template-columns:1fr}.plan-card{padding:17px}.plan-output{padding:15px}}
+#listed-rates{scroll-margin-top:95px}
+#listed-rates table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:clamp(.8rem,2vw,.95rem);font-variant-numeric:tabular-nums}
+#listed-rates :is(th,td){padding:8px 0;border-bottom:1px solid #eadfe3;text-align:right;vertical-align:middle;overflow-wrap:anywhere;line-height:1.45}
+#listed-rates th:first-child{text-align:left;width:42%;padding-right:5px}
+#listed-rates th:nth-child(2){width:32%}
+#listed-rates small{display:block;font-weight:500;color:#685a61;font-size:.9em}
+#listed-rates button{background:#faeaf1;color:#6b2146;border:1px solid #e9c7d8;border-radius:12px;cursor:pointer;font:inherit;font-weight:700;min-height:44px;min-width:44px;max-width:100%;padding:4px 6px;text-decoration:underline;text-underline-offset:3px}
+#listed-rates button:hover{background:#f6dbe7}
+#listed-rates summary{color:#6b2146;font-weight:700;padding:14px 0;cursor:pointer}
+#listed-rates :is(button,summary):focus-visible{outline:2px solid #6b2146;outline-offset:2px}
 </style>
 <script defer src="assets/vendor/supabase-2.116.0.js"></script>
 <script type="module" src="js/site-presence.js?v=20261228-session-1"></script>
@@ -55,12 +65,12 @@
   <p class="guide-kicker">Free planning tool · No sign-in required</p>
   <h1>What will your meetup cost?</h1>
   <p class="guide-lead">Choose the rate shown on a profile and add your own expenses. Compare five durations against your budget before you send a request. The calculator runs in your browser.</p>
-  <p class="guide-updated">By <a href="editorial-policy.html">Sathivo</a> · Updated 29 December 2026 · For adults 18+ · Strictly platonic</p>
+  <p class="guide-updated">By <a href="editorial-policy.html">Sathivo</a> · Updated 1 January 2027 · For adults 18+ · Strictly platonic</p>
  </header>
  <div class="guide-body">
   <section aria-labelledby="cost-title">
    <h2 id="cost-title">1. Estimate what your plan could cost</h2>
-   <p>For a <strong>Free</strong> profile the companion’s time costs ₹0. On a paid profile, use the hourly amount you plan to offer. The other person decides whether to accept. Neither option reserves time here.</p>
+   <p>For a <strong>Free</strong> profile the companion’s time costs ₹0. On a paid profile, use the hourly amount you plan to offer. The other person decides whether to accept. Neither option reserves time here. <a href="#listed-rates">Compare listed rates by activity</a>.</p>
    <noscript>Enable JavaScript to recalculate. The displayed totals are a fixed example of one paid hour at ₹300 plus ₹300 in expenses.</noscript>
    <div class="plan-card">
     <p id="example-label" hidden></p>
@@ -93,6 +103,112 @@
     <ul id="duration-options" aria-live="polite"></ul>
     <p>For example, with ₹750 available and ₹300 set aside for food and travel, ₹450 is left for companion time. At ₹300 per hour, a 90-minute meetup uses that entire amount. Two hours would take the total to ₹900.</p>
    </div>
+  </section>
+  <section id="listed-rates" aria-labelledby="rates-title">
+   <h2 id="rates-title">Hourly rates by activity</h2>
+   <p>On <time datetime="2027-01-01">1 Jan 2027</time>, <a href="companions.html">Explore</a> had 938 published profiles across India. Of these, 22 offered their time for Free and 916 listed a paid rate.</p>
+   <p id="rate-method">Each profile has one hourly rate and can appear in several activities. The range shows the 25th to 75th percentiles of paid rates. The median is the middle paid rate, using the lower one for an even count. Members agree on the actual offer separately.</p>
+   <p id="rate-instructions" hidden>Select a median to try it in the calculator. Your duration, expenses and budget stay the same.</p>
+     <table aria-label="Most listed activities, hourly rates in rupees" aria-describedby="rate-method">
+      <thead><tr><th scope="col">Activity</th><th scope="col">Middle 50%</th><th scope="col">Median</th></tr></thead>
+      <tbody>
+       <tr>
+        <th scope="row">Coffee<small>20 Free · 821 paid</small></th>
+        <td>₹250–500</td><td><span data-rate="400">₹400</span></td>
+       </tr>
+       <tr>
+        <th scope="row">Movies<small>16 Free · 813 paid</small></th>
+        <td>₹250–500</td><td><span data-rate="400">₹400</span></td>
+       </tr>
+       <tr>
+        <th scope="row">Conversation<small>19 Free · 771 paid</small></th>
+        <td>₹250–500</td><td><span data-rate="400">₹400</span></td>
+       </tr>
+       <tr>
+        <th scope="row">Walking<small>17 Free · 731 paid</small></th>
+        <td>₹250–500</td><td><span data-rate="400">₹400</span></td>
+       </tr>
+       <tr>
+        <th scope="row">Shopping<small>15 Free · 720 paid</small></th>
+        <td>₹250–500</td><td><span data-rate="400">₹400</span></td>
+       </tr>
+      </tbody>
+     </table>
+   <details>
+    <summary>More activities (16)</summary>
+     <table aria-label="Other activities, hourly rates in rupees" aria-describedby="rate-method">
+      <thead><tr><th scope="col">Activity</th><th scope="col">Middle 50%</th><th scope="col">Median</th></tr></thead>
+      <tbody>
+       <tr>
+        <th scope="row">Online Chat<small>13 Free · 627 paid</small></th>
+        <td>₹234–500</td><td><span data-rate="400">₹400</span></td>
+       </tr>
+       <tr>
+        <th scope="row">Phone Conversation<small>15 Free · 616 paid</small></th>
+        <td>₹249–500</td><td><span data-rate="400">₹400</span></td>
+       </tr>
+       <tr>
+        <th scope="row">Events<small>13 Free · 594 paid</small></th>
+        <td>₹250–500</td><td><span data-rate="400">₹400</span></td>
+       </tr>
+       <tr>
+        <th scope="row">City Exploration<small>15 Free · 587 paid</small></th>
+        <td>₹234–500</td><td><span data-rate="400">₹400</span></td>
+       </tr>
+       <tr>
+        <th scope="row">Photography &amp; Creative Partner<small>10 Free · 420 paid</small></th>
+        <td>₹250–500</td><td><span data-rate="400">₹400</span></td>
+       </tr>
+       <tr>
+        <th scope="row">New City Buddy<small>12 Free · 367 paid</small></th>
+        <td>₹200–500</td><td><span data-rate="400">₹400</span></td>
+       </tr>
+       <tr>
+        <th scope="row">Sports &amp; Fitness Partner<small>11 Free · 365 paid</small></th>
+        <td>₹250–500</td><td><span data-rate="400">₹400</span></td>
+       </tr>
+       <tr>
+        <th scope="row">Gaming Partner<small>12 Free · 355 paid</small></th>
+        <td>₹250–500</td><td><span data-rate="400">₹400</span></td>
+       </tr>
+       <tr>
+        <th scope="row">Study Partner<small>11 Free · 269 paid</small></th>
+        <td>₹249–500</td><td><span data-rate="400">₹400</span></td>
+       </tr>
+       <tr>
+        <th scope="row">Hospital Visit Companion<small>9 Free · 265 paid</small></th>
+        <td>₹200–500</td><td><span data-rate="400">₹400</span></td>
+       </tr>
+       <tr>
+        <th scope="row">Appointment Companion<small>8 Free · 255 paid</small></th>
+        <td>₹200–500</td><td><span data-rate="400">₹400</span></td>
+       </tr>
+       <tr>
+        <th scope="row">College Projects Help<small>11 Free · 251 paid</small></th>
+        <td>₹249–500</td><td><span data-rate="400">₹400</span></td>
+       </tr>
+       <tr>
+        <th scope="row">Senior Social Companion<small>10 Free · 245 paid</small></th>
+        <td>₹200–500</td><td><span data-rate="400">₹400</span></td>
+       </tr>
+       <tr>
+        <th scope="row">Digital Help<small>8 Free · 245 paid</small></th>
+        <td>₹200–500</td><td><span data-rate="399">₹399</span></td>
+       </tr>
+       <tr>
+        <th scope="row">Language Practice<small>6 Free · 201 paid</small></th>
+        <td>₹250–500</td><td><span data-rate="400">₹400</span></td>
+       </tr>
+       <tr>
+        <th scope="row">Interview Practice<small>9 Free · 179 paid</small></th>
+        <td>₹249–500</td><td><span data-rate="400">₹400</span></td>
+       </tr>
+      </tbody>
+     </table>
+   </details>
+   <h3>What fits a ₹750 café budget?</h3>
+   <p>Allow ₹180 for your order and ₹70 for travel. That leaves ₹500 for time. At ₹400 an hour, one hour brings the total to ₹650. A 90-minute visit costs ₹850, which is ₹100 over budget. With a Free profile, your own expenses still add up to ₹250.</p>
+   <p><a href="#cost-title">Try your own numbers</a> or <a href="booking-guide.html#price">see how hourly offers work</a>.</p>
   </section>
   <section aria-labelledby="safety-title">
    <h2 id="safety-title">2. Check your meetup plan before you leave</h2>
@@ -172,7 +288,32 @@
    list.append(item);
   }
  };
- document.querySelectorAll('.plan-kind input').forEach(radio=>radio.addEventListener('change',recalc));
+ // Keep the printed medians readable when JavaScript is unavailable.
+ for(const cell of document.querySelectorAll('#listed-rates [data-rate]')){
+  const button=document.createElement('button');
+  const activity=cell.closest('tr').querySelector('th').firstChild.textContent;
+  button.type='button';
+  button.textContent=cell.textContent;
+  button.setAttribute('aria-label','Use '+activity+' median of '+cell.textContent+' per hour in the calculator');
+  button.addEventListener('click',()=>{
+   document.querySelector('.plan-kind input[value="paid"]').checked=true;
+   const rate=document.getElementById('rate');
+   rate.value=cell.dataset.rate;
+   const label=document.getElementById('example-label');
+   label.textContent=activity+' · Using the listed median as an estimate. Edit the rate to match your plan.';
+   label.hidden=false;
+   recalc();
+   rate.focus({preventScroll:true});
+   rate.scrollIntoView({block:'center'});
+  });
+  cell.replaceChildren(button);
+ }
+ document.getElementById('rate-instructions').hidden=false;
+ document.getElementById('rate').addEventListener('input',()=>document.getElementById('example-label').hidden=true);
+ document.querySelectorAll('.plan-kind input').forEach(radio=>radio.addEventListener('change',()=>{
+  document.getElementById('example-label').hidden=true;
+  recalc();
+ }));
  window.addEventListener('pageshow',recalc);
  ids.forEach(id=>document.getElementById(id).addEventListener('input',recalc));
  const checks=[...document.querySelectorAll('.safety-step')];

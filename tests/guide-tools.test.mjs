@@ -63,6 +63,18 @@ test('mobile guide tools recalculate, reject invalid input and clear a local dra
       verify($('grand-total').textContent==='Check amounts','zero on paid');
       set('rate',250);set('budget',675);
       verify($('duration-options').children[2].textContent.includes('exactly on budget'),'budget');
+      $('free-plan').click();
+      set('extras',180);set('travel',70);
+      const median=document.querySelector('#listed-rates [data-rate]');
+      median.querySelector('button').click();
+      verify(!$('rate').disabled && $('rate').value===median.dataset.rate,'use median from Free');
+      verify($('duration').value==='90' && $('budget').value==='675' && $('extras').value==='180' && $('travel').value==='70','keep budget and expenses');
+      verify($('grand-total').textContent==='₹'+(Math.round(Number(median.dataset.rate)*1.5)+250).toLocaleString('en-IN'),'recalculate with median');
+      verify(!$('example-label').hidden && document.activeElement===$('rate'),'rate source and focus');
+      set('rate',300);
+      verify($('example-label').hidden,'clear stale median label');
+      document.querySelector('#listed-rates summary').click();
+      verify(document.querySelector('#listed-rates details').open,'show other rates');
       set('bio-draft','I love coffee runs😊');
       document.querySelector('[data-check]').click();
       verify(document.querySelector('[data-count]').textContent==='19 / 600','emoji count');
@@ -72,7 +84,7 @@ test('mobile guide tools recalculate, reject invalid input and clear a local dra
       verify($('draft-panel').innerText.includes('Remove phone'),'draft feedback');
       document.querySelector('[data-clear]').click();
       verify(!$('bio-draft').value && !$('draft-panel').innerText.includes('Remove phone'),'clear draft');
-      for(const el of document.querySelectorAll('.plan-card,#draft-panel')){
+      for(const el of document.querySelectorAll('.plan-card,#draft-panel,#listed-rates,#listed-rates table')){
         verify(el.scrollWidth <= el.clientWidth+1 && el.getBoundingClientRect().right<=innerWidth+1,'overflow '+el.className+' '+el.scrollWidth+'/'+el.clientWidth);
       }
       parent.document.body.dataset.result='passed';
