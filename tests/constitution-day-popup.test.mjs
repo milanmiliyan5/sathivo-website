@@ -24,6 +24,6 @@ test('one-time local storage, expiry, animation cancellation and approved copy',
  assert.match(s,/localStorage\.setItem\(KEY,'1'\)/);assert.match(s,/END-Date\.now\(\)/);
  assert.match(s,/cancelAnimationFrame/);assert.match(s,/prefers-reduced-motion/);
  assert.doesNotMatch(s,/getSathivoClient|functions\.invoke|fetch\(/);
- for(const p of ["index.html","companions.html","account.html","profile.html","requests.html","bookings.html","chats.html","notifications.html"])assert.match(await read(p),/js\/constitution-day-popup\.js\?v=20261126-1/);
- for(const p of ['admin.html','chat.html'])assert.doesNotMatch(await read(p),/constitution-day-popup/);
+ for(const p of ["account.html","profile.html","requests.html","bookings.html","chats.html","notifications.html"])assert.match(await read(p),/js\/constitution-day-popup\.js\?v=20261126-1/);
+ for(const p of ['admin.html','chat.html','index.html','companions.html'])assert.doesNotMatch(await read(p),/constitution-day-popup/);
 });
