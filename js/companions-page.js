@@ -76,6 +76,12 @@ function activeFilterCount(filters){
 function syncFilterCount(){
  const label=$('directory-filters')?.querySelector?.('.directory-filter-copy strong');
  if(!label||savedView)return;
+ const context=$('city-context');
+ if(context){
+  const city=appliedFilters?.city;
+  context.hidden=!popularIndianCities.includes(city);
+  $('city-context-label').textContent=context.hidden?'':city+' companions';
+ }
  const count=activeFilterCount(appliedFilters);
  label.textContent=count?'Filters ('+count+')':'Filters';
 }
@@ -1185,6 +1191,9 @@ async function setupDirectory(){
   group.items.forEach(value=>options.append(new Option(experienceLabel(value),value)));
   $('category').append(options);
  }
+ // Only use known city options. A restored Explore visit takes precedence below.
+ const requestedCity=new URLSearchParams(location.search).get('city');
+ if(!savedView&&popularIndianCities.includes(requestedCity))$('city').value=requestedCity;
  const requestedCategory=new URLSearchParams(location.search).get('category');
  if(!savedView&&requestedCategory&&experienceCategoryGroups.some(group=>group.items.includes(requestedCategory)))$('category').value=requestedCategory;
  const snapshot=await getDirectorySnapshot();
