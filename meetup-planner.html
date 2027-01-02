@@ -75,7 +75,7 @@
   <p class="guide-kicker">Free planning tool · No sign-in required</p>
   <h1>What will your meetup cost?</h1>
   <p class="guide-lead">Choose the rate shown on a profile and add your own expenses. Compare five durations against your budget before you send a request. The calculator runs in your browser.</p>
-  <p class="guide-updated">By <a href="editorial-policy.html">Sathivo</a> · Updated 1 January 2027 · For adults 18+ · Strictly platonic</p>
+  <p class="guide-updated">By <a href="editorial-policy.html">Sathivo</a> · Updated 2 January 2027 · For adults 18+ · Strictly platonic</p>
  </header>
  <div class="guide-body">
   <section aria-labelledby="cost-title">
@@ -348,13 +348,15 @@
   coffee:['Café visit',250,60,150,0,'Coffee'],
   shortcoffee:['Short café visit',400,30,150,80,'Coffee'],
   movie:['Cinema visit with one ticket',200,180,180,0,'Movies'],
-  online:['Online conversation',200,30,0,0,'Online chat']
+  movietwo:['Cinema visit with both tickets',200,180,360,0,'Movies','both'],
+  online:['Online conversation',200,30,0,0,'Online chat','none'],
+  onlinehour:['One-hour online conversation',200,60,0,0,'Online chat','none']
  };
  const key=new URLSearchParams(location.search).get('example');
  if(Object.hasOwn(examples,key)){
-  const [name,rate,minutes,extras,travel,category]=examples[key];
+  const [name,rate,minutes,extras,travel,category,sharing='each']=examples[key];
   activity.value=category;
-  split.value=key==='online'?'none':'each';
+  split.value=sharing;
   if(key==='shortcoffee')field('budget').value='500';
   const label=document.getElementById('example-label');
   label.textContent=name+' · Illustrative amounts. Edit them to match your plan.';

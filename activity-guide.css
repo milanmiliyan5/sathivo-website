@@ -1,0 +1,74 @@
+/* Compact comparisons for the cinema and online guides. */
+.cost-options, .runtime-check {
+  margin: 18px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: white;
+}
+.cost-options > * {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3.2em 3.2em 1em;
+  gap: 8px;
+  align-items: center;
+  text-align: right;
+  padding: 12px clamp(12px, 3vw, 22px);
+}
+.cost-options > * > :first-child { text-align: left; }
+.cost-options > div {
+  background: #fbf3f6;
+  color: var(--plum);
+  font-weight: 600;
+  border-radius: 16px 16px 0 0;
+}
+.activity-guide .cost-options a:not(.button) {
+  border-top: 1px solid var(--line);
+  text-decoration: none;
+  color: var(--ink);
+  min-height: 54px;
+  font-variant-numeric: tabular-nums;
+}
+.cost-options a:last-child { border-radius: 0 0 16px 16px; }
+.cost-options a::after { content: "→"; color: var(--rose); font-weight: 700; }
+.cost-options a:hover, .cost-options a:focus-visible { background: var(--pink); }
+.cost-options a span:first-child { color: var(--rose); font-weight: 600; }
+.activity-guide .option-help { font-size: .875rem; line-height: 1.55; }
+.runtime-check:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  padding: 18px;
+  gap: 14px;
+}
+.runtime-check label { font-size: .875rem; font-weight: 600; }
+.runtime-check input {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  margin-top: 5px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  border: 1px solid #a58c98;
+  color: var(--ink);
+  font: 500 1rem var(--sans);
+}
+.runtime-check output {
+  grid-column: 1 / -1;
+  color: var(--plum);
+  background: #fbf3f6;
+  border-radius: 9px;
+  padding: 12px;
+  font-weight: 600;
+}
+.activity-guide blockquote {
+  margin: 16px 0;
+  padding: 4px 0 4px 16px;
+  border-left: 3px solid #d7a4b8;
+  color: var(--plum);
+}
+.activity-guide details { border-bottom: 1px solid var(--line); padding-block: 4px; }
+.activity-guide details:first-of-type { margin-top: 12px; }
+.activity-guide details:last-of-type, .activity-guide details[open] { margin-bottom: 16px; }
+.activity-guide summary { padding: 12px 0; font-weight: 600; cursor: pointer; color: var(--rose); }
+@media (max-width: 520px) {
+  .cost-options > * { font-size: .91rem; gap: 5px; }
+  .activity-guide section:first-child { padding-top: 18px; }
+}
