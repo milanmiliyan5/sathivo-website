@@ -1,0 +1,20 @@
+.booking-alert[hidden],.booking-alert [hidden]{display:none!important}
+.booking-alert{
+ grid-column:1/-1;box-sizing:border-box;max-width:100%;min-width:0;
+ margin:0 0 14px;padding:14px 16px;border-radius:16px;
+ background:#fdf5f8;border:1px solid #ebd3dd;color:#512039;
+ font-size:.92rem;line-height:1.45;overflow-wrap:anywhere;text-align:left
+}
+.booking-alert strong,.booking-alert small{display:block}
+.booking-alert small{color:#684956;font-size:.82rem;margin-top:3px}
+a.booking-alert{display:flex;align-items:center;justify-content:space-between;gap:10px;text-decoration:none}
+a.booking-alert:hover{border-color:#a96280}
+.booking-alert-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.booking-alert .booking-alert-actions button{
+ width:auto;margin:0;
+ min-height:42px;border:none;border-radius:12px;padding:9px 14px;cursor:pointer;
+ background:#77274c;color:white;font:inherit;font-weight:650
+}
+.booking-alert .booking-alert-actions [data-later]{background:transparent;color:#70274b}
+.booking-alert-actions button:disabled{opacity:.65;cursor:wait}
+.booking-alert:focus-visible,.booking-alert button:focus-visible{outline:3px solid #923662;outline-offset:2px}

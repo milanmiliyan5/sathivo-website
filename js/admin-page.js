@@ -1,6 +1,6 @@
 import {effectiveBookingStatus,isAwaitingCompletion} from './booking-expiry.js?v=20261227-1';
 import {createAdminSectionLoader,sectionDataset} from './admin-section-loader.js?v=20261227-health-1';
-import {loadSystemHealth} from './admin-system-health.js?v=20261228-notify-health-1';
+import {loadSystemHealth} from './admin-system-health.js?v=20270102-booking-1';
 import {initAdminReferrals} from './admin-referrals.js?v=20261226-lazy-1';
 import {initVideoHistory} from './admin-video-history.js?v=20261218-1';
 import {avatarAsset} from './avatar-utils.js?v=20261121-avatars-1';

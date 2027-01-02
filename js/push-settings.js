@@ -16,7 +16,7 @@ function setUI(message,tone='info',enabled=false){
  });
 }
 async function registration(){return navigator.serviceWorker.register('./sw.js',{scope:'./'})}
-function subscriptionUsesCurrentKey(sub){
+export function subscriptionUsesCurrentKey(sub){
  const raw=sub?.options?.applicationServerKey;
  if(!raw)return false;
  const actual=new Uint8Array(raw),expected=base64UrlToUint8Array(VAPID_PUBLIC_KEY);
@@ -80,15 +80,16 @@ async function disable(){
  }catch(error){setUI(error.message||'Could not turn off notifications.','error',true)}
 }
 
-export async function enableNearbyDevicePush(){
+export const enableNearbyDevicePush=()=>enableDevicePush();
+export async function enableDevicePush(expectedUserId){
  if(!('Notification' in window)||!('serviceWorker' in navigator)||!('PushManager' in window))
   throw Error('Chrome push notifications are not supported on this device.');
  // Permission must be requested directly from the user click, before other async work.
  const permission=Notification.permission==='default'?await Notification.requestPermission():Notification.permission;
- if(permission!=='granted')throw Error('Allow notifications in Chrome site settings to enable nearby alerts.');
+ if(permission!=='granted')throw Error('Allow notifications in your browser settings first.');
  const api=await getSathivoClient();
  const {data,error:authError}=await api.auth.getUser();
- if(authError||!data?.user)throw Error('Please sign in to enable nearby alerts.');
+ if(authError||!data?.user||(expectedUserId&&data.user.id!==expectedUserId))throw Error('Please sign in again to enable notifications.');
  const reg=await registration();
  let subscription=await reg.pushManager.getSubscription();
  if(subscription&&!subscriptionUsesCurrentKey(subscription)){

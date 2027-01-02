@@ -26,6 +26,34 @@ export function dispatchStatus(last){
  if(last.result==='dispatch_error')return 'Dispatch failed';
  return 'Unknown';
 }
+export function requestDeliveryCards(report){
+ const rows=report?.channels;
+ const reminders=report?.pending_reminders;
+ const cards=['web','android'].map(channel=>{
+  const label=channel==='web'?'Web · new requests':'Android · new requests';
+  const group=Array.isArray(rows)?rows.filter(r=>r?.channel===channel):[];
+  if(!group.length)return [label,'—',Array.isArray(rows)?'No recorded outcomes':'Summary unavailable'];
+  const count=(outcome,phase='initial')=>{
+   const matches=group.filter(r=>r.phase===phase&&r.outcome===outcome);
+   if(matches.some(r=>countText(r.n)==='—'))return '—';
+   return countText(matches.reduce((sum,r)=>sum+r.n,0));
+  };
+  const accepted=group.some(r=>r.phase==='initial')?count('sent')+' accepted':'—';
+  const retry=group.some(r=>r.phase==='retry')?[
+   'Retries scheduled '+count('scheduled','retry'),'Retry accepted '+count('sent','retry'),
+   'Retry failed '+count('failed','retry'),'Retry unknown '+count('unknown','retry'),
+   'Retry skipped '+count('skipped','retry'),'Retry invalid '+count('invalid','retry')
+  ]:[];
+  return [label,accepted,[
+   'No device '+count('no_device'),'Invalid '+count('invalid'),'Failed '+count('failed'),
+   'Unknown '+count('unknown'),'Skipped '+count('skipped'),
+   ...retry
+  ].join(' · ')];
+ });
+ cards.push(['Pending request reminders',reminders?countText(reminders.with_acceptance)+' / '+countText(reminders.bookings):'—',
+  reminders?'Bookings with a push accepted out of bookings with reminders created · Email due events '+countText(reminders.email_due):'Summary unavailable']);
+ return cards;
+}
 export function notificationMonitoringCards(data){
  const cards=[];
  const push=Array.isArray(data.booking_push_outcomes)?data.booking_push_outcomes:[];
@@ -87,6 +115,7 @@ function render(data){
   card('Extra web push failed',countText(n.extra_web_push_failed),'Recorded by announcement sender'),
   card('Booking emails marked sent',countText(n.booking_emails_marked_sent),'Of '+countText(n.booking_emails_recorded)+' recorded')
  );
+ $('health-request-delivery').replaceChildren(...requestDeliveryCards(data.request_delivery).map(args=>card(...args)));
  $('health-notification-events').replaceChildren(...notificationMonitoringCards(data).map(args=>card(...args)));
  const allowed=['sent','failed','disabled','skipped','pending','queued','error','unknown'];
  const statuses=n.reminder_email_statuses&&typeof n.reminder_email_statuses==='object'?n.reminder_email_statuses:{};

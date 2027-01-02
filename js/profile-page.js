@@ -466,6 +466,16 @@ form.addEventListener('submit',async event=>{
     savedSectionProfile=finish.data;
    }
    message(visibility.published?(visibility.active?'Profile saved and published.':'Profile saved. Public listing is subject to moderation.'):'Profile saved and kept private.');
+   const offer=$('booking-alert-offer');
+   if(offer){
+    offer.hidden=true;
+    offer.dataset.offerFor=companion&&visibility.published&&visibility.active?user.id:'';
+    if(offer.dataset.offerFor){
+     // Optional delivery setup must never affect a completed save.
+     void import('./booking-alert-offer.js?v=20270102-booking-1')
+      .then(({offerBookingAlerts})=>offerBookingAlerts(offer,user.id)).catch(()=>{});
+    }
+   }
    if(!companion&&wasNew)window.setTimeout(()=>location.assign('companions.html'),450);
   }else{
    const sync=await publishing.syncExistingPublic(data,{refreshPhoto:photoChanged||['companion','privacy'].includes(priorStage)||(section==='personal'&&priorStage!=='complete'),uploadedBlob:preparedPhoto?.blob||null});

@@ -42,7 +42,7 @@ async function init(){
   const client=await getSathivoClient();
   watchNavigation(client,()=>navigationUser(client),user=>{
     // Delayed, once-per-new-listing popup for signed-in users with a saved location.
-    void import('./nearby-discovery.js?v=20261228-session-1').catch(()=>{});
+    void import('./nearby-discovery.js?v=20270102-booking-1').catch(()=>{});
     mobileNotificationShortcut();
     const notificationLinks=[...document.querySelectorAll('a[href="notifications.html"]')]
      .filter(a=>!a.closest('.mobile-bottom-nav'));
