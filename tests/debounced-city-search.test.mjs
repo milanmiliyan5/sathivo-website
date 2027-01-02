@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import {popularIndianCities} from '../js/india-districts.js';
+import {experienceCategoryGroups,experienceLabel} from '../js/experience-categories.js';
 import {readFile} from 'node:fs/promises';
 import {encryptExploreSnapshot,decryptExploreSnapshot} from '../js/explore-return-state.js';
 import {createDebouncedSearch} from '../js/debounced-search.js';
@@ -26,7 +28,7 @@ async function harness({storage=new Map(),search='',state=null,scroll=0}={}){
  const ctx=vm.createContext({$,window,history,sessionStorage,sealExploreState:snapshot=>encryptExploreSnapshot(snapshot,testKey),openExploreState:envelope=>decryptExploreSnapshot(envelope,testKey),boundedTask:task=>task(),savedView:false,directory:true,bookingView:false,filtersReady:false,request:0,page:0,
   directoryFilterKey:'',discoverCursors:new Map(),discoverSeed:'0123456789abcdef',locationsLoaded:true,currentUser:null,initializing:false,
   document:{createElement:()=>({append(){}})},URLSearchParams,location:{search},Option:class{constructor(label,value){this.value=value;}},
-  statesAndUTs:[],experienceCategoryGroups:[],opts(){},districts(){$('district').value='';$('city').value='';$('city-custom').value='';},refreshCitySuggestions(){},syncCitySearch(){},
+  statesAndUTs:[],popularIndianCities,experienceCategoryGroups,experienceLabel,opts(){},districts(){$('district').value='';$('city').value='';$('city-custom').value='';},refreshCitySuggestions(){},syncCitySearch(){},
   setupExploreCategories(){},syncExploreCategories(){},selectedLocationIds:(state)=>state==='Odisha'?[4]:null,
   selectedCity:()=>$('city').value==='__other__'?$('city-custom').value.trim():$('city').value,
   el:()=>({}),feedNodes:rows=>rows,enrichDirectoryCards:async()=>{},boundedRead:read=>read(),requestAnimationFrame:fn=>fn(),
@@ -138,4 +140,25 @@ test('applied count updates on apply and reset, counts each restriction once and
  h.pending.shift()({data:[{public_id:'p'}]});await settle();
  assert.equal(h.ctx.activeFilterCount({state:'Odisha',district:'Ganjam',city:'Berhampur',gender:'female',category:'Coffee',mode:'online',saved:true,sort:'newest'}),7);
  assert.equal(h.ctx.activeFilterCount({sort:'newest'}),0);
+});
+
+test('city guide links apply valid filters on first read, with an unfiltered fallback for unknown values',async()=>{
+ const read=file=>readFile(new URL('../'+file,import.meta.url),'utf8');
+ const [hub,explore,sitemap]=await Promise.all(['guides.html','companions.html','sitemap.xml'].map(read));
+ for(const city of ['Delhi','Mumbai','Bengaluru','Hyderabad','Kolkata','Pune']){
+  const file=city.toLowerCase()+'-companion.html';
+  for(const page of [hub,explore,sitemap])assert.ok(page.includes(file));
+  const guide=await read(file);
+  const search=guide.match(/href="companions\.html(\?city=[^"]+&amp;category=[^"]+)"/)[1].replace('&amp;','&');
+  const h=await harness({search});
+  const first=h.ctx.list();await settle();
+  assert.equal(h.calls[0].p_city,city);
+  assert.equal(h.calls[0].p_category,new URLSearchParams(search).get('category'));
+  assert.equal(h.$('directory-filter-label').textContent,'Filters (2)');
+  assert.equal(h.$('city-context-label').textContent,city+' companions');
+  h.pending.shift()({data:[{public_id:'test'}]});await first;
+ }
+ const other=await harness({search:'?city=Unknown&category=Unknown'});
+ assert.equal(other.ctx.readDirectoryFilters().city,'');
+ assert.equal(other.$('city-context').hidden,true);
 });

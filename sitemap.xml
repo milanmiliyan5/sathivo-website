@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://sathivo.co/</loc><lastmod>2027-01-01</lastmod></url>
-  <url><loc>https://sathivo.co/companions.html</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://sathivo.co/</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://sathivo.co/companions.html</loc><lastmod>2027-01-02</lastmod></url>
   <url><loc>https://sathivo.co/meetup-planner.html</loc><lastmod>2027-01-02</lastmod></url>
   <url><loc>https://sathivo.co/meet-new-friends.html</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://sathivo.co/booking-guide.html</loc><lastmod>2027-01-01</lastmod></url>
@@ -14,7 +14,7 @@
   <url><loc>https://sathivo.co/support.html</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://sathivo.co/feedback.html</loc></url>
   <url><loc>https://sathivo.co/about.html</loc><lastmod>2026-11-21</lastmod></url>
-  <url><loc>https://sathivo.co/guides.html</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://sathivo.co/guides.html</loc><lastmod>2027-01-02</lastmod></url>
   <url><loc>https://sathivo.co/how-it-works.html</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://sathivo.co/boundaries-guide.html</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://sathivo.co/conversation-starters.html</loc><lastmod>2026-12-29</lastmod></url>
@@ -27,4 +27,10 @@
   <url><loc>https://sathivo.co/coffee-companion.html</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://sathivo.co/movie-companion.html</loc><lastmod>2027-01-02</lastmod></url>
   <url><loc>https://sathivo.co/online-companion.html</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://sathivo.co/delhi-companion.html</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://sathivo.co/mumbai-companion.html</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://sathivo.co/bengaluru-companion.html</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://sathivo.co/hyderabad-companion.html</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://sathivo.co/kolkata-companion.html</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://sathivo.co/pune-companion.html</loc><lastmod>2027-01-02</lastmod></url>
 </urlset>
