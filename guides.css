@@ -33,3 +33,84 @@
 .guide-mini-nav a{white-space:nowrap}
 @media(max-width:700px){.guide-wrap{width:calc(100% - 32px);padding:34px 0 65px}.guide-cards{grid-template-columns:1fr}.guide-lead{font-size:1rem}.guide-example,.guide-note{padding:17px}.guide-mini-nav{gap:11px;font-size:.76rem}.guide-body section{padding:26px 0}}
 @media(prefers-reduced-motion:reduce){.guide-card{transition:none}.guide-card:hover{transform:none}}
+
+/* Public guide links stay in flow, including when the header itself is a nav.
+   Override the homepage dropdown rules without changing app navigation. */
+@media (max-width: 850px) {
+  .guide-header nav,
+  .resource-navigation {
+    position: static;
+    display: flex;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+  .guide-header > .container {
+    width: calc(100% - 32px);
+    min-height: 60px;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0 16px;
+    padding-block: 6px;
+  }
+  .guide-header .brand:not(.button) {
+    font-size: 1.5rem;
+    padding: 0;
+    min-height: 44px;
+  }
+  .guide-header .brand-mark { font-size: 1.8rem; margin-right: 5px; }
+  .guide-header .guide-mini-nav {
+    gap: 0 14px;
+    justify-content: center;
+    align-items: center;
+  }
+  .guide-header .guide-mini-nav > a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    font-size: .84rem;
+    font-weight: 500;
+    padding: 0;
+  }
+  .resource-navigation > a:not(.button) { padding: 4px 0; }
+  .guide-wrap { padding-top: 24px; }
+  .guide-breadcrumb { margin-bottom: 16px; }
+  .guide-wrap .guide-hero h1,
+  .guide-header ~ .legal-shell .legal-hero h1,
+  .guide-header ~ .friends-shell .friends-hero h1 {
+    font-size: clamp(2rem, 8.6vw, 2.6rem);
+    line-height: 1.12;
+    overflow-wrap: anywhere;
+  }
+  .guide-kicker { line-height: 1.5; margin-bottom: 8px; text-wrap: balance; }
+  .guide-lead { margin: 14px 0 16px; line-height: 1.6; }
+  .guide-body :is(p, li) { line-height: 1.65; }
+  .guide-hero { padding-bottom: 22px; }
+  .guide-hero .guide-updated + .button { margin-top: 14px; }
+  .guide-wrap .button { max-width: 100%; text-align: center; }
+}
+@media (max-width: 600px) {
+  .guide-header { position: relative; }
+  .guide-header > .container { justify-content: center; padding: 6px 0 0; }
+  .guide-header .guide-mini-nav {
+    width: 100%;
+    justify-content: space-evenly;
+    column-gap: 8px;
+  }
+  .guide-header .guide-mini-nav > a { font-size: .8125rem; }
+  .guide-wrap { padding-top: 18px; }
+  .guide-wrap .guide-hero h1, .guide-header ~ .legal-shell h1 { text-wrap: balance; }
+  .guide-hero .button { width: 100%; min-height: 48px; padding: 12px 16px; }
+}
+@media (max-width: 379px) {
+  /* Balance longer menus instead of stranding one link on a second row. */
+  .guide-header .guide-mini-nav:has(> a:nth-child(6)) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 4px;
+  }
+  .guide-header .guide-mini-nav > a { white-space: normal; text-align: center; }
+}

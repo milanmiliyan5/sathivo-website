@@ -80,3 +80,17 @@ test('main pages have first-paint navigation and do not wait for a module to hid
  assert.match(js,/let nav=document\.querySelector\('\.mobile-bottom-nav\[data-static-mobile-nav\]'\)/);
  assert.match(js,/if\(nav\)\{[\s\S]*?refs\.Requests=nav\.querySelector[\s\S]*?refs\.Chats=nav\.querySelector[\s\S]*?\}else\{\s*nav=document\.createElement\('nav'\)/);
 });
+
+test('public guide menus and topic links stay in the page flow on mobile', async () => {
+ const sitemap = await read('sitemap.xml');
+ const paths = [...sitemap.matchAll(/<loc>https:\/\/sathivo\.co\/([^<]+\.html)<\/loc>/g)].map(m => m[1]);
+ assert.ok(paths.includes('online-companion.html'));
+ for (const path of paths) {
+  const html = await read(path);
+  if (!/class="guide-mini-nav"|<nav class="legal-top-links"/.test(html)) continue;
+  assert.match(html, /<header class="site-header guide-header">/, path);
+  assert.match(html, /href="guides\.css\?v=[\w-]+"/, path);
+ }
+ const css = await read('guides.css');
+ assert.match(css, /@media\s*\(max-width:\s*850px\)\s*\{\s*\.guide-header nav,\s*\.resource-navigation\s*\{[^}]*position:\s*static;[^}]*display:\s*flex;/);
+});

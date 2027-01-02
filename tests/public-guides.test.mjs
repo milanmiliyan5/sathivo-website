@@ -9,7 +9,7 @@ test('original public guides are substantive and linked from homepage',async()=>
   const home=await read('index.html');
   const sitemap=await read('sitemap.xml');
   assert.match(home,/id="guides"/);
-  assert.match(home,/href="guides\.css\?v=20261014-1"/);
+  assert.match(home,/href="guides\.css\?v=20270102-mobile-1"/);
   for(const file of pages){
     const html=await read(file);
     assert.match(home,new RegExp('href="'+file+'"'));
