@@ -184,6 +184,7 @@ function render(){
  $('request-menu').hidden=true;$('request-detail').hidden=false;
  $('request-view-name').textContent=viewNames[view];
  const list=rows.filter(visible);
+ if(view==='received')list.sort((a,b)=>Date.parse(a.requested_for)-Date.parse(b.requested_for));
  $('requests').replaceChildren(...list.map(card));
  $('empty').hidden=list.length>0;
  const emptyCopy={
@@ -297,6 +298,7 @@ async function markLinkedNotification(){if(!linkedRequestId)return;await client.
 async function init(){try{
  const initialHistory=requestHistory(history.state);
  if(initialHistory)view=initialHistory.view;
+ else if(!linkedRequestId&&new URL(location.href).searchParams.get('view')==='received')view='received';
  setRequestLoading(true);
  client=await getSathivoClient();
  const u=await client.auth.getUser();if(isAuthTemporarilyUnavailable(u))throw Error('Could not verify your account. Refresh to try again.');user=u.data?.user;if(!user){if(linkedRequestId){const signIn=new URL('account.html',location.href);signIn.searchParams.set('next','requests.html?id='+linkedRequestId);signIn.hash='login';location.replace(signIn.href)}else location.replace('account.html#login');return}

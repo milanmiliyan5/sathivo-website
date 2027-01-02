@@ -1,5 +1,5 @@
 import {getSathivoClient} from './supabase-client.js?v=20261228-session-1';
-import {enableNearbyDevicePush} from './push-settings.js?v=20261228-session-1';
+import {enableNearbyDevicePush} from './push-settings.js?v=20270102-booking-1';
 const boxes=[...document.querySelectorAll('[data-nearby-alert-settings]')];
 let client,user;
 function feedback(box,text,problem=false){
